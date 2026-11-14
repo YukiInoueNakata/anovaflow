@@ -61,6 +61,10 @@
 #' @param res An `anovasan` object.
 #' @return A tibble with one row per result: `id`, `dv`, `kind`, `effect`, `at`, `forms`
 #'   (which of stat, table and fig are available) and `usage`.
+#' @examples
+#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#'                 within_names = "time")
+#' asn_list(res)
 #' @export
 asn_list <- function(res) {
   stopifnot(inherits(res, "anovasan"))
@@ -108,6 +112,12 @@ asn_list <- function(res) {
 #' @param es Effect size: `"peta2"` (default), `"geta2"`, `"eta2"` or `"none"`.
 #' @param style `"markdown"` (default) or `"unicode"`.
 #' @return A character string.
+#' @examples
+#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#'                 within_names = "time")
+#' asn_stat(res, "anova/group:time")
+#' asn_stat(res, "simple/time@group=training")
+#' asn_stat(res, effect = "time", at = list(group = "training"), style = "unicode")
 #' @export
 asn_stat <- function(res, id = NULL, dv = NULL, effect = NULL, at = NULL, pair = NULL,
                      es = c("peta2", "geta2", "eta2", "none"), style = c("markdown", "unicode")) {

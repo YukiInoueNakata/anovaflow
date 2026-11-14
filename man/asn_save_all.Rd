@@ -33,3 +33,10 @@ Saves the descriptive statistics, the ANOVA table, the figures of the effects,
 the simple effects and the multiple comparisons. A \code{docx} gathers everything
 into one file; \code{png} and \code{svg} write one file per result.
 }
+\examples{
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+\donttest{
+asn_save_all(res, file.path(tempdir(), "anovasan_out"), format = "svg", overwrite = TRUE)
+}
+}

@@ -20,3 +20,9 @@ name as the label, so that the labels can be edited (e.g. in Excel) and read bac
 with \verb{labels =} in \code{\link[=anovasan]{anovasan()}} or \code{\link[=asn_relabel]{asn_relabel()}}. The CSV is written in UTF-8
 with a byte order mark so that Excel shows Japanese correctly.
 }
+\examples{
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+f <- tempfile(fileext = ".csv")
+asn_label_template(res, f)
+}

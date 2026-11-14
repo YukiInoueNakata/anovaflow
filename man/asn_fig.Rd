@@ -50,3 +50,10 @@ Plots means with error bars for a result ID from \code{\link[=asn_list]{asn_list
 (\code{"desc"}), an effect (\code{"anova/group:time"}), simple effects (\code{"simple/time@*"},
 \code{"simple/time@group=ctrl"}) or the means compared in multiple comparisons.
 }
+\examples{
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+asn_fig(res, "desc")
+asn_fig(res, "desc", error = "cind", points = TRUE)
+asn_fig(res, "mc/time@group=training")
+}

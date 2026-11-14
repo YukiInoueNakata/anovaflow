@@ -174,6 +174,12 @@
 #' @param fig_x,fig_trace,fig_panel Factors for the x axis, the lines and the panels.
 #' @param show_n Show (n = ...) under between-subjects conditions.
 #' @return A ggplot object, or a list of them when some factors are split into separate figures.
+#' @examples
+#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#'                 within_names = "time")
+#' asn_fig(res, "desc")
+#' asn_fig(res, "desc", error = "cind", points = TRUE)
+#' asn_fig(res, "mc/time@group=training")
 #' @export
 asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error = c("sd", "se", "ci", "cin", "cind"),
                     type = c("line", "bar", "box", "violin"), fig_x = NULL, fig_trace = NULL, fig_panel = NULL,

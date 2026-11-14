@@ -34,3 +34,10 @@ A character string.
 Returns an APA-style string such as F(1, 58) = 4.21, p = .045 with partial eta squared,
 written in Pandoc Markdown (italic symbols, subscripts and superscripts).
 }
+\examples{
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+asn_stat(res, "anova/group:time")
+asn_stat(res, "simple/time@group=training")
+asn_stat(res, effect = "time", at = list(group = "training"), style = "unicode")
+}

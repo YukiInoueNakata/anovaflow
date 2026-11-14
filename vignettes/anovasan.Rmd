@@ -1,0 +1,155 @@
+---
+title: "anovasan の使い方"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{anovasan の使い方}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
+library(anovasan)
+options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+```
+
+anovasan は，井関龍太氏の ANOVA君（anovakun）の出力と使い勝手に倣って作った分散分析のパッケージです．分散分析と，その後の下位検定（単純主効果・高次の交互作用の分解・多重比較）を自動で行い，結果を ID で取り出して，表・図・本文の統計値にできます．計算は論文の式から独自に書いており，ANOVA君のコードは含みません．
+
+## 1. データの形: wide と long
+
+分散分析のデータには，大きく 2 つの形があります．
+
+- **wide（横長）**: 1 行が 1 人．被験者内の条件（例: 事前・事後・追跡）が列に並びます．Excel で入力するときによく使う形で，anovasan の既定です．
+- **long（縦長）**: 1 行が「1 人 × 1 条件」．被験者・条件・得点がそれぞれ列になります．tidy なデータとも呼ばれ，tidyverse の関数や afex はこの形を使います．
+
+例のデータ `asn_example` は wide の形です．
+
+```{r}
+head(asn_example)
+```
+
+`group`（統制群・訓練群）が被験者間の要因，`pre`・`post`・`follow` の 3 つの列が被験者内の要因（時期）の水準です．
+
+wide のデータでは，被験者内の列を `within =` で選び，その要因の名前を `within_names =` で付けます．従属変数の名前は `dv =` で付けます（列ではなく名前なので，引用符なしでも文字列でもかまいません）．
+
+被験者内の要因が 2 つ以上あるときは，列名に水準を区切って書いておきます（例: `b1_c1`, `b1_c2`, `b2_c1`, `b2_c2`）．区切りの文字は `names_sep =`（既定 `"_"`），区切りの無い列名には `names_pattern =`（正規表現），規則の無い列名には `columns =`（列と水準の対応表），列の並び順で決めるときは `within_levels =` を使います．
+
+long のデータでは `format = "long"` とし，`id =`（被験者の列）・`within =`（被験者内の要因の列）・`dv =`（得点の列）を指定します．
+
+## 2. 分析の前の確認
+
+`asn_check()` に分析と同じ引数を渡すと，分析はせずに，計画・列と条件の対応・要因の値と人数・従属変数の値・型の変換・欠損・セルの人数を確かめます．数値でない値（全角の数字・「欠損」などの文字・カンマを含む値）も報告します．
+
+```{r}
+asn_check(asn_example, dv = score, between = group, within = pre:follow, id = id,
+          within_names = "time")
+```
+
+## 3. 分析
+
+```{r}
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+res
+```
+
+印刷すると，記述統計・分散分析表・単純主効果・多重比較と，最後に「取り出せる結果」の一覧が出ます．
+
+主な引数と既定は次のとおりです．
+
+| 引数 | 既定 | 意味 |
+|---|---|---|
+| `type` | 3 | 平方和のタイプ（2 も選べる） |
+| `post_alpha` | .05 | 下位検定に進む基準（ANOVA君は .10） |
+| `posthoc` | `"shaffer"` | 多重比較の調整（`"holm"`・`"bonferroni"`・`"none"`） |
+| `check` | `FALSE` | `TRUE` で前提の確認を表に出し，球面性の検定が p < .05 の効果を GG で補正，等分散性の検定が p < .05 なら Welch 型の多重比較にする |
+| `sphericity` | `NULL` | 補正を個別に指定（`"gg"`・`"hf"`・`"auto_gg"` など） |
+| `measured` | なし | 一般化 η² で測定した要因（例 性別）とみなす要因 |
+
+## 4. 結果の取り出し
+
+結果はすべて ID で指します．一覧は `asn_list()` で得られます．
+
+```{r}
+asn_list(res)
+```
+
+`asn_stat()` は，本文に書く統計値の文字列（APA 形式の Markdown）を返します．
+
+```{r}
+asn_stat(res, "anova/group:time")
+asn_stat(res, "simple/time@group=training")
+asn_stat(res, "mc/time@group=training/pre-post")
+```
+
+R Markdown の本文に `` `r knitr::inline_expr('asn_stat(res, "anova/group:time")')` `` と書くと，次のように数値が入ります: 交互作用が有意であった（`r asn_stat(res, "anova/group:time")`）．数値を手で写さないので，写し間違いが起きません．
+
+ID の代わりに構造で指すこともできます．for 文で回すときに便利です．
+
+```{r}
+asn_stat(res, effect = "time", at = list(group = "training"))
+```
+
+## 5. 表と図
+
+表は gt，図は ggplot で，APA 形式です．
+
+```{r}
+asn_table(res, "desc")
+asn_table(res, "mc/time@group=training")
+```
+
+```{r}
+asn_fig(res, "desc")
+asn_fig(res, "mc/time@group=training", error = "cind")
+```
+
+エラーバーは `error =` で選びます．既定は標準偏差（`"sd"`）で，ほかに標準誤差（`"se"`）・95% 信頼区間（`"ci"`）・Cousineau-Morey の正規化した信頼区間（`"cin"`）・差分調整した正規化信頼区間（`"cind"`）があります．被験者内の条件どうしを比べる図には `"cind"` が向いています．図の種類は `type =` で折れ線・棒グラフ・箱ひげ図・バイオリンプロットから選べ，`points = TRUE` で個人の値を重ねられます．
+
+記述統計の表の並べ方は `table_rows`・`table_cols`・`stats` で変えられます．
+
+```{r}
+asn_table(res, "desc", stats = "cell")
+```
+
+## 6. R Markdown での見出しつきの出力
+
+`results = "asis"` のチャンクで `asn_report(res)` を呼ぶと，従属変数・節（記述統計・分散分析・下位検定）・有意だった効果の見出しを付けて，表・図・統計値を順に出します．
+
+````
+```{r, results = "asis"}`r ''`
+asn_report(res)
+```
+````
+
+## 7. 表示のラベル
+
+要因名・水準名・従属変数名を，表示のときだけ付け替えられます．数値と ID は変わりません．
+
+```{r}
+lab <- list(group = list(name = "群", levels = c(control = "統制群", training = "訓練群")),
+            time = list(name = "時期", levels = c(pre = "事前", post = "事後", follow = "追跡")))
+res_ja <- asn_relabel(res, lab)
+asn_table(res_ja, "desc")
+```
+
+辞書は CSV でも渡せます．`asn_label_template(res, "labels.csv")` で，すべての要因と水準を並べたひな形を書き出せます（UTF-8 の BOM 付きなので Excel で開けます）．
+
+## 8. 書き出し
+
+```{r, eval = FALSE}
+asn_save(res, "desc", "desc.png")            # 図
+asn_save(res, "anova", "anova.docx")         # 表（Word）
+asn_save_all(res, "out", format = c("docx", "svg"))   # まとめて
+```
+
+Rscript から日本語の図を PDF に描くと，フォントが無いという警告が出ることがあります．そのときは PNG か SVG に書き出すか，`lang = "en"` で英語の出力にしてください．
+
+## 9. ANOVA君との違い
+
+数値は ANOVA君と照らすテストで確かめています．次の点が違います．
+
+- 下位検定に進む基準の既定が p < .05 です（ANOVA君は p < .10）．`post_alpha = .10` で同じになります．
+- Mendoza の多標本の球面性検定で群の人数がそろわないとき，論文の式のとおりに計算するので，値が違うことがあります．
+- 3 要因以上の交互作用も，自動で単純交互作用・単純単純主効果・多重比較まで分解します．
+- 自動の下位検定は探索的な分解で，検定の集まり全体の誤りの率は制御していません．必要なら，結果の生の p を `p.adjust()` で補正してください．

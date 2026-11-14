@@ -117,6 +117,11 @@
 #' @param res An `anovasan` object.
 #' @param file Path of the CSV to write, or `NULL` to only return the table.
 #' @return The template (a data frame), invisibly when written.
+#' @examples
+#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#'                 within_names = "time")
+#' f <- tempfile(fileext = ".csv")
+#' asn_label_template(res, f)
 #' @export
 asn_label_template <- function(res, file = NULL) {
   stopifnot(inherits(res, "anovasan"))
@@ -143,6 +148,13 @@ asn_label_template <- function(res, file = NULL) {
 #' @param res An `anovasan` object.
 #' @param labels A label dictionary (CSV path, data frame or list; see [anovasan()]).
 #' @return The `anovasan` object with new labels. Numbers and IDs do not change.
+#' @examples
+#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#'                 within_names = "time")
+#' lab <- list(group = list(name = "Group", levels = c(control = "Control", training = "Training")),
+#'             time = list(name = "Time"))
+#' res <- asn_relabel(res, lab)
+#' asn_table(res, "desc")
 #' @export
 asn_relabel <- function(res, labels) {
   stopifnot(inherits(res, "anovasan"))

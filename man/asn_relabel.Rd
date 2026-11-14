@@ -17,3 +17,11 @@ The \code{anovasan} object with new labels. Numbers and IDs do not change.
 \description{
 Replace the labels of an analysis
 }
+\examples{
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+lab <- list(group = list(name = "Group", levels = c(control = "Control", training = "Training")),
+            time = list(name = "Time"))
+res <- asn_relabel(res, lab)
+asn_table(res, "desc")
+}

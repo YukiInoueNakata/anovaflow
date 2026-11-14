@@ -39,3 +39,11 @@ The path, invisibly.
 \description{
 Save a table or figure
 }
+\examples{
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+\donttest{
+asn_save(res, "anova", file.path(tempdir(), "anova.html"), overwrite = TRUE)
+asn_save(res, "desc", file.path(tempdir(), "desc.png"), overwrite = TRUE)
+}
+}

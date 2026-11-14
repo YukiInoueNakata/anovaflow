@@ -48,3 +48,10 @@ Returns an APA-style gt table for a result ID from \code{\link[=asn_list]{asn_li
 statistics (\code{"desc"}), the ANOVA table (\code{"anova"} or one effect), simple effects
 (\code{"simple/time@*"} or one test) or multiple comparisons (\code{"mc/time"}, one pair, ...).
 }
+\examples{
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+asn_table(res, "desc")
+asn_table(res, "desc", stats = "cell")
+asn_table(res, "mc/time@group=training")
+}

@@ -65,3 +65,7 @@ dependent variable, converted values, excluded participants and the number of
 participants per between-subjects cell. Problems that would stop \code{\link[=anovasan]{anovasan()}} are
 reported instead of raised.
 }
+\examples{
+asn_check(asn_example, dv = score, between = group, within = pre:follow, id = id,
+          within_names = "time")
+}

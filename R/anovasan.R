@@ -37,6 +37,16 @@
 #'   level and label, or a list). See [asn_label_template()].
 #' @param lang Language of printed output: `"ja"` or `"en"`.
 #' @return An object of class `anovasan`.
+#' @examples
+#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#'                 within_names = "time")
+#' res
+#'
+#' # long data
+#' long <- data.frame(id = rep(asn_example$id, 3), group = rep(asn_example$group, 3),
+#'                    time = rep(c("pre", "post", "follow"), each = 24),
+#'                    score = c(asn_example$pre, asn_example$post, asn_example$follow))
+#' res2 <- anovasan(long, dv = score, between = group, within = time, id = id, format = "long")
 #' @export
 anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, format = c("wide", "long"),
                      within_names = NULL, names_sep = "_", names_pattern = NULL, columns = NULL,

@@ -16,3 +16,8 @@ A tibble with one row per result: \code{id}, \code{dv}, \code{kind}, \code{effec
 \description{
 List the results that can be extracted
 }
+\examples{
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+asn_list(res)
+}

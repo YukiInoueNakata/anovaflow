@@ -94,3 +94,14 @@ ANOVA-kun (anovakun), with automatic simple-effect tests, decomposition of
 higher-order interactions and multiple comparisons, and returns tidy results
 that can be listed and extracted by ID.
 }
+\examples{
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+res
+
+# long data
+long <- data.frame(id = rep(asn_example$id, 3), group = rep(asn_example$group, 3),
+                   time = rep(c("pre", "post", "follow"), each = 24),
+                   score = c(asn_example$pre, asn_example$post, asn_example$follow))
+res2 <- anovasan(long, dv = score, between = group, within = time, id = id, format = "long")
+}

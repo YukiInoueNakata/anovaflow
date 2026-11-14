@@ -37,6 +37,13 @@
 #' @param overwrite Overwrite an existing file.
 #' @param ... Passed to [asn_table()] or [asn_fig()].
 #' @return The path, invisibly.
+#' @examples
+#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#'                 within_names = "time")
+#' \donttest{
+#' asn_save(res, "anova", file.path(tempdir(), "anova.html"), overwrite = TRUE)
+#' asn_save(res, "desc", file.path(tempdir(), "desc.png"), overwrite = TRUE)
+#' }
 #' @export
 asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 300, overwrite = FALSE, ...) {
   stopifnot(inherits(res, "anovasan"))
@@ -87,6 +94,12 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
 #' @param overwrite Overwrite existing files.
 #' @param width,height,dpi Size of figures and resolution.
 #' @return A data frame mapping IDs to files (also written as `files.csv`), invisibly.
+#' @examples
+#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#'                 within_names = "time")
+#' \donttest{
+#' asn_save_all(res, file.path(tempdir(), "anovasan_out"), format = "svg", overwrite = TRUE)
+#' }
 #' @export
 asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite = FALSE, width = 5, height = 3.5,
                          dpi = 300) {

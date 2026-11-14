@@ -17,6 +17,12 @@
 #' @param fig_dir Directory for the figure files.
 #' @param fig_width,fig_height Figure size in inches.
 #' @return The Markdown text, invisibly (it is also printed).
+#' @examples
+#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#'                 within_names = "time")
+#' \donttest{
+#' asn_report(res, fig_dir = tempdir())
+#' }
 #' @export
 asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup", "check"), table = TRUE, fig = TRUE,
                        fig_dir = "anovasan_figs", fig_width = 5, fig_height = 3.5) {

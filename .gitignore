@@ -63,3 +63,8 @@ ADDITIONAL.md
 # 文献（PDF を公開リポジトリに入れない）
 references/
 data-raw/reference-legacy/
+
+# 説明書の組み立ての出力
+inst/doc
+doc/
+Meta/

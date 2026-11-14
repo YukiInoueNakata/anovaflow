@@ -35,3 +35,10 @@ The Markdown text, invisibly (it is also printed).
 Call inside a chunk with \code{results = "asis"}. Writes headings, tables, figures and
 inline statistics for every dependent variable.
 }
+\examples{
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+\donttest{
+asn_report(res, fig_dir = tempdir())
+}
+}

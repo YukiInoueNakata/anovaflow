@@ -11,6 +11,9 @@
 #' @inheritParams anovasan
 #' @param show_all If `TRUE`, also show the frequency table of the dependent variable.
 #' @return An object of class `asn_check` (printed).
+#' @examples
+#' asn_check(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#'           within_names = "time")
 #' @export
 asn_check <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, format = c("wide", "long"),
                       within_names = NULL, names_sep = "_", names_pattern = NULL, columns = NULL,

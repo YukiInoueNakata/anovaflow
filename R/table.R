@@ -227,6 +227,12 @@
 #' @param spanner_lines Draw lines under grouped column headings.
 #' @param digits Number of decimals.
 #' @return A `gt_tbl` object.
+#' @examples
+#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#'                 within_names = "time")
+#' asn_table(res, "desc")
+#' asn_table(res, "desc", stats = "cell")
+#' asn_table(res, "mc/time@group=training")
 #' @export
 asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pair = NULL, show_n = TRUE,
                       digits = 2, table_rows = NULL, table_cols = NULL, stats = c("side", "stack", "cell"),
