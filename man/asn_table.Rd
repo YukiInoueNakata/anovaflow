@@ -16,7 +16,8 @@ asn_table(
   table_rows = NULL,
   table_cols = NULL,
   stats = c("side", "stack", "cell"),
-  spanner_lines = TRUE
+  spanner_lines = TRUE,
+  gap = 0
 )
 }
 \arguments{
@@ -39,6 +40,9 @@ within-subject factors are columns.}
 \code{"cell"} (\code{3.25 (0.84)} in one cell).}
 
 \item{spanner_lines}{Draw lines under grouped column headings.}
+
+\item{gap}{Width (mm) of empty columns between groups of columns, so that the lines under
+neighbouring headings do not join: one number, or \code{c(outer = 3, inner = 1.5)}. 0 (default) adds none.}
 }
 \value{
 A \code{gt_tbl} object.

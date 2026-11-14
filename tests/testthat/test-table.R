@@ -65,3 +65,18 @@ test_that("table_rows, table_cols and stats change the layout of the descriptive
   expect_message(asn_table(res, "desc", table_rows = A, table_cols = C), "added to the innermost")
   expect_s3_class(asn_table(res, "desc", spanner_lines = FALSE), "gt_tbl")
 })
+
+test_that("gap inserts empty columns between column groups without splitting outer headings", {
+  ref_s <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))
+  case <- ref_s$ABsC232
+  res <- anovasan(case$data, dv = "y", between = c("A", "B"), within = "C", id = "s", format = "long", lang = "en")
+  g <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B), gap = c(outer = 4, inner = 1.5))
+  d <- g[["_data"]]
+  gaps <- names(d)[startsWith(names(d), ".gap_")]
+  expect_length(gaps, 5)                       # 6 つのまとまりの間
+  sp <- g[["_spanners"]]
+  expect_equal(sum(sp$spanner_level == 2), 2)  # c1・c2 の見出しは 1 つずつ（切れない）
+  expect_equal(sum(sp$spanner_level == 3), 1)
+  d0 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B))[["_data"]]
+  expect_false(any(startsWith(names(d0), ".gap_")))
+})

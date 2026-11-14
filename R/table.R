@@ -23,7 +23,8 @@
 # - (n = ●): 被験者間の要因を行に置いたら行の見出しの下，列に置いたら一番内側の見出しの下に書く．
 # - spanner_lines = FALSE で，まとまりの見出しの下の線を消す．
 .asn_table_desc <- function(r, design, show_n = TRUE, digits = 2, lang = "en", lab = NULL, table_rows = NULL,
-                            table_cols = NULL, stats = c("side", "stack", "cell"), spanner_lines = TRUE) {
+                            table_cols = NULL, stats = c("side", "stack", "cell"), spanner_lines = TRUE,
+                            gap = 0) {
   stats <- match.arg(stats)
   between <- design$between
   wn <- names(design$within_levels)
@@ -113,12 +114,44 @@
   }
   out <- cbind(stub, as.data.frame(vals, stringsAsFactors = FALSE))
   if (!ncol(stub)) out <- cbind(data.frame(.r_ = rep("", nrow(out))), out)
+  # すき間の列（design.md 5.2．A 方式）: 列のまとまりの間に中身が空の細い列を挟み，見出しの下の線を切る．
+  # 一番外側の要因の水準が変わるところは outer，それより内側だけが変わるところは inner の幅（mm）
+  gap_w <- if (length(gap) == 1) c(outer = gap, inner = gap) else gap
+  if (is.null(names(gap_w))) names(gap_w) <- c("outer", "inner")
+  gaps <- character(0)
+  if (length(cols_f) && n_cols > 1 && any(gap_w > 0)) {
+    vc <- function(j) if (stats == "side") c(paste0("M_", j), paste0("SD_", j)) else paste0("V_", j)
+    order_cols <- names(out)[seq_len(ncol(out) - length(unlist(lapply(seq_len(n_cols), vc))))]
+    gap_kind <- character(0)
+    for (j in seq_len(n_cols)) {
+      order_cols <- c(order_cols, vc(j))
+      if (j < n_cols) {
+        outer_change <- cc[[cols_f[1]]][j] != cc[[cols_f[1]]][j + 1]
+        kind <- if (outer_change) "outer" else "inner"
+        if (gap_w[[kind]] > 0) {
+          gname <- paste0(".gap_", j)
+          out[[gname]] <- ""
+          order_cols <- c(order_cols, gname)
+          gaps <- c(gaps, gname)
+          gap_kind <- c(gap_kind, kind)
+        }
+      }
+    }
+    out <- out[, order_cols, drop = FALSE]
+  }
   g <- gt::gt(out)
   stub_cols <- grep("^\\.r_", names(out), value = TRUE)
   g <- gt::fmt_markdown(g, columns = gt::all_of(stub_cols))
   g <- gt::cols_label(g, .list = stats::setNames(as.list(if (length(rows_f)) .asn_lab_factor(lab, rows_f) else ""),
                                                 stub_cols))
   value_cols <- function(j) if (stats == "side") c(paste0("M_", j), paste0("SD_", j)) else paste0("V_", j)
+  if (length(gaps)) {
+    g <- gt::cols_label(g, .list = stats::setNames(as.list(rep("", length(gaps))), gaps))
+    for (k in seq_along(gaps)) {
+      w <- round(gap_w[[gap_kind[k]]] * 96 / 25.4)
+      g <- gt::cols_width(g, .list = list(rlang::new_formula(as.name(gaps[k]), rlang::call2(gt::px, w))))
+    }
+  }
   if (stats == "side") {
     for (j in seq_len(n_cols)) {
       g <- gt::cols_label(g, .list = stats::setNames(list(gt::md("*M*"), gt::md("*SD*")), value_cols(j)))
@@ -128,15 +161,21 @@
     for (j in seq_len(n_cols)) g <- gt::cols_label(g, .list = stats::setNames(list(if (length(cols_f)) "" else hdr),
                                                                               value_cols(j)))
   }
-  # 列の見出し: 一番内側の要因から外側へ組み上げる
+  # 列の見出し: 各段の見出しを，その範囲の最初の列から最後の列まで（間のすき間の列も含めて）掛ける．
+  # 段は一番内側の要因が 1，外側ほど大きい（gt の level）．いちばん上に要因名の見出し
   if (length(cols_f)) {
     L <- length(cols_f)
-    prev_ids <- NULL
+    all_cols <- names(out)
+    span_cols <- function(js) {
+      first <- match(value_cols(min(js))[1], all_cols)
+      last_vc <- value_cols(max(js))
+      last <- match(last_vc[length(last_vc)], all_cols)
+      all_cols[first:last]
+    }
     for (depth in L:1) {
       fs <- cols_f[seq_len(depth)]
       key <- do.call(paste, c(lapply(fs, function(f) cc[[f]]), sep = "\r"))
       groups <- unique(key)
-      ids_here <- paste0("sp", depth, "_", seq_along(groups))
       for (k in seq_along(groups)) {
         js <- which(key == groups[k])
         f <- cols_f[depth]
@@ -145,19 +184,12 @@
           nn <- n_of(fs, as.list(cc[js[1], fs, drop = FALSE]))
           label <- paste0(label, "<br>(<i>n</i> = ", nn, ")")
         }
-        if (depth == L) {
-          g <- gt::tab_spanner(g, label = gt::md(label), columns = unlist(lapply(js, value_cols)), id = ids_here[k])
-        } else {
-          child_key <- do.call(paste, c(lapply(cols_f[seq_len(depth + 1)], function(ff) cc[[ff]]), sep = "\r"))
-          child_groups <- unique(child_key)
-          kids <- prev_ids[match(unique(child_key[js]), child_groups)]
-          g <- gt::tab_spanner(g, label = gt::md(label), spanners = kids, id = ids_here[k])
-        }
+        g <- gt::tab_spanner(g, label = gt::md(label), columns = gt::all_of(span_cols(js)),
+                             id = paste0("sp", depth, "_", k), level = L - depth + 1)
       }
-      prev_ids <- ids_here
     }
-    g <- gt::tab_spanner(g, label = paste(.asn_lab_factor(lab, cols_f), collapse = " / "), spanners = prev_ids,
-                         id = "sp_top")
+    g <- gt::tab_spanner(g, label = paste(.asn_lab_factor(lab, cols_f), collapse = " / "),
+                         columns = gt::all_of(span_cols(seq_len(n_cols))), id = "sp_top", level = L + 1)
   }
   if (!spanner_lines) {
     # 見出しの下の線は見出しのセルの中の要素に引かれるので，CSS で消す（HTML・PNG に効く）
@@ -169,6 +201,7 @@
     g <- gt::tab_source_note(g, gt::md(paste0("*N* = ", r$n)))
   }
   g <- gt::tab_header(g, title = .asn_tr("desc", lang))
+  if (length(gaps)) g <- gt::cols_align(g, align = "center", columns = gt::all_of(gaps))
   g <- gt::cols_align(g, align = "center", columns = -gt::all_of(stub_cols))
   .asn_gt_apa(g)
 }
@@ -225,6 +258,8 @@
 #' @param stats Placement of M and SD: `"side"` (default), `"stack"` (SD in parentheses below) or
 #'   `"cell"` (`3.25 (0.84)` in one cell).
 #' @param spanner_lines Draw lines under grouped column headings.
+#' @param gap Width (mm) of empty columns between groups of columns, so that the lines under
+#'   neighbouring headings do not join: one number, or `c(outer = 3, inner = 1.5)`. 0 (default) adds none.
 #' @param digits Number of decimals.
 #' @return A `gt_tbl` object.
 #' @examples
@@ -236,7 +271,7 @@
 #' @export
 asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pair = NULL, show_n = TRUE,
                       digits = 2, table_rows = NULL, table_cols = NULL, stats = c("side", "stack", "cell"),
-                      spanner_lines = TRUE) {
+                      spanner_lines = TRUE, gap = 0) {
   stats <- match.arg(stats)
   tr_q <- rlang::enquo(table_rows)
   tc_q <- rlang::enquo(table_cols)
@@ -256,7 +291,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   lab <- res$labels
   if (row$kind == "desc") return(.asn_table_desc(r, res$design, show_n = show_n, digits = digits, lang = lang,
                                                  lab = lab, table_rows = table_rows, table_cols = table_cols,
-                                                 stats = stats, spanner_lines = spanner_lines))
+                                                 stats = stats, spanner_lines = spanner_lines, gap = gap))
   a <- r$anova
   if (row$kind == "anova") {
     k <- if (is.na(row$ref)) which(a$type == "effect" & a$status == "tested") else row$ref
