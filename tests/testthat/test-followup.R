@@ -83,3 +83,13 @@ test_that("IDs escape separator characters", {
                "mc/time@group=ctrl,sex=f%2Dm/pre-post")
   expect_equal(anovasan:::.asn_make_id("simple", c("A", "B"), c(C = "c1")), "simple/A:B@C=c1")
 })
+
+test_that("a p-value exactly at post_alpha is not followed (p < post_alpha)", {
+  case <- ref_s$AsB23
+  core <- anovasan:::.asn_anova_core(case$data, "s", "y", case$between, wl_of(case))
+  p_int <- core$p[core$effect == "A:B"]
+  fu <- anovasan:::.asn_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = p_int)
+  expect_false("A:B" %in% fu$simple$source)
+  fu <- anovasan:::.asn_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = p_int * (1 + 1e-9))
+  expect_true("A:B" %in% fu$simple$source)
+})
