@@ -76,15 +76,24 @@
 #' @inheritParams .asn_anova_core
 #' @param effect 交互作用に含まれる要因の名前（2 つ以上）
 #' @param error "auto"（design.md 2.4 の規則）か "subset"（いつも取り出したデータの誤差）
+#' @param sphericity 補正の方法（.asn_choose_epsilon）．被験者内の要因を含む効果で，分けたデータで計算し直した
+#'   球面性検定とイプシロンを使う（原版も分けたデータで計算し直す）
+#' @param sph_test 球面性検定の種類（"mendoza" か "mauchly"）
+#' @param sph_alpha sphericity = "auto_gg" の判定の基準
 #' @param context 分解の文脈（.asn_decomp_context）．分解を何段も続けるとき，最初の全体の計画から作ったものを
 #'   渡す（design.md 2.4）．NULL なら data を最初の全体の計画とみなして作る
 #' @return 行ごとの表（tibble）．target（検定する効果．"A" や "A:B"），at_factor・at_level（固定した要因と水準），
 #'   ss・df・ss_error・df_error・error_source（"overall" か "subset"）・f・p・peta2・status・note
-#'   （status が "untestable_design" のときの理由）
+#'   （status が "untestable_design" のときの理由）．球面性の列 sph_statistic・sph_chi・sph_df・sph_p・eps_lb・
+#'   eps_gg・eps_hf・eps_cm と，補正の列 epsilon_method・epsilon・epsilon_note・df_corr・df_error_corr・p_corr
 #' @noRd
 .asn_simple_effects <- function(data, id, dv, between = character(0), within_levels = list(), effect,
-                                type = 3, error = c("auto", "subset"), context = NULL) {
+                                type = 3, error = c("auto", "subset"), context = NULL,
+                                sphericity = c("none", "gg", "hf", "cm", "lb", "auto_gg"),
+                                sph_test = c("mendoza", "mauchly"), sph_alpha = 0.05) {
   error <- match.arg(error)
+  sphericity <- match.arg(sphericity)
+  sph_test <- match.arg(sph_test)
   if (length(effect) < 2 || anyDuplicated(effect) || !all(effect %in% c(between, names(within_levels)))) {
     stop("'effect' must name two or more distinct factors in the design.", call. = FALSE)
   }
@@ -110,7 +119,8 @@
         rows[[length(rows) + 1L]] <- data.frame(
           target = target, at_factor = fixed, at_level = lv, ss = NA_real_, df = NA_real_,
           ss_error = NA_real_, df_error = NA_real_, error_source = src, status = "untestable_design",
-          note = problem, stringsAsFactors = FALSE)
+          note = problem, sph_statistic = NA_real_, sph_chi = NA_real_, sph_df = NA_real_, sph_p = NA_real_,
+          eps_lb = NA_real_, eps_gg = NA_real_, eps_hf = NA_real_, eps_cm = NA_real_, stringsAsFactors = FALSE)
         next
       }
       core <- .asn_anova_core(sub$data, id, dv, sub$between, sub$within_levels, type = type)
@@ -128,10 +138,21 @@
         ss_e <- r$ss_error
         df_e <- r$df_error
       }
+      # 被験者内の要因を含む効果: 分けたデータで球面性を計算し直す（誤差も分けたデータのもの）
+      sph_row <- rep(NA_real_, 8)
+      if (length(w_rest) > 0 && !use_overall) {
+        sph <- .asn_sphericity(sub$data, id, dv, sub$between, sub$within_levels, test = sph_test)
+        j <- match(r$error_id, sph$effect_id)
+        if (!is.na(j)) {
+          sph_row <- unlist(sph[j, c("statistic", "chi", "df", "p", "lb", "gg", "hf", "cm")])
+        }
+      }
       rows[[length(rows) + 1L]] <- data.frame(
         target = target, at_factor = fixed, at_level = lv, ss = r$ss, df = r$df,
         ss_error = ss_e, df_error = df_e, error_source = src,
         status = if (df_e > 0) "tested" else "untestable_no_error_df", note = NA_character_,
+        sph_statistic = sph_row[[1]], sph_chi = sph_row[[2]], sph_df = sph_row[[3]], sph_p = sph_row[[4]],
+        eps_lb = sph_row[[5]], eps_gg = sph_row[[6]], eps_hf = sph_row[[7]], eps_cm = sph_row[[8]],
         stringsAsFactors = FALSE)
     }
   }
@@ -140,6 +161,14 @@
   tab$f <- ifelse(testable, (tab$ss / tab$df) / (tab$ss_error / tab$df_error), NA_real_)
   tab$p <- ifelse(testable, stats::pf(tab$f, tab$df, tab$df_error, lower.tail = FALSE), NA_real_)
   tab$peta2 <- ifelse(testable, tab$ss / (tab$ss + tab$ss_error), NA_real_)
+  ch <- .asn_choose_epsilon(sphericity, tab$sph_p, tab$eps_lb, tab$eps_gg, tab$eps_hf, tab$eps_cm, sph_alpha = sph_alpha)
+  has_eps <- !is.na(tab$eps_gg)   # 被験者内の要因を含む効果だけ補正の対象
+  tab$epsilon_method <- ifelse(has_eps, ch$used, "none")
+  tab$epsilon <- ifelse(has_eps, ch$eps, 1)
+  tab$epsilon_note <- ifelse(has_eps, ch$note, NA_character_)
+  tab$df_corr <- tab$df * tab$epsilon
+  tab$df_error_corr <- tab$df_error * tab$epsilon
+  tab$p_corr <- ifelse(testable, stats::pf(tab$f, tab$df_corr, tab$df_error_corr, lower.tail = FALSE), NA_real_)
   tibble::as_tibble(tab)
 }
 

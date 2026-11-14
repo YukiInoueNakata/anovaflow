@@ -44,7 +44,9 @@ run_case <- function(name, wide, design, levels, between, within) {
   tab$source <- as.character(tab$source)
   list(name = name, design = design, between = between, within = within,
        data = base[["DATA.FRAME"]], table = tab[, c("source", "ss", "df", "f", "p")],
-       simple = simple_of(base), simple_welch = simple_of(go(welch = TRUE)))
+       simple = simple_of(base), simple_welch = simple_of(go(welch = TRUE)),
+       simple_gg = if (length(within)) simple_of(go(gg = TRUE)) else NULL,
+       simple_hf = if (length(within)) simple_of(go(hf = TRUE)) else NULL)
 }
 
 set.seed(20261116)

@@ -193,3 +193,45 @@ test_that("Welch comparisons do not run the overall analysis (re-review regressi
   expect_equal(got$df, unname(tt$parameter), tolerance = 1e-10)
   expect_equal(got$p, tt$p.value, tolerance = 1e-10)
 })
+
+# 単純主効果の球面性の補正（原版の gg = TRUE・hf = TRUE）．原版も分けたデータで計算し直す
+for (case in ref_s) {
+  for (m in c("gg", "hf")) {
+    for (eff in names(case[[paste0("simple_", m)]])) {
+      test_that(paste0("sphericity-corrected simple effects match anovakun: ", case$name, " ", eff, " ", m), {
+        s <- case[[paste0("simple_", m)]][[eff]]
+        got <- anovasan:::.asn_simple_effects(case$data, "s", "y", case$between, wl_of(case),
+                                              strsplit(eff, ":")[[1]], sphericity = m)
+        lab <- paste(got$target, "at", got$at_level)
+        ex <- s$simtab[!is.na(s$simtab$f), ]
+        i <- match(ex$source, lab)
+        expect_equal(got$df_corr[i], ex$df, tolerance = 1e-8)
+        expect_equal(got$p_corr[i], ex$p, tolerance = 1e-8)
+        if (is.data.frame(s$epsi)) {
+          j <- match(s$epsi$Effect, lab)
+          expect_equal(got$eps_gg[j], s$epsi$GG, tolerance = 1e-8)
+          expect_equal(got$eps_hf[j], s$epsi$HF, tolerance = 1e-8)
+          # 球面性検定の p は，群が 1 つか人数のそろう計画だけ原版と同じ（多群の Mendoza．構造メモ 8．）
+          if (length(case$between) == 0) {
+            expect_equal(got$sph_p[j], s$epsi$p, tolerance = 1e-8)
+          }
+        }
+      })
+    }
+  }
+}
+
+test_that("choosing epsilons: auto_gg, unavailable test or epsilon", {
+  ch <- anovasan:::.asn_choose_epsilon("auto_gg", sph_p = c(0.01, 0.2, NA, NA), lb = c(.5, .5, .5, NA),
+                                       gg = c(.7, .8, .9, NA), hf = c(.8, .9, 1.2, NA), cm = c(.7, .8, .9, NA))
+  expect_equal(ch$eps, c(.7, 1, .9, 1))
+  expect_equal(ch$used, c("gg", "none", "gg", "none"))
+  expect_equal(ch$note, c(NA, NA, "sphericity_test_unavailable", NA))
+  ch <- anovasan:::.asn_choose_epsilon("hf", sph_p = c(.5, .5), lb = c(.5, .5), gg = c(.7, .8), hf = c(1.3, NA), cm = c(.6, .7))
+  expect_equal(ch$eps, c(1, 1))
+  expect_equal(ch$used, c("hf", "none"))
+  expect_equal(ch$note, c(NA, "epsilon_unavailable"))
+  # 基準ちょうどの p は補正しない（p < 基準で判定．design.md 2.7 (c)）
+  ch <- anovasan:::.asn_choose_epsilon("auto_gg", sph_p = 0.05, lb = .5, gg = .7, hf = .8, cm = .7)
+  expect_equal(ch$used, "none")
+})

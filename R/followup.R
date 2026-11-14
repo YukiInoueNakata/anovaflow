@@ -46,14 +46,18 @@
 #' @param post_alpha 下位検定に進む基準（p < post_alpha）
 #' @param method,welch 多重比較の調整の方法と Welch 型（.asn_pairwise）
 #' @param error 誤差の取り方（.asn_simple_effects）
-#' @param anova_tab 全体の分析の表（NULL なら計算する）
+#' @param anova_tab 全体の分析の表（NULL なら計算する）．p_corr の列（球面性の補正後の p）があれば，次の段に
+#'   進むかはそれで決める
+#' @param sphericity,sph_test,sph_alpha 単純主効果・高次の分解での球面性の補正（.asn_simple_effects）．
+#'   補正したときは補正後の p（p_corr）で次の段に進むかを決める
 #' @return list(simple = 単純主効果・高次の分解の表, mc = 多重比較の表)．どちらも tibble で，source（到達元の
 #'   全体の効果），effect（検定・比較した効果．要因名の設計の順を ":" でつないだもの），at（固定した条件．
 #'   名前つきの文字列のリスト列），id（3.2 の ID）の列を持つ
 #' @noRd
 .asn_followup <- function(data, id, dv, between = character(0), within_levels = list(), type = 3,
                           post_alpha = 0.05, method = "shaffer", welch = FALSE,
-                          error = c("auto", "subset"), anova_tab = NULL) {
+                          error = c("auto", "subset"), anova_tab = NULL,
+                          sphericity = "none", sph_test = "mendoza", sph_alpha = 0.05) {
   error <- match.arg(error)
   data <- as.data.frame(data)
   if (is.null(anova_tab)) {
@@ -82,7 +86,8 @@
   descend <- function(dat, eff, at, source) {
     b_cur <- setdiff(between, names(at))
     w_cur <- within_levels[setdiff(names(within_levels), names(at))]
-    se <- .asn_simple_effects(dat, id, dv, b_cur, w_cur, eff, type = type, error = error, context = ctx)
+    se <- .asn_simple_effects(dat, id, dv, b_cur, w_cur, eff, type = type, error = error, context = ctx,
+                              sphericity = sphericity, sph_test = sph_test, sph_alpha = sph_alpha)
     for (k in seq_len(nrow(se))) {
       fixed <- se$at_factor[k]
       lv <- se$at_level[k]
@@ -97,7 +102,7 @@
       row$at <- list(new_at)
       row$id <- .asn_make_id("simple", rest, new_at)
       simple_rows[[length(simple_rows) + 1L]] <<- row
-      if (row$status != "tested" || !sig(row$p)) next
+      if (row$status != "tested" || !sig(row$p_corr)) next
       if (length(rest) >= 2) {
         sub <- .asn_subset_design(dat, b_cur, w_cur, fixed, lv)
         descend(sub$data, rest, new_at, source)
@@ -109,7 +114,8 @@
     }
   }
 
-  eff_rows <- which(anova_tab$type == "effect" & anova_tab$status == "tested" & sig(anova_tab$p))
+  p_main <- if ("p_corr" %in% names(anova_tab)) anova_tab$p_corr else anova_tab$p
+  eff_rows <- which(anova_tab$type == "effect" & anova_tab$status == "tested" & sig(p_main))
   for (r in eff_rows) {
     facs <- .asn_factors_of(anova_tab$effect_id[r], between, names(within_levels))
     source <- paste(facs, collapse = ":")

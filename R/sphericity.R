@@ -147,24 +147,65 @@
   tibble::as_tibble(do.call(rbind, rows))
 }
 
+# 補正に使うイプシロンを選ぶ（ベクトルで）．design.md 2.2・2.8
+# - "none": 補正しない
+# - "gg"・"hf"・"cm"・"lb": そのイプシロン（1 で頭打ち）
+# - "auto_gg": 球面性検定が p < sph_alpha の効果だけ GG．検定の p が得られないが GG が得られるときは，安全側に
+#   倒して GG で補正する（note = "sphericity_test_unavailable"）
+# イプシロンが得られないときは補正せず，note = "epsilon_unavailable" を付ける
+# 戻り値: list(eps = 使うイプシロン, used = 使った方法, note = 注記)
+.asn_choose_epsilon <- function(method, sph_p, lb, gg, hf, cm, sph_alpha = 0.05) {
+  n <- length(gg)
+  eps <- rep(1, n)
+  used <- rep("none", n)
+  note <- rep(NA_character_, n)
+  if (method == "none") {
+    return(list(eps = eps, used = used, note = note))
+  }
+  if (method == "auto_gg") {
+    target <- "gg"
+    want <- !is.na(sph_p) & sph_p < sph_alpha
+    no_test <- is.na(sph_p) & !is.na(gg) & gg < 1
+    note[no_test] <- "sphericity_test_unavailable"
+    want <- want | no_test
+  } else {
+    target <- method
+    want <- rep(TRUE, n)
+  }
+  val <- switch(target, gg = gg, hf = hf, cm = cm, lb = lb)
+  ok <- want & !is.na(val)
+  eps[ok] <- pmin(1, val[ok])
+  used[ok] <- target
+  note[want & is.na(val)] <- "epsilon_unavailable"
+  list(eps = eps, used = used, note = note)
+}
+
 #' イプシロンで自由度と p を補正する（内部関数）
 #'
 #' @param tab .asn_anova_core の表
 #' @param sph .asn_sphericity の表
-#' @param method "none"・"gg"・"hf"・"cm"・"lb" のどれか．被験者内の効果ごとに同じ方法を使う
+#' @param method "none"・"gg"・"hf"・"cm"・"lb"・"auto_gg"（.asn_choose_epsilon）
+#' @param sph_alpha "auto_gg" の判定の基準
 #' @return tab に epsilon_method・epsilon・df_corr・df_error_corr・p_corr を足したもの．
 #'   イプシロンは 1 で頭打ちにして使う（Huynh & Feldt, 1976; Chi et al., 2012）．
 #'   被験者間の効果と誤差の行は補正しない（epsilon = 1）
 #' @noRd
-.asn_apply_epsilon <- function(tab, sph, method = c("none", "gg", "hf", "cm", "lb")) {
+.asn_apply_epsilon <- function(tab, sph, method = c("none", "gg", "hf", "cm", "lb", "auto_gg"), sph_alpha = 0.05) {
   method <- match.arg(method)
   eps <- rep(1, nrow(tab))
+  used <- rep("none", nrow(tab))
+  note <- rep(NA_character_, nrow(tab))
   if (method != "none" && !is.null(sph)) {
     i <- match(tab$error_id, sph$effect_id)
-    hit <- tab$type == "effect" & !is.na(i)
-    eps[hit] <- pmin(1, sph[[method]][i[hit]])
+    hit <- which(tab$type == "effect" & !is.na(i))
+    ch <- .asn_choose_epsilon(method, sph$p[i[hit]], sph$lb[i[hit]], sph$gg[i[hit]], sph$hf[i[hit]],
+                              sph$cm[i[hit]], sph_alpha = sph_alpha)
+    eps[hit] <- ch$eps
+    used[hit] <- ch$used
+    note[hit] <- ch$note
   }
-  tab$epsilon_method <- ifelse(tab$type == "effect", method, NA_character_)
+  tab$epsilon_method <- ifelse(tab$type == "effect", used, NA_character_)
+  tab$epsilon_note <- ifelse(tab$type == "effect", note, NA_character_)
   tab$epsilon <- ifelse(tab$type == "effect", eps, NA_real_)
   tab$df_corr <- ifelse(tab$type == "effect", tab$df * eps, NA_real_)
   tab$df_error_corr <- ifelse(tab$type == "effect", tab$df_error * eps, NA_real_)
