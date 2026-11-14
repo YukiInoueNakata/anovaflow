@@ -6,3 +6,5 @@
 ^WORKLOG\.md$
 ^\.env$
 ^README\.Rmd$
+^data-raw$
+^references$
