@@ -47,7 +47,7 @@
 
 # ---- 従属変数の型の変換（1.5b） ----
 
-.asn_missing_tokens <- c("", "NA", "N/A", "n/a", "NaN", "-", "欠損", "無回答", ".")
+.asn_missing_tokens <- c("", "NA", "N/A", "n/a", "NaN", "-", "\u6b20\u640d", "\u7121\u56de\u7b54", ".")
 
 #' 従属変数の値を数値に直す（内部関数）
 #'
@@ -69,8 +69,8 @@
   s <- trimws(orig)
   # 全角の数字・記号を半角に
   # （chartr は "-" を範囲と読むので，1 文字ずつ置き換える）
-  from <- c("０", "１", "２", "３", "４", "５", "６", "７", "８", "９",
-            "．", "－", "＋", "，", "−")
+  from <- c("\uff10", "\uff11", "\uff12", "\uff13", "\uff14", "\uff15", "\uff16", "\uff17", "\uff18", "\uff19",
+            "\uff0e", "\uff0d", "\uff0b", "\uff0c", "\u2212")
   to <- c("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "-", "+", ",", "-")
   for (k in seq_along(from)) s <- gsub(from[k], to[k], s, fixed = TRUE)
   is_na_tok <- is.na(orig) | s %in% c(.asn_missing_tokens, na_strings)

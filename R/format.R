@@ -26,9 +26,9 @@
          t = if (md) "*t*" else "t",
          p = if (md) "*p*" else "p",
          p_adj = if (md) "*p*~adj~" else "p_adj",
-         peta2 = if (md) "*η*~p~^2^" else "ηp²",
-         geta2 = if (md) "*η*~G~^2^" else "ηG²",
-         eta2 = if (md) "*η*^2^" else "η²",
+         peta2 = if (md) "*\u03b7*~p~^2^" else "\u03b7p\u00b2",
+         geta2 = if (md) "*\u03b7*~G~^2^" else "\u03b7G\u00b2",
+         eta2 = if (md) "*\u03b7*^2^" else "\u03b7\u00b2",
          stop("unknown symbol"))
 }
 
