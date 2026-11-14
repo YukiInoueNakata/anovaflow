@@ -16,7 +16,8 @@ asn_fig(
   fig_trace = NULL,
   fig_panel = NULL,
   show_n = TRUE,
-  points = FALSE
+  points = FALSE,
+  sig_lines = TRUE
 )
 }
 \arguments{
@@ -37,6 +38,9 @@ show participants' scores (averaged over omitted within-subject factors) with th
 \item{show_n}{Show (n = ...) under between-subjects conditions.}
 
 \item{points}{Overlay participants' scores.}
+
+\item{sig_lines}{For multiple comparisons of one factor, draw lines with asterisks between
+pairs whose adjusted p is below .05 (* p < .05, ** p < .01, *** p < .001).}
 }
 \value{
 A ggplot object, or a list of them when some factors are split into separate figures.

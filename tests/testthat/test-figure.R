@@ -109,3 +109,20 @@ test_that("box and violin plots use participants' scores; points can be overlaid
   expect_equal(nrow(sc), 12)
   expect_equal(sort(sc$value), sort(as.vector(tapply(d$score, d$.id, mean))), tolerance = 1e-12)
 })
+
+test_that("multiple-comparison figures draw lines for significant pairs", {
+  old <- options(anovasan.hint_cind_shown = TRUE)
+  on.exit(options(old))
+  ref_mc <- readRDS(test_path("fixtures", "ref_anovakun_mc.rds"))
+  case <- ref_mc$AsB4
+  res <- anovasan(case$data, dv = "y", between = "A", within = "B", id = "s", format = "long", lang = "en")
+  m <- res$results$y$mc
+  n_sig <- sum(m$group_id == "mc/B" & m$p_adj < 0.05)
+  p <- asn_fig(res, "mc/B")
+  txt <- p$layers[vapply(p$layers, function(l) inherits(l$geom, "GeomText"), TRUE)]
+  expect_length(txt, 1)
+  expect_equal(nrow(txt[[1]]$data), n_sig)
+  expect_match(p$labels$caption, "adjusted p < .05", fixed = TRUE)
+  p0 <- asn_fig(res, "mc/B", sig_lines = FALSE)
+  expect_false(any(vapply(p0$layers, function(l) inherits(l$geom, "GeomText"), TRUE)))
+})

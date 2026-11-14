@@ -48,6 +48,30 @@
   do.call(rbind, out)
 }
 
+# 有意なペアの線と *（調整済みの p）
+.asn_add_sig_lines <- function(p, desc, m, xf, lab, lang) {
+  m <- m[m$status == "tested" & !is.na(m$p_adj) & m$p_adj < 0.05, ]
+  if (nrow(m) == 0) return(p)
+  xs <- as.character(desc[[xf]])
+  pos <- function(lv) match(.asn_lab_level(lab, xf, lv), xs)
+  top <- max(desc$mean + desc$.err, na.rm = TRUE)
+  span <- diff(range(c(desc$mean - desc$.err, desc$mean + desc$.err), na.rm = TRUE))
+  step <- 0.1 * span
+  m <- m[order(abs(pos(m$level1) - pos(m$level2))), ]
+  seg <- data.frame(x1 = pos(m$level1), x2 = pos(m$level2), y = top + step * seq_len(nrow(m)))
+  seg$star <- ifelse(m$p_adj < 0.001, "***", ifelse(m$p_adj < 0.01, "**", "*"))
+  tick <- step * 0.3
+  p + ggplot2::geom_segment(data = seg, ggplot2::aes(x = .data$x1, xend = .data$x2, y = .data$y, yend = .data$y),
+                            inherit.aes = FALSE) +
+    ggplot2::geom_segment(data = seg, ggplot2::aes(x = .data$x1, xend = .data$x1, y = .data$y, yend = .data$y - tick),
+                          inherit.aes = FALSE) +
+    ggplot2::geom_segment(data = seg, ggplot2::aes(x = .data$x2, xend = .data$x2, y = .data$y, yend = .data$y - tick),
+                          inherit.aes = FALSE) +
+    ggplot2::geom_text(data = seg, ggplot2::aes(x = (.data$x1 + .data$x2) / 2, y = .data$y + tick * 0.4,
+                                                label = .data$star), inherit.aes = FALSE, vjust = 0) +
+    ggplot2::labs(caption = paste0(p$labels$caption, intToUtf8(10), .asn_tr("note_sig", lang)))
+}
+
 # 注記を折り返す（日本語は空白が無いので文字数で折る）
 .asn_wrap <- function(text, width = 40) {
   nl <- intToUtf8(10)
@@ -145,13 +169,15 @@
 #' @param type `"line"` (default), `"bar"`, `"box"` (box plot) or `"violin"`. Box and violin plots
 #'   show participants' scores (averaged over omitted within-subject factors) with the mean as a diamond.
 #' @param points Overlay participants' scores.
+#' @param sig_lines For multiple comparisons of one factor, draw lines with asterisks between
+#'   pairs whose adjusted p is below .05 (* p < .05, ** p < .01, *** p < .001).
 #' @param fig_x,fig_trace,fig_panel Factors for the x axis, the lines and the panels.
 #' @param show_n Show (n = ...) under between-subjects conditions.
 #' @return A ggplot object, or a list of them when some factors are split into separate figures.
 #' @export
 asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error = c("sd", "se", "ci", "cin", "cind"),
                     type = c("line", "bar", "box", "violin"), fig_x = NULL, fig_trace = NULL, fig_panel = NULL,
-                    show_n = TRUE, points = FALSE) {
+                    show_n = TRUE, points = FALSE, sig_lines = TRUE) {
   stopifnot(inherits(res, "anovasan"))
   error <- match.arg(error)
   type <- match.arg(type)
@@ -231,6 +257,11 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   title_at <- if (length(at_vals)) .asn_lab_at(lab, at_vals) else NULL
   if (length(roles$split) == 0) {
     p <- .asn_plot_one(desc, roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, raw)
+    # 多重比較の図: 1 つの要因の平均に，有意なペアの線と * を描く
+    if (row$kind == "mc" && sig_lines && at_txt != "*" && is.null(roles$trace) && is.null(roles$panel)) {
+      gid <- sub(paste0("^", .asn_id_escape(row$dv), "/"), "", row$id)
+      p <- .asn_add_sig_lines(p, desc, r$mc[r$mc$group_id == gid, ], roles$x, lab, lang)
+    }
     return(if (is.null(title_at)) p else p + ggplot2::ggtitle(title_at))
   }
   split_key <- do.call(paste, c(lapply(roles$split, function(f) paste0(f, " = ", desc[[f]])), sep = ", "))
