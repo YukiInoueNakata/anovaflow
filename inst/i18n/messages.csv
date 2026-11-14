@@ -1,0 +1,36 @@
+key,en,ja
+dv,Dependent variable,従属変数
+design,Design,計画
+between,Between-subjects,被験者間
+within,Within-subjects,被験者内
+none,none,なし
+n_used,N used,分析した人数
+excluded,Excluded participants,除いた被験者
+desc,Descriptive statistics,記述統計
+anova,ANOVA table,分散分析表
+source,Source,要因
+sphericity,Sphericity test and epsilons,球面性の検定とイプシロン
+levene,Homogeneity of variance (Brown-Forsythe),等分散性の検定（Brown-Forsythe）
+normality,Normality of residuals (Shapiro-Wilk),残差の正規性（Shapiro-Wilk）
+simple,Simple effects and decomposition of interactions,単純主効果と交互作用の分解
+mc,Multiple comparisons,多重比較
+list,Results that can be extracted,取り出せる結果
+notes,Notes,注意
+corrected,df and p corrected by,自由度と p を補正した方法
+adjust,Adjustment,調整の方法
+welch_used,Welch-type statistics,Welch 型の統計量
+explore_note,"Follow-up tests are exploratory; the error rate across all of them is not controlled.",下位検定は探索的な分解であり，検定の集まり全体の誤りの率は制御していない．
+note_sphericity,"Sphericity may be strongly violated for: %s (check = TRUE corrects by GG).",球面性が大きく崩れている可能性: %s（check = TRUE で GG の補正をする）．
+note_homogeneity,"Variances may be strongly unequal in: %s (check = TRUE uses Welch-type comparisons).",等分散性が大きく崩れている可能性: %s（check = TRUE で Welch 型の比較にする）．
+untestable,not testable,検定できない
+at,at,条件
+pair,Pair,ペア
+diff,Difference,差
+reason,Reason,理由
+conversions,Converted values of the dependent variable,従属変数の値の変換
+factor_conv,Numeric factors converted to factors,数値から因子に直した要因
+cell_n,Participants per between-subjects cell,被験者間のセルの人数
+map,Columns and conditions,列と条件の対応
+values,Values of factors (with counts),要因の値（人数つき）
+dv_values,Values of the dependent variable,従属変数の値
+check_ok,No problems found.,問題は見つからなかった．

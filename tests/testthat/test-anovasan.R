@@ -110,3 +110,15 @@ test_that("a one-line note is kept for severe violations when check = FALSE", {
   res <- anovasan(w, dv = y, within = t1:t3, id = id, within_names = "time", check = TRUE)
   expect_length(res$results$y$notes, 0)
 })
+
+test_that("print() shows the tables and the list in Japanese and English", {
+  w <- make_wide()
+  res <- anovasan(w, dv = score, between = group, within = pre:post, id = pid, within_names = "time", lang = "en",
+                  check = TRUE)
+  out <- paste(utils::capture.output(print(res)), collapse = "\n")
+  expect_match(out, "ANOVA table")
+  expect_match(out, "Multiple comparisons")
+  expect_match(out, "mc/time@group=exp/pre-post", fixed = TRUE)
+  out_ja <- paste(utils::capture.output(print(res, lang = "ja")), collapse = "\n")
+  expect_match(out_ja, "分散分析表")   # 分散分析表
+})
