@@ -38,7 +38,7 @@ for (case in ref) {
   })
 }
 
-test_that("Mendoza's test equals Mauchly's test with one group", {
+test_that("Mendoza's test matches anovakun with one group", {
   for (nm in c("sA", "sAB", "sABC")) {
     case <- ref[[nm]]
     ex <- case$sph_mendoza
@@ -142,4 +142,81 @@ test_that("Mendoza groups are not merged by level names with separators (review 
   expect_equal(got$statistic, ref$statistic)
   expect_equal(got$df, ref$df)
   expect_equal(ref$df, 4 * 2 * 3 / 2 - 1)   # 群は 4 つ
+})
+
+# レビュー #8: 原版以外の基準で確かめる
+test_that("Mendoza's statistic equals equations (3) and (10) computed directly", {
+  # 不均等な 2 群（n_1 = 4, n_2 = 7），p = 2 の固定した積和行列
+  A1 <- matrix(c(5, 1.2, 1.2, 3), 2)
+  A2 <- matrix(c(9, -2, -2, 11), 2)
+  n_g <- c(4, 7); p <- 2; q <- 2; n <- sum(n_g)
+  A <- A1 + A2
+  lam <- n^(n * p / 2) * det(A1)^(n_g[1] / 2) * det(A2)^(n_g[2] / 2) /
+    (prod(n_g^(n_g * p / 2)) * (sum(diag(A)) / p)^(n * p / 2))       # 式 (3)
+  one_m <- ((n * p^2 * (p + 1) * (2 * p + 1) - 2 * n * p^2) * sum(1 / n_g) - 4) /
+    (6 * n * p * (q * p * (p + 1) - 2))                                # 式 (10)
+  chi <- -2 * (1 - one_m) * log(lam)
+  f <- q * p * (p + 1) / 2 - 1
+  attr(A1, "n_g") <- n_g[1]
+  attr(A2, "n_g") <- n_g[2]
+  got <- anovasan:::.asn_mendoza(list(A1, A2))
+  expect_equal(got[["lambda"]], lam, tolerance = 1e-12)
+  expect_equal(got[["chi"]], chi, tolerance = 1e-12)
+  expect_equal(got[["df"]], f)
+  expect_equal(got[["p"]], stats::pchisq(chi, f, lower.tail = FALSE), tolerance = 1e-12)
+  # 群が 1 つなら補正は Mauchly の (2p^2 + p + 2) / (6 p n) になる
+  one_m1 <- ((n * p^2 * (p + 1) * (2 * p + 1) - 2 * n * p^2) * (1 / n) - 4) / (6 * n * p * (1 * p * (p + 1) - 2))
+  expect_equal(one_m1, (2 * p^2 + p + 2) / (6 * p * n))
+})
+
+mauchly_case <- function(seed, n_g, k, scale) {
+  set.seed(seed)
+  N <- sum(n_g)
+  grp <- rep(paste0("g", seq_along(n_g)), n_g)
+  Y <- matrix(stats::rnorm(N * k), N, k) %*% diag(scale) + stats::rnorm(N)
+  long <- data.frame(s = rep(paste0("p", seq_len(N)), k), G = rep(grp, k),
+                     W = rep(paste0("w", seq_len(k)), each = N), y = as.vector(Y))
+  list(Y = Y, grp = grp, long = long, wl = list(W = paste0("w", seq_len(k))))
+}
+
+test_that("Mauchly's test and GG/HF corrections equal stats::mauchly.test and anova.mlm", {
+  for (cs in list(list(n_g = 12, k = 4, between = character(0)),
+                  list(n_g = c(6, 9, 7), k = 3, between = "G"))) {
+    x <- mauchly_case(9, cs$n_g, cs$k, seq_len(cs$k))
+    fit <- if (length(cs$between)) stats::lm(x$Y ~ factor(x$grp)) else stats::lm(x$Y ~ 1)
+    mt <- stats::mauchly.test(fit, X = ~1)
+    got <- anovasan:::.asn_sphericity(x$long, "s", "y", cs$between, x$wl, test = "mauchly")
+    expect_equal(got$statistic, unname(mt$statistic), tolerance = 1e-10)
+    # p: 2 次の項 omega_2 は Anderson の式（すべての項に同じ次元 pp）．R の mauchly.test は 1 か所（3 * p）で
+    # 変換前の列の数 p を使うので，pp >= 3 では p がわずかにずれる（2026-11-15 確認）．両方を式から再現する
+    pp <- cs$k - 1
+    nu <- fit$df.residual
+    z <- -nu * (1 - (2 * pp^2 + pp + 2) / (6 * pp * nu)) * log(got$statistic)
+    f <- pp * (pp + 1) / 2 - 1
+    rho <- 1 - (2 * pp^2 + pp + 2) / (6 * pp * nu)
+    p_of <- function(three_p) {
+      w2 <- (pp + 2) * (pp - 1) * (pp - 2) * (2 * pp^3 + 6 * pp^2 + three_p + 2) / (288 * (nu * pp * rho)^2)
+      pr1 <- stats::pchisq(z, f, lower.tail = FALSE)
+      pr1 + w2 * (stats::pchisq(z, f + 4, lower.tail = FALSE) - pr1)
+    }
+    expect_equal(got$p, p_of(3 * pp), tolerance = 1e-10)
+    expect_equal(mt$p.value, p_of(3 * cs$k), tolerance = 1e-10)
+
+    # R の anova.mlm は切片を逐次で検定する（重みつきの平均）ので，タイプ II の表と比べる
+    av <- stats::anova(fit, X = ~1, test = "Spherical")
+    core <- anovasan:::.asn_anova_core(x$long, "s", "y", cs$between, x$wl, type = 2)
+    gg <- anovasan:::.asn_apply_epsilon(core, got, "gg")
+    hf <- anovasan:::.asn_apply_epsilon(core, got, "hf")
+    w_row <- gg$type == "effect" & gg$effect == "W"
+    expect_equal(gg$p_corr[w_row], av[["G-G Pr"]][1], tolerance = 1e-10)
+    expect_equal(hf$p_corr[w_row], av[["H-F Pr"]][1], tolerance = 1e-10)
+  }
+})
+
+test_that("Mauchly's W does not underflow with many participants (review #5)", {
+  x <- mauchly_case(17, 1000, 4, c(1, 2, 4, 8))
+  got <- anovasan:::.asn_sphericity(x$long, "s", "y", character(0), x$wl, test = "mauchly")
+  mt <- stats::mauchly.test(stats::lm(x$Y ~ 1), X = ~1)
+  expect_gt(got$statistic, 0)
+  expect_equal(got$statistic, unname(mt$statistic), tolerance = 1e-10)
 })

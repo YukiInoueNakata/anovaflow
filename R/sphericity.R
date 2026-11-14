@@ -44,20 +44,20 @@
   # - プールした積和行列が退化しているときも NA．
   pooled_ok <- determinant(A, logarithm = TRUE)$sign > 0
   if (!is.finite(tr_A) || tr_A <= 0 || any(n_g < p) || !pooled_ok) {
-    return(c(lambda = NA_real_, chi = NA_real_, df = df, p = NA_real_))
+    return(c(lambda = NA_real_, chi = NA_real_, df = df, p = NA_real_, log_lambda = NA_real_))
   }
   log_lambda <- (n * p / 2) * log(n) + sum((n_g / 2) * logdet_g) - sum((n_g * p / 2) * log(n_g)) -
     (n * p / 2) * log(tr_A / p)
   if (df == 0) {
     # 群が 1 つで p = 1: 検定するものがない（lambda* = 1．原版もカイ二乗 0・p は NA）
-    return(c(lambda = exp(log_lambda), chi = 0, df = 0, p = NA_real_))
+    return(c(lambda = exp(log_lambda), chi = 0, df = 0, p = NA_real_, log_lambda = log_lambda))
   }
   one_minus_m <- ((n * p^2 * (p + 1) * (2 * p + 1) - 2 * n * p^2) * sum(1 / n_g) - 4) /
     (6 * n * p * (q * p * (p + 1) - 2))
   m <- 1 - one_minus_m
   chi <- -2 * m * log_lambda
   pval <- if (is.na(chi)) NA_real_ else if (is.finite(chi)) stats::pchisq(chi, df, lower.tail = FALSE) else if (chi > 0) 0 else NA_real_
-  c(lambda = exp(log_lambda), chi = chi, df = df, p = pval)
+  c(lambda = exp(log_lambda), chi = chi, df = df, p = pval, log_lambda = log_lambda)
 }
 
 # GG・HF・CM・LB のイプシロン（E はプールした積和行列，nu_e は誤差の自由度）
@@ -110,12 +110,14 @@
     } else {
       attr(E, "n_g") <- nu_e
       st <- .asn_mendoza(list(E))
-      st["lambda"] <- if (is.na(st["lambda"])) NA_real_ else st[["lambda"]]^(2 / nu_e)  # Mauchly の W
+      # Mauchly の W = lambda^(2 / nu_e)．lambda は人数が多いと 0 に丸められるので，対数のまま戻す（レビュー #5）
+      st["lambda"] <- if (is.na(st["log_lambda"])) NA_real_ else exp(2 * st[["log_lambda"]] / nu_e)
       p_dim <- ncol(C)
       if (p_dim == 1) {
         st[c("chi", "df", "p")] <- c(0, 0, NA_real_)
       } else if (is.finite(st[["chi"]])) {
-        # 2 次の項 omega_2 による補正（R の stats::mauchly.test と同じ形．Anderson の漸近展開）．
+        # 2 次の項 omega_2 による補正（Anderson の漸近展開．R の stats::mauchly.test は 1 か所（3 * p）で変換前の
+        # 列の数を使うので，次元が 3 以上だと p がわずかに違う．こちらは式どおりで，原版とも一致する）．
         # p = 2 では 0 になる
         rho <- 1 - (2 * p_dim^2 + p_dim + 2) / (6 * p_dim * nu_e)
         w2 <- (p_dim + 2) * (p_dim - 1) * (p_dim - 2) * (2 * p_dim^3 + 6 * p_dim^2 + 3 * p_dim + 2) /
