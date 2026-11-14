@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.uv/
+dist/
+build/
+
+# R
+.Rproj.user
+.Rhistory
+.RData
+.Rdata
+.Ruserdata
+renv/library/
+renv/staging/
+
+# Node
+node_modules/
+.next/
+.nuxt/
+
+# Editor / OS
+.vscode/
+.idea/
+*~
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# secrets
+.env
+.env.local
+secrets/
+
+# Output
+*.log
+*.out
+
+# project-management & AI-agent files (kept local, NOT published to GitHub)
+# ソフト公開時は配布不要．ローカル運用のみ．既に commit 済みなら履歴からも除去すること
+CLAUDE.md
+WORKLOG.md
+notes/
+legacy/
+AGENTS.md
+HISTORY.md
+TODO.md
+docs/work-log/
+review.md
+ADDITIONAL.md
