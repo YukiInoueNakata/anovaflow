@@ -20,8 +20,11 @@ Language: en-US
 Depends:
     R (>= 4.1.0)
 Imports:
+    rlang,
     stats,
-    tibble
+    tibble,
+    tidyselect,
+    utils
 Suggests:
     afex,
     car,
