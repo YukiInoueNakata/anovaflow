@@ -41,10 +41,12 @@ print.anovasan <- function(x, lang = NULL, ...) {
   tr <- function(k) .asn_tr(k, lang)
   between <- x$design$between
   wl <- x$design$within_levels
+  lab <- x$labels
+  at_lab <- function(a) vapply(a, function(z) .asn_lab_at(lab, z, sep = ","), "")
   for (v in names(x$results)) {
     r <- x$results[[v]]
-    .asn_rule(paste0(tr("dv"), ": ", v))
-    lv_txt <- function(f, lv) paste0(f, " (", paste(lv, collapse = ", "), ")")
+    .asn_rule(paste0(tr("dv"), ": ", .asn_lab_dv(lab, v)))
+    lv_txt <- function(f, lv) paste0(.asn_lab_factor(lab, f), " (", paste(.asn_lab_level(lab, f, lv), collapse = ", "), ")")
     cat(tr("between"), ": ", if (length(between)) paste(vapply(between, function(f) lv_txt(f, levels(r$data[[f]])), ""),
                                                           collapse = "; ") else tr("none"), "\n", sep = "")
     cat(tr("within"), ": ", if (length(wl)) paste(mapply(lv_txt, names(wl), wl), collapse = "; ") else tr("none"),
@@ -53,12 +55,14 @@ print.anovasan <- function(x, lang = NULL, ...) {
         "\n", sep = "")
 
     .asn_rule(tr("desc"))
-    d <- r$desc[, c(between, names(wl), "n", "mean", "sd")]
+    d <- as.data.frame(r$desc[, c(between, names(wl), "n", "mean", "sd")])
+    for (f in c(between, names(wl))) d[[f]] <- .asn_lab_level(lab, f, d[[f]])
+    names(d)[seq_along(c(between, names(wl)))] <- .asn_lab_factor(lab, c(between, names(wl)))
     .asn_print_df(d)
 
     .asn_rule(tr("anova"))
     a <- r$anova
-    show <- data.frame(source = a$effect, SS = a$ss, df = ifelse(a$type == "effect", a$df_corr, a$df),
+    show <- data.frame(source = ifelse(a$type == "effect", .asn_lab_effect(lab, a$effect), a$effect), SS = a$ss, df = ifelse(a$type == "effect", a$df_corr, a$df),
                        MS = ifelse(a$type == "effect", a$ss / a$df_corr, a$ss / a$df), F = a$f, p = .asn_p_txt(a$p_corr),
                        peta2 = a$peta2, geta2 = a$geta2, stringsAsFactors = FALSE)
     names(show)[1] <- tr("source")
@@ -87,8 +91,7 @@ print.anovasan <- function(x, lang = NULL, ...) {
     if (nrow(r$simple)) {
       .asn_rule(tr("simple"))
       s <- r$simple
-      at <- vapply(s$at, function(a) paste(names(a), a, sep = "=", collapse = ","), "")
-      .asn_print_df(data.frame(effect = s$effect, at = at, SS = s$ss, df = s$df_corr, df_error = s$df_error_corr,
+      .asn_print_df(data.frame(effect = .asn_lab_effect(lab, s$effect), at = at_lab(s$at), SS = s$ss, df = s$df_corr, df_error = s$df_error_corr,
                                F = s$f, p = .asn_p_txt(s$p_corr), peta2 = s$peta2,
                                status = ifelse(s$status == "tested", "", s$status)))
     }
@@ -96,8 +99,10 @@ print.anovasan <- function(x, lang = NULL, ...) {
       .asn_rule(paste0(tr("mc"), " (", tr("adjust"), ": ", r$mc$adjust[1],
                        if (r$welch) paste0("; ", tr("welch_used")), ")"))
       m <- r$mc
-      at <- vapply(m$at, function(a) paste(names(a), a, sep = "=", collapse = ","), "")
-      .asn_print_df(data.frame(effect = m$effect, at = at, pair = paste(m$level1, m$level2, sep = "-"),
+      pair <- vapply(seq_len(nrow(m)), function(k) {
+        paste(.asn_lab_level(lab, m$effect[k], c(m$level1[k], m$level2[k])), collapse = "-")
+      }, "")
+      .asn_print_df(data.frame(effect = .asn_lab_effect(lab, m$effect), at = at_lab(m$at), pair = pair,
                                diff = m$difference, t = abs(m$t), df = m$df, p = .asn_p_txt(m$p),
                                p_adj = .asn_p_txt(m$p_adj)))
     }

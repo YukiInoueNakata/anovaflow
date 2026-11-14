@@ -67,3 +67,12 @@ test_that("the template lists every factor, level and dependent variable and has
   res2 <- asn_relabel(res, back)
   expect_equal(asn_stat(res2, "anova/time"), asn_stat(res, "anova/time"))
 })
+
+test_that("print() uses the labels", {
+  res <- make_res(labels = lab_df, check = TRUE)
+  out <- paste(utils::capture.output(print(res)), collapse = "\n")
+  expect_match(out, "Group (Control, Training)", fixed = TRUE)
+  expect_match(out, "Group \u00d7 Time", fixed = TRUE)
+  expect_match(out, "Before-After", fixed = TRUE)
+  expect_match(out, "Dependent variable: Score", fixed = TRUE)
+})
