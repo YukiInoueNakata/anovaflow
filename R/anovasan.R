@@ -1,0 +1,125 @@
+# 入口の関数 anovasan()（design.md 1〜3）
+
+#' Factorial ANOVA with automatic follow-up tests
+#'
+#' Runs a between-, within- or mixed-design analysis of variance in the style of
+#' ANOVA-kun (anovakun), with automatic simple-effect tests, decomposition of
+#' higher-order interactions and multiple comparisons, and returns tidy results
+#' that can be listed and extracted by ID.
+#'
+#' @param data A data frame (wide by default; see `format`).
+#' @param dv Dependent variable(s). In wide data with within-subject factors this is
+#'   a name (or the name prefixes of the columns when there are several dependent
+#'   variables); otherwise a column. Bare names or strings.
+#' @param between Between-subjects factor columns (tidyselect).
+#' @param within In wide data, the measurement columns (tidyselect, e.g. `b1_c1:b2_c2`);
+#'   in long data, the within-subject factor columns.
+#' @param id Participant ID column. Required for long data; optional for wide data.
+#' @param format `"wide"` (default) or `"long"`.
+#' @param within_names Names of the within-subject factors (wide data).
+#' @param names_sep,names_pattern,columns,within_levels How wide column names map to
+#'   within-subject levels: a separator (default `"_"`), a regular expression with one
+#'   group per factor, a table of columns and levels, or the order of levels.
+#' @param type Sums of squares: 3 (default) or 2.
+#' @param measured Names of measured (not manipulated) factors for generalized eta squared.
+#' @param post_alpha Follow-up tests are run for effects with p below this value.
+#' @param posthoc Adjustment of multiple comparisons: `"shaffer"`, `"holm"`, `"bonferroni"` or `"none"`.
+#' @param posthoc_welch Use Welch-type statistics in multiple comparisons. `NULL` follows `check`.
+#' @param sphericity Sphericity correction: `"none"`, `"gg"`, `"hf"`, `"cm"`, `"lb"` or `"auto_gg"`.
+#'   `NULL` follows `check`.
+#' @param sph_test Sphericity test: `"mendoza"` (default) or `"mauchly"`.
+#' @param check If `TRUE`, assumptions are shown and acted upon (GG correction when the
+#'   sphericity test has p < .05; Welch-type comparisons when the Brown-Forsythe test has p < .05).
+#' @param error_term `"auto"` (overall error in between-only designs) or `"subset"`.
+#' @param min_n,small_cell Smallest acceptable between-subjects cell and what to do below it.
+#' @param na_strings,decimal_mark,big_mark Conversion of character values of the dependent variable.
+#' @param lang Language of printed output: `"ja"` or `"en"`.
+#' @return An object of class `anovasan`.
+#' @export
+anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, format = c("wide", "long"),
+                     within_names = NULL, names_sep = "_", names_pattern = NULL, columns = NULL,
+                     within_levels = NULL, type = 3, measured = NULL, post_alpha = 0.05,
+                     posthoc = c("shaffer", "holm", "bonferroni", "none"), posthoc_welch = NULL,
+                     sphericity = NULL, sph_test = c("mendoza", "mauchly"), check = FALSE,
+                     error_term = c("auto", "subset"), min_n = 2, small_cell = c("stop", "warn"),
+                     na_strings = character(0), decimal_mark = ".", big_mark = "", lang = NULL) {
+  format <- match.arg(format)
+  posthoc <- match.arg(posthoc)
+  sph_test <- match.arg(sph_test)
+  error_term <- match.arg(error_term)
+  small_cell <- match.arg(small_cell)
+  if (!is.null(sphericity)) {
+    sphericity <- match.arg(sphericity, c("none", "gg", "hf", "cm", "lb", "auto_gg"))
+  }
+  input <- .asn_prepare(data, rlang::enquo(dv), rlang::enquo(between), rlang::enquo(within), rlang::enquo(id),
+                        format = format, within_names = within_names, names_sep = names_sep,
+                        names_pattern = names_pattern, columns = columns, within_levels = within_levels,
+                        na_strings = na_strings, decimal_mark = decimal_mark, big_mark = big_mark)
+  settings <- list(type = type, measured = as.character(measured), post_alpha = post_alpha, posthoc = posthoc,
+                   posthoc_welch = posthoc_welch, sphericity = sphericity, sph_test = sph_test, check = check,
+                   error_term = error_term, min_n = min_n, small_cell = small_cell,
+                   lang = .asn_lang(lang))
+  results <- lapply(stats::setNames(input$design$dv, input$design$dv), function(v) .asn_analyze_dv(input, v, settings))
+  structure(list(input = input, design = input$design, settings = settings, results = results),
+            class = "anovasan")
+}
+
+# 出力の言語（引数 > options(anovasan.lang) > R の言語の設定．仮決め 2026-11-15）
+.asn_lang <- function(lang = NULL) {
+  if (is.null(lang)) lang <- getOption("anovasan.lang", NULL)
+  if (is.null(lang)) {
+    loc <- paste(c(Sys.getenv(c("LANGUAGE", "LANG")), Sys.getlocale("LC_COLLATE")), collapse = " ")
+    lang <- if (grepl("(^| )ja|Japanese", loc)) "ja" else "en"
+  }
+  match.arg(lang, c("ja", "en"))
+}
+
+# 1 つの従属変数の分析（design.md 1.6: 従属変数ごとに完結させる）
+.asn_analyze_dv <- function(input, v, settings) {
+  cc <- .asn_complete_cases(input, v, min_n = settings$min_n, small_cell = settings$small_cell)
+  d <- cc$data
+  between <- input$design$between
+  wl <- input$design$within_levels
+  type <- settings$type
+  core <- .asn_anova_core(d, ".id", v, between, wl, type = type, measured = settings$measured)
+
+  # 球面性（被験者内の要因があるとき）と補正の方法（design.md 2.8）
+  sph <- if (length(wl)) .asn_sphericity(d, ".id", v, between, wl, test = settings$sph_test) else NULL
+  sph_method <- if (!is.null(settings$sphericity)) settings$sphericity else if (settings$check) "auto_gg" else "none"
+  tab <- .asn_apply_epsilon(core, sph, if (is.null(sph)) "none" else sph_method)
+
+  # 等分散性と正規性
+  levene <- .asn_levene(d, ".id", v, between, wl)
+  normality <- .asn_normality(d, ".id", v, between, wl)
+  welch <- if (!is.null(settings$posthoc_welch)) {
+    isTRUE(settings$posthoc_welch)
+  } else if (settings$check) {
+    any(levene$status == "tested" & levene$p < 0.05, na.rm = TRUE)
+  } else {
+    FALSE
+  }
+
+  fu <- .asn_followup(d, ".id", v, between, wl, type = type, post_alpha = settings$post_alpha,
+                      method = settings$posthoc, welch = welch, error = settings$error_term, anova_tab = tab,
+                      sphericity = sph_method, sph_test = settings$sph_test)
+  notes <- .asn_assumption_notes(sph, levene, settings$check)
+  list(dv = v, data = d, excluded = cc$excluded, cell_n = cc$cell_n, n = length(unique(d$.id)),
+       anova = tab, sphericity = sph, sphericity_method = sph_method, levene = levene, normality = normality,
+       welch = welch, simple = fu$simple, mc = fu$mc,
+       desc = .asn_descriptives(d, ".id", v, between, wl), notes = notes)
+}
+
+# check = FALSE のときの「大きな崩れ」の 1 行の注意（design.md 2.8）．球面性は Global の行と 2 水準の効果を
+# 除き，検定が p < .001 か GG < .75．等分散性は p < .001
+.asn_assumption_notes <- function(sph, levene, check) {
+  if (check) return(character(0))
+  out <- character(0)
+  if (!is.null(sph)) {
+    s <- sph[sph$effect_id != "global" & sph$lb < 1, ]
+    bad <- s$effect[(!is.na(s$p) & s$p < 0.001) | (!is.na(s$gg) & s$gg < 0.75)]
+    if (length(bad)) out <- c(out, paste0("sphericity:", paste(bad, collapse = ",")))
+  }
+  bad <- levene$within_cell[levene$status == "tested" & levene$p < 0.001]
+  if (length(bad)) out <- c(out, paste0("homogeneity:", paste(bad, collapse = ",")))
+  out
+}

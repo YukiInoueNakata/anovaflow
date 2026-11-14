@@ -2,7 +2,6 @@
 % Please edit documentation in R/anovasan-package.R
 \docType{package}
 \name{anovasan-package}
-\alias{anovasan}
 \alias{anovasan-package}
 \title{anovasan: factorial ANOVA in the style of anovakun}
 \description{

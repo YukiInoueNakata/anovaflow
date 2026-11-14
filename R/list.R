@@ -1,0 +1,138 @@
+# 結果の一覧と取り出し（design.md 3.2）
+
+# 1 つの従属変数の結果の一覧（ID の頭の従属変数名は付けない）
+.asn_index_dv <- function(r, between, within_names) {
+  rows <- list()
+  add <- function(id, kind, effect, at = "", forms, ref = NA_integer_, part = NA_character_) {
+    rows[[length(rows) + 1L]] <<- data.frame(id = id, kind = kind, effect = effect, at = at, forms = forms,
+                                             part = part, ref = ref, stringsAsFactors = FALSE)
+  }
+  at_str <- function(a) if (length(a) == 0) "" else paste(names(a), a, sep = "=", collapse = ",")
+  add("desc", "desc", "", forms = "table,fig")
+  add("anova", "anova", "", forms = "table")
+  a <- r$anova
+  for (k in which(a$type == "effect")) {
+    facs <- .asn_factors_of(a$effect_id[k], between, within_names)
+    add(.asn_make_id("anova", facs), "anova", paste(facs, collapse = ":"), forms = "stat,table,fig",
+        ref = k, part = "anova")
+  }
+  s <- r$simple
+  if (nrow(s) > 0) {
+    for (e in unique(s$effect)) {
+      add(paste0(.asn_make_id("simple", strsplit(e, ":", fixed = TRUE)[[1]]), "@*"), "simple", e, at = "*",
+          forms = "table,fig")
+    }
+    for (k in seq_len(nrow(s))) {
+      add(s$id[k], "simple", s$effect[k], at = at_str(s$at[[k]]), forms = "stat,table,fig", ref = k, part = "simple")
+    }
+  }
+  m <- r$mc
+  if (nrow(m) > 0) {
+    groups <- unique(m$group_id)
+    for (g in groups) {
+      k <- match(g, m$group_id)
+      add(g, "mc", m$effect[k], at = at_str(m$at[[k]]), forms = "table,fig")
+    }
+    for (e in unique(m$effect[lengths(m$at) > 0])) {
+      add(paste0(.asn_make_id("mc", e), "@*"), "mc", e, at = "*", forms = "table,fig")
+    }
+    for (k in seq_len(nrow(m))) {
+      add(m$id[k], "pair", m$effect[k], at = at_str(m$at[[k]]), forms = "stat,table", ref = k, part = "mc")
+    }
+  }
+  do.call(rbind, rows)
+}
+
+# 結果全体の一覧（中で使う形．ref・part を持つ）
+.asn_index <- function(res) {
+  dvs <- names(res$results)
+  multi <- length(dvs) > 1
+  out <- lapply(dvs, function(v) {
+    ix <- .asn_index_dv(res$results[[v]], res$design$between, names(res$design$within_levels))
+    ix$dv <- v
+    if (multi) ix$id <- paste0(.asn_id_escape(v), "/", ix$id)
+    ix
+  })
+  do.call(rbind, out)
+}
+
+#' List the results that can be extracted
+#'
+#' @param res An `anovasan` object.
+#' @return A tibble with one row per result: `id`, `dv`, `kind`, `effect`, `at`, `forms`
+#'   (which of stat, table and fig are available) and `usage`.
+#' @export
+asn_list <- function(res) {
+  stopifnot(inherits(res, "anovasan"))
+  ix <- .asn_index(res)
+  usage <- ifelse(grepl("stat", ix$forms), sprintf('asn_stat(res, "%s")', ix$id),
+                  sprintf('asn_table(res, "%s")', ix$id))
+  tibble::tibble(id = ix$id, dv = ix$dv, kind = ix$kind, effect = ix$effect, at = ix$at, forms = ix$forms,
+                 usage = usage)
+}
+
+# ID（文字列）か構造（dv・kind・effect・at・pair）から，一覧の行を 1 つ決める
+.asn_locate <- function(res, id = NULL, dv = NULL, kind = NULL, effect = NULL, at = NULL, pair = NULL) {
+  ix <- .asn_index(res)
+  if (is.null(id)) {
+    if (is.null(effect)) stop("Give an 'id' or an 'effect'.", call. = FALSE)
+    eff <- if (length(effect) == 1) strsplit(effect, ":", fixed = TRUE)[[1]] else effect
+    at <- if (is.null(at)) character(0) else unlist(at)
+    if (is.null(kind)) kind <- if (!is.null(pair)) "mc" else if (length(at)) "simple" else "anova"
+    if (length(at)) {
+      design_order <- c(res$design$between, names(res$design$within_levels))
+      at <- at[order(match(names(at), design_order))]
+    }
+    id <- .asn_make_id(kind, eff, at, pair)
+    if (length(res$results) > 1) {
+      if (is.null(dv)) stop("Give 'dv' when there are several dependent variables.", call. = FALSE)
+      id <- paste0(.asn_id_escape(dv), "/", id)
+    }
+  }
+  k <- match(id, ix$id)
+  if (is.na(k)) {
+    stop(sprintf("No result with ID '%s'. See asn_list().", id), call. = FALSE)
+  }
+  ix[k, ]
+}
+
+#' Statistic for inline reporting
+#'
+#' Returns an APA-style string such as F(1, 58) = 4.21, p = .045 with partial eta squared,
+#' written in Pandoc Markdown (italic symbols, subscripts and superscripts).
+#'
+#' @param res An `anovasan` object.
+#' @param id A result ID from [asn_list()]. Alternatively give `effect`, `at` and `pair`.
+#' @param dv,effect,at,pair The result by structure, e.g.
+#'   `effect = "time", at = list(group = "ctrl"), pair = c("pre", "post")`.
+#' @param es Effect size: `"peta2"` (default), `"geta2"`, `"eta2"` or `"none"`.
+#' @param style `"markdown"` (default) or `"unicode"`.
+#' @return A character string.
+#' @export
+asn_stat <- function(res, id = NULL, dv = NULL, effect = NULL, at = NULL, pair = NULL,
+                     es = c("peta2", "geta2", "eta2", "none"), style = c("markdown", "unicode")) {
+  stopifnot(inherits(res, "anovasan"))
+  es <- match.arg(es)
+  style <- match.arg(style)
+  row <- .asn_locate(res, id, dv, effect = effect, at = at, pair = pair)
+  if (!grepl("stat", row$forms)) {
+    stop(sprintf("'%s' has no single statistic; use asn_table().", row$id), call. = FALSE)
+  }
+  r <- res$results[[row$dv]]
+  if (row$part == "anova") {
+    a <- r$anova[row$ref, ]
+    if (a$status != "tested") stop(sprintf("'%s' could not be tested (%s).", row$id, a$status), call. = FALSE)
+    esv <- if (es == "none") NULL else a[[es]]
+    return(.asn_fmt_f(a$f, a$df_corr, a$df_error_corr, a$p_corr, esv, es, style))
+  }
+  if (row$part == "simple") {
+    s <- r$simple[row$ref, ]
+    if (s$status != "tested") stop(sprintf("'%s' could not be tested (%s).", row$id, s$status), call. = FALSE)
+    if (es %in% c("geta2", "eta2")) stop("Simple effects report partial eta squared only.", call. = FALSE)
+    esv <- if (es == "none") NULL else s$peta2
+    return(.asn_fmt_f(s$f, s$df_corr, s$df_error_corr, s$p_corr, esv, "peta2", style))
+  }
+  m <- r$mc[row$ref, ]
+  if (m$status != "tested") stop(sprintf("'%s' could not be tested (%s).", row$id, m$status), call. = FALSE)
+  .asn_fmt_t(m$t, m$df, m$p_adj, style)
+}

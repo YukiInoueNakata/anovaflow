@@ -1,0 +1,112 @@
+# 入口の関数 anovasan()・asn_list()・asn_stat() と書式
+
+ref_s <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))
+
+make_wide <- function(seed = 1, n = 12) {
+  set.seed(seed)
+  w <- data.frame(pid = paste0("p", 1:n), group = rep(c("ctrl", "exp"), each = n / 2))
+  base <- stats::rnorm(n)
+  for (t in c("pre", "mid", "post")) {
+    w[[t]] <- base + stats::rnorm(n) + ifelse(w$group == "exp", c(pre = 0, mid = 1.5, post = 3)[t], 0)
+  }
+  w
+}
+
+test_that("anovasan() on wide data equals the core functions on long data", {
+  w <- make_wide()
+  res <- anovasan(w, dv = score, between = group, within = pre:post, id = pid, within_names = "time")
+  expect_s3_class(res, "anovasan")
+  r <- res$results$score
+  long <- data.frame(s = rep(w$pid, 3), group = rep(w$group, 3), time = rep(c("pre", "mid", "post"), each = 12),
+                     y = c(w$pre, w$mid, w$post))
+  core <- anovasan:::.asn_anova_core(long, "s", "y", "group", list(time = c("pre", "mid", "post")))
+  expect_equal(r$anova$f, core$f)
+  expect_equal(r$anova$p_corr, core$p)   # 補正しない（check = FALSE の既定）
+  expect_equal(r$n, 12)
+  fu <- anovasan:::.asn_followup(long, "s", "y", "group", list(time = c("pre", "mid", "post")))
+  expect_equal(r$simple$id, fu$simple$id)
+  expect_equal(r$mc$p_adj, fu$mc$p_adj)
+})
+
+test_that("the same analysis from long data", {
+  w <- make_wide()
+  long <- data.frame(pid = rep(w$pid, 3), group = rep(w$group, 3), time = rep(c("pre", "mid", "post"), each = 12),
+                     score = c(w$pre, w$mid, w$post))
+  a <- anovasan(w, dv = score, between = group, within = pre:post, id = pid, within_names = "time")
+  b <- anovasan(long, dv = score, between = group, within = time, id = pid, format = "long")
+  expect_equal(a$results$score$anova$f, b$results$score$anova$f)
+  expect_equal(asn_list(a)$id, asn_list(b)$id)
+})
+
+test_that("asn_stat() formats F and t and accepts IDs or structure", {
+  w <- make_wide()
+  res <- anovasan(w, dv = score, between = group, within = pre:post, id = pid, within_names = "time")
+  a <- res$results$score$anova
+  k <- which(a$effect == "group:time")
+  expected <- sprintf("*F*(2, 20) = %.2f, *p* = %s, *η*~p~^2^ = %s", a$f[k],
+                      sub("^0", "", sprintf("%.3f", a$p[k])), sub("^0", "", sprintf("%.2f", a$peta2[k])))
+  expect_equal(asn_stat(res, "anova/group:time"), expected)
+  expect_equal(asn_stat(res, effect = c("group", "time")), expected)
+  expect_equal(asn_stat(res, "simple/time@group=exp"), asn_stat(res, effect = "time", at = list(group = "exp")))
+  expect_match(asn_stat(res, "mc/time@group=exp/pre-post"), "^\\*t\\*\\(5\\) = ")
+  expect_match(asn_stat(res, "anova/time", style = "unicode"), "^F\\(2, 20\\)")
+  expect_error(asn_stat(res, "anova"), "no single statistic")
+  expect_error(asn_stat(res, "anova/nothing"), "No result")
+})
+
+test_that("check = TRUE corrects sphericity by GG when the test has p < .05", {
+  case <- ref_s$AsBC232
+  d <- case$data
+  res <- anovasan(d, dv = y, between = A, within = c(B, C), id = s, format = "long", check = TRUE)
+  r <- res$results$y
+  sph <- r$sphericity
+  a <- r$anova
+  for (k in which(a$type == "effect" & grepl("B|C", a$effect))) {
+    j <- match(a$error_id[k], sph$effect_id)
+    if (!is.na(sph$p[j]) && sph$p[j] < 0.05) {
+      expect_equal(a$epsilon[k], min(1, sph$gg[j]))
+    } else {
+      expect_equal(a$epsilon[k], 1)
+    }
+  }
+  expect_equal(r$sphericity_method, "auto_gg")
+  # 個別の指定は check より優先する
+  res2 <- anovasan(d, dv = y, between = A, within = c(B, C), id = s, format = "long", check = TRUE, sphericity = "none")
+  expect_true(all(res2$results$y$anova$epsilon[res2$results$y$anova$type == "effect"] == 1))
+})
+
+test_that("several dependent variables get their own analyses and ID prefixes", {
+  set.seed(3)
+  w <- data.frame(id = 1:10, g = rep(c("a", "b"), each = 5))
+  for (v in c("s1", "s2")) for (t in c("pre", "post")) w[[paste0(v, "_", t)]] <- stats::rnorm(10) + (t == "post") * 2
+  w$s2_post[3] <- NA
+  res <- anovasan(w, dv = c(s1, s2), between = g, within = s1_pre:s2_post, id = id, within_names = "time")
+  expect_equal(names(res$results), c("s1", "s2"))
+  expect_equal(res$results$s1$n, 10)
+  expect_equal(res$results$s2$n, 9)   # 欠損は従属変数ごとに除く
+  l <- asn_list(res)
+  expect_true(all(c("s1/anova/time", "s2/anova/time") %in% l$id))
+  expect_equal(asn_stat(res, "s2/anova/time"), asn_stat(res, dv = "s2", effect = "time"))
+  expect_error(asn_stat(res, effect = "time"), "Give 'dv'")
+})
+
+test_that("p, df and effect-size formatting rules", {
+  expect_equal(anovasan:::.asn_fmt_p(c(0.0004, 0.001, 0.0449, 0.05, 0.9996, NA)),
+               c("< .001", "= .001", "= .045", "= .050", "> .999", "= NA"))
+  expect_equal(anovasan:::.asn_fmt_df(c(2, 20, 1.5432, 19.999999999)), c("2", "20", "1.54", "20"))
+  expect_equal(anovasan:::.asn_fmt_es(c(0.071, 0.0051, -0.12)), c(".07", ".01", "-.12"))
+})
+
+test_that("a one-line note is kept for severe violations when check = FALSE", {
+  set.seed(8)
+  n <- 20
+  w <- data.frame(id = 1:n)
+  base <- stats::rnorm(n)
+  w$t1 <- base + stats::rnorm(n, 0, 0.1)
+  w$t2 <- base + stats::rnorm(n, 0, 0.1)
+  w$t3 <- stats::rnorm(n, 0, 5)   # 球面性が大きく崩れる
+  res <- anovasan(w, dv = y, within = t1:t3, id = id, within_names = "time")
+  expect_true(any(grepl("^sphericity:time", res$results$y$notes)))
+  res <- anovasan(w, dv = y, within = t1:t3, id = id, within_names = "time", check = TRUE)
+  expect_length(res$results$y$notes, 0)
+})

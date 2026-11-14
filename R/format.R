@@ -1,0 +1,49 @@
+# 本文に書く統計値の書式（design.md 3.3）
+#
+# - APA 形式．既定は Pandoc の Markdown（*F*，*η*~p~^2^）．style = "unicode" で F，ηp² のような文字だけの形．
+# - 自由度: 整数ならそのまま，補正後の小数は小数 2 桁．F・t は小数 2 桁．効果量は小数 2 桁で先頭の 0 を書かない．
+# - p: 先頭の 0 を書かず小数 3 桁．.001 未満は "< .001"，丸めて 1 になるときは "> .999"．
+
+.asn_fmt_df <- function(df) {
+  ifelse(is.na(df), "NA", ifelse(abs(df - round(df)) < 1e-8, sprintf("%d", as.integer(round(df))), sprintf("%.2f", df)))
+}
+
+.asn_strip0 <- function(s) sub("^(-?)0\\.", "\\1.", s)
+
+.asn_fmt_p <- function(p) {
+  ifelse(is.na(p), "= NA",
+         ifelse(p < 0.001, "< .001",
+                ifelse(round(p, 3) >= 1, "> .999", paste("=", .asn_strip0(sprintf("%.3f", p))))))
+}
+
+.asn_fmt_es <- function(x) ifelse(is.na(x), "NA", .asn_strip0(sprintf("%.2f", x)))
+
+# 記号（style ごと）
+.asn_sym <- function(what, style) {
+  md <- style == "markdown"
+  switch(what,
+         F = if (md) "*F*" else "F",
+         t = if (md) "*t*" else "t",
+         p = if (md) "*p*" else "p",
+         p_adj = if (md) "*p*~adj~" else "p_adj",
+         peta2 = if (md) "*η*~p~^2^" else "ηp²",
+         geta2 = if (md) "*η*~G~^2^" else "ηG²",
+         eta2 = if (md) "*η*^2^" else "η²",
+         stop("unknown symbol"))
+}
+
+# F 検定の 1 行
+.asn_fmt_f <- function(f, df1, df2, p, es = NULL, es_name = "peta2", style = "markdown") {
+  s <- sprintf("%s(%s, %s) = %.2f, %s %s", .asn_sym("F", style), .asn_fmt_df(df1), .asn_fmt_df(df2), f,
+               .asn_sym("p", style), .asn_fmt_p(p))
+  if (!is.null(es)) {
+    s <- paste0(s, ", ", .asn_sym(es_name, style), " = ", .asn_fmt_es(es))
+  }
+  s
+}
+
+# t 検定の 1 行（t は絶対値．原版と同じ．調整済みの p を添える）
+.asn_fmt_t <- function(t, df, p_adj, style = "markdown") {
+  sprintf("%s(%s) = %.2f, %s %s", .asn_sym("t", style), .asn_fmt_df(df), abs(t), .asn_sym("p_adj", style),
+          .asn_fmt_p(p_adj))
+}
