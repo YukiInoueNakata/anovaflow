@@ -54,3 +54,28 @@ test_that("unknown factors in keep are rejected", {
   case <- ref_s$ABs23
   expect_error(anovasan:::.asn_descriptives(case$data, "s", "y", c("A", "B"), list(), keep = "Z"), "not in the design")
 })
+
+# cin・cind を原版（data-raw/make_ref_anovakun_cin.R）と照らす
+ref_cin <- readRDS(test_path("fixtures", "ref_anovakun_cin.rds"))
+for (case in ref_cin) {
+  test_that(paste0("cin and cind match anovakun: ", case$name), {
+    d <- case$data
+    wl <- lapply(stats::setNames(case$within, case$within), function(f) levels(d[[f]]))
+    got <- anovasan:::.asn_descriptives(d, "s", "y", case$between, wl)
+    key <- do.call(paste, got[c(case$between, case$within)])
+    for (k in c("cin", "cind")) {
+      ex <- case[[k]]
+      ek <- do.call(paste, lapply(ex[c(case$between, case$within)], as.character))
+      i <- match(ek, key)
+      expect_equal(got[[paste0(k, "_lower")]][i], ex[[paste0(toupper(k), "-L")]], tolerance = 1e-8)
+      expect_equal(got[[paste0(k, "_upper")]][i], ex[[paste0(toupper(k), "-U")]], tolerance = 1e-8)
+    }
+  })
+}
+
+test_that("cin is NA when only one within condition is left", {
+  case <- ref_cin$AsB
+  d <- case$data
+  got <- anovasan:::.asn_descriptives(d, "s", "y", "A", list(B = levels(d$B)), keep = "A")
+  expect_true(all(is.na(got$cin_lower)))
+})

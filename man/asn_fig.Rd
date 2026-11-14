@@ -10,7 +10,7 @@ asn_fig(
   dv = NULL,
   effect = NULL,
   at = NULL,
-  error = c("sd", "se", "ci"),
+  error = c("sd", "se", "ci", "cin", "cind"),
   type = c("line", "bar"),
   fig_x = NULL,
   fig_trace = NULL,
@@ -25,7 +25,8 @@ asn_fig(
 
 \item{dv, effect, at}{The result by structure (see \code{\link[=asn_stat]{asn_stat()}}).}
 
-\item{error}{Error bars: \code{"sd"} (default), \code{"se"} or \code{"ci"} (95\% CI).}
+\item{error}{Error bars: \code{"sd"} (default), \code{"se"}, \code{"ci"} (95\% CI), \code{"cin"} (Cousineau-Morey
+normalized CI) or \code{"cind"} (difference-adjusted normalized CI; Baguley, 2012).}
 
 \item{type}{\code{"line"} (default) or \code{"bar"}.}
 

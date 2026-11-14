@@ -42,3 +42,7 @@ error_sd,Error bars represent standard deviations.,エラーバーは標準偏�
 error_se,Error bars represent standard errors.,エラーバーは標準誤差を示す．
 error_ci,Error bars represent 95% confidence intervals.,エラーバーは 95% 信頼区間を示す．
 error_sd_to_se,"SD cannot be defined for means pooled over between-subjects conditions; error bars represent standard errors.",被験者間の条件をまたいで合わせた平均には SD が一つに決まらないので，エラーバーは標準誤差を示す．
+error_cin,Error bars represent Cousineau-Morey normalized 95% confidence intervals.,エラーバーは Cousineau-Morey の正規化した 95% 信頼区間を示す．
+error_cind,Error bars represent difference-adjusted normalized 95% confidence intervals (Cousineau-Morey-Baguley).,エラーバーは差分調整した正規化 95% 信頼区間（Cousineau-Morey-Baguley）を示す．
+error_cin_to_ci,"Normalized intervals need two or more within-subject conditions; error bars represent 95% confidence intervals.",正規化した信頼区間には被験者内の条件が 2 つ以上要るので，エラーバーは 95% 信頼区間を示す．
+hint_cind,"For comparisons of within-subject conditions, error = ""cind"" (difference-adjusted normalized CI) is suitable.",被験者内の条件どうしの比較には error = ""cind""（差分調整した正規化信頼区間）が向いている．

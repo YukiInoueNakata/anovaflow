@@ -6,6 +6,11 @@
 #   - 省く要因が被験者間: M はセルの平均の平均（重みなし），SE = sqrt(sum SE^2) / k，CI の t の自由度は
 #     Welch-Satterthwaite の近似 (sum SE^2)^2 / sum(SE^4 / (n - 1))．SD は一つに決まらないので NA．
 #   - 両方を省くときは，先に被験者内を被験者ごとに平均してから，被験者間を上のとおり扱う．
+# - cin・cind（design.md 4.2．原版の cin・cind と同じ）: 被験者間のセルごとに，被験者の値から本人の平均を引き，
+#   セルの総平均を足して正規化する（Cousineau, 2005）．正規化した値の SE に t と Morey (2008) の補正
+#   sqrt(m / (m - 1)) を掛けたものが cin の半幅（m は残した被験者内の条件の数）．cind は cin の半幅を sqrt(2) で
+#   割る（Baguley, 2012）．被験者内の要因を省いたら，被験者ごとに平均した後に残った条件の数を m とする．
+#   省いた被験者間の要因は，セルごとに正規化してから SE と同じ方法で合わせる．m = 1 なら正規化できないので NA．
 
 #' 記述統計（内部関数）
 #'
@@ -57,6 +62,15 @@
   b_groups <- unique(keep_key[order(match(keep_key, unique(keep_key)))])
   pooled_between <- length(setdiff(between, b_keep)) > 0
   tq <- function(df) stats::qt(1 - (1 - conf) / 2, df)
+  # 正規化した値（被験者間のセルごと）
+  m_w <- ncol(S)
+  S_norm <- S
+  if (m_w > 1) {
+    for (ci in seq_along(idx)) {
+      i <- idx[[ci]]
+      S_norm[i, ] <- S[i, , drop = FALSE] - rowMeans(S[i, , drop = FALSE]) + mean(S[i, ])
+    }
+  }
 
   rows <- list()
   for (bg in b_groups) {
@@ -66,13 +80,15 @@
         y <- S[idx[[ci]], wg]
         n <- length(y)
         s <- if (n > 1) stats::sd(y) else NA_real_
-        c(n, mean(y), s, s / sqrt(n))
-      }, numeric(4)))
+        sn <- if (n > 1) stats::sd(S_norm[idx[[ci]], wg]) else NA_real_
+        c(n, mean(y), s, s / sqrt(n), sn / sqrt(n))
+      }, numeric(5)))
       if (!pooled_between) {
         n <- st[1, 1]
         mu <- st[1, 2]
         sd <- st[1, 3]
         se <- st[1, 4]
+        se_n <- st[1, 5]
         df <- n - 1
       } else {
         k <- nrow(st)
@@ -80,19 +96,25 @@
         mu <- mean(st[, 2])
         sd <- NA_real_
         se <- sqrt(sum(st[, 4]^2)) / k
+        se_n <- sqrt(sum(st[, 5]^2)) / k
         df <- sum(st[, 4]^2)^2 / sum(st[, 4]^4 / (st[, 1] - 1))
       }
       half <- if (is.finite(df) && df > 0) tq(df) * se else NA_real_
+      half_n <- if (m_w > 1 && is.finite(df) && df > 0) tq(df) * se_n * sqrt(m_w / (m_w - 1)) else NA_real_
       lv <- c(vapply(b_keep, function(f) cell_lv[[f]][cells_in[1]], ""),
               vapply(w_keep, function(f) w_levels[[f]][wg], ""))
       rows[[length(rows) + 1L]] <- c(as.list(lv), list(n = n, mean = mu, sd = sd, se = se, ci_df = df,
-                                                       ci_lower = mu - half, ci_upper = mu + half))
+                                                       ci_lower = mu - half, ci_upper = mu + half,
+                                                       cin_lower = mu - half_n, cin_upper = mu + half_n,
+                                                       cind_lower = mu - half_n / sqrt(2),
+                                                       cind_upper = mu + half_n / sqrt(2)))
     }
   }
   out <- tibble::as_tibble(do.call(rbind.data.frame, c(rows, stringsAsFactors = FALSE)))
   # 要因の列を設計の順に並べる
   f_cols <- all_f[all_f %in% keep]
-  out <- out[, c(f_cols, "n", "mean", "sd", "se", "ci_df", "ci_lower", "ci_upper")]
+  out <- out[, c(f_cols, "n", "mean", "sd", "se", "ci_df", "ci_lower", "ci_upper", "cin_lower", "cin_upper",
+                 "cind_lower", "cind_upper")]
   out$n <- as.integer(out$n)
   out$pooled_between <- pooled_between
   out

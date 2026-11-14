@@ -54,3 +54,19 @@ test_that("four factors give one figure per level of the factor left over", {
   expect_length(figs, 2)
   expect_equal(names(figs), c("g = a", "g = b"))
 })
+
+test_that("cin and cind error bars, the fallback to CI and the one-time hint", {
+  res <- make_res()
+  d <- res$results$score$desc
+  p <- asn_fig(res, "desc", error = "cind")
+  eb <- ggplot2::ggplot_build(p)$data[[3]]
+  expect_equal(sort(eb$ymax - eb$ymin), sort(d$cind_upper - d$cind_lower), tolerance = 1e-10)
+  expect_match(p$labels$caption, "difference-adjusted")
+  # time を省くと被験者内の条件が残らないので CI にする
+  p <- asn_fig(res, "anova/group", error = "cin")
+  expect_match(p$labels$caption, "two or more")
+  old <- options(anovasan.hint_cind_shown = NULL)
+  on.exit(options(old))
+  expect_message(asn_fig(res, "desc", error = "se"), "cind")
+  expect_silent(asn_fig(res, "desc", error = "se"))
+})

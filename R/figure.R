@@ -93,13 +93,14 @@
 #'
 #' @inheritParams asn_stat
 #' @param dv,effect,at The result by structure (see [asn_stat()]).
-#' @param error Error bars: `"sd"` (default), `"se"` or `"ci"` (95% CI).
+#' @param error Error bars: `"sd"` (default), `"se"`, `"ci"` (95% CI), `"cin"` (Cousineau-Morey
+#'   normalized CI) or `"cind"` (difference-adjusted normalized CI; Baguley, 2012).
 #' @param type `"line"` (default) or `"bar"`.
 #' @param fig_x,fig_trace,fig_panel Factors for the x axis, the lines and the panels.
 #' @param show_n Show (n = ...) under between-subjects conditions.
 #' @return A ggplot object, or a list of them when some factors are split into separate figures.
 #' @export
-asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error = c("sd", "se", "ci"),
+asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error = c("sd", "se", "ci", "cin", "cind"),
                     type = c("line", "bar"), fig_x = NULL, fig_trace = NULL, fig_panel = NULL, show_n = TRUE) {
   stopifnot(inherits(res, "anovasan"))
   error <- match.arg(error)
@@ -134,9 +135,21 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   desc <- .asn_descriptives(d, ".id", row$dv, between, res$design$within_levels, keep = keep)
   pooled <- any(desc$pooled_between)
   err_kind <- if (error == "sd" && pooled) "se" else error
-  desc$.err <- switch(err_kind, sd = desc$sd, se = desc$se, ci = desc$ci_upper - desc$mean)
+  note_key <- if (error == "sd" && pooled) "error_sd_to_se" else paste0("error_", err_kind)
+  # 被験者内の条件が 1 つしか残らないと正規化できないので，ふつうの CI にして注記する
+  if (err_kind %in% c("cin", "cind") && all(is.na(desc$cin_lower))) {
+    err_kind <- "ci"
+    note_key <- "error_cin_to_ci"
+  }
+  desc$.err <- switch(err_kind, sd = desc$sd, se = desc$se, ci = desc$ci_upper - desc$mean,
+                      cin = desc$cin_upper - desc$mean, cind = desc$cind_upper - desc$mean)
+  # 被験者内の要因があるのに SD か SE なら，cind が向いていると 1 度だけ案内する（design.md 4.2）
+  if (error %in% c("sd", "se") && length(wn) && !isTRUE(getOption("anovasan.hint_cind_shown"))) {
+    options(anovasan.hint_cind_shown = TRUE)
+    message(.asn_tr("hint_cind", lang))
+  }
   lab <- res$labels
-  caption <- .asn_wrap(.asn_tr(if (error == "sd" && pooled) "error_sd_to_se" else paste0("error_", err_kind), lang))
+  caption <- .asn_wrap(.asn_tr(note_key, lang))
   # 被験者間の水準の下の (n = ●)
   n_lab <- list()
   if (show_n) {
