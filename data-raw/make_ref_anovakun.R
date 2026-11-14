@@ -39,7 +39,15 @@ run_case <- function(name, wide, design, levels, between, within) {
        sph_mendoza = sph(res),
        sph_mauchly = if (has_within) sph(extra(mau = TRUE)) else NULL,
        table_gg = if (has_within) tab_of(extra(gg = TRUE)) else NULL,
-       table_hf = if (has_within) tab_of(extra(hf = TRUE)) else NULL)
+       table_hf = if (has_within) tab_of(extra(hf = TRUE)) else NULL,
+       # タイプ II の平方和の表（効果量つき）
+       table_type2 = {
+         r2 <- extra(type2 = TRUE, eta = TRUE, peta = TRUE, geta = TRUE)
+         t2 <- r2[["ANOVA TABLE"]][[2]]
+         names(t2)[1:7] <- c("source", "ss", "df", "ms", "f", "p", "sig")
+         t2$source <- as.character(t2$source)
+         t2[, setdiff(names(t2), "sig")]
+       })
 }
 
 set.seed(20261114)
