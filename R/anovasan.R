@@ -33,6 +33,8 @@
 #' @param error_term `"auto"` (overall error in between-only designs) or `"subset"`.
 #' @param min_n,small_cell Smallest acceptable between-subjects cell and what to do below it.
 #' @param na_strings,decimal_mark,big_mark Conversion of character values of the dependent variable.
+#' @param non_numeric Values of the dependent variable that cannot be read as numbers:
+#'   `"missing"` (default; treated as missing with a warning listing them) or `"stop"`.
 #' @param labels A label dictionary for display (CSV path, data frame with columns kind, factor,
 #'   level and label, or a list). See [asn_label_template()].
 #' @param lang Language of printed output: `"ja"` or `"en"`.
@@ -54,8 +56,9 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
                      posthoc = c("shaffer", "holm", "bonferroni", "none"), posthoc_welch = NULL,
                      sphericity = NULL, sph_test = c("mendoza", "mauchly"), check = FALSE,
                      error_term = c("auto", "subset"), min_n = 2, small_cell = c("stop", "warn"),
-                     na_strings = character(0), decimal_mark = ".", big_mark = "", labels = NULL,
-                     lang = NULL) {
+                     na_strings = character(0), decimal_mark = ".", big_mark = "", non_numeric = c("missing", "stop"),
+                     labels = NULL, lang = NULL) {
+  non_numeric <- match.arg(non_numeric)
   format <- match.arg(format)
   posthoc <- match.arg(posthoc)
   sph_test <- match.arg(sph_test)
@@ -68,11 +71,28 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
                         format = format, within_names = within_names, names_sep = names_sep,
                         names_pattern = names_pattern, columns = columns, within_levels = within_levels,
                         na_strings = na_strings, decimal_mark = decimal_mark, big_mark = big_mark)
+  # 数値にできなかった値（原版と同じく欠損とみなす．design.md 1.5b）
+  cv <- input$conversions
+  if (!is.null(cv)) {
+    bad <- cv[cv$kind %in% c("non_numeric", "comma_ambiguous"), ]
+    if (nrow(bad)) {
+      tab <- table(paste0(bad$dv, ": \"", bad$original, "\""))
+      msg <- sprintf("Values that could not be read as numbers (%s): %s. See asn_check() for details.",
+                     if (non_numeric == "stop") "stopped" else "treated as missing",
+                     paste0(names(tab), " (", as.integer(tab), ")", collapse = ", "))
+      if (non_numeric == "stop") stop(msg, call. = FALSE) else warning(msg, call. = FALSE)
+    }
+  }
   settings <- list(type = type, measured = as.character(measured), post_alpha = post_alpha, posthoc = posthoc,
                    posthoc_welch = posthoc_welch, sphericity = sphericity, sph_test = sph_test, check = check,
                    error_term = error_term, min_n = min_n, small_cell = small_cell,
                    lang = .asn_lang(lang))
   results <- lapply(stats::setNames(input$design$dv, input$design$dv), function(v) .asn_analyze_dv(input, v, settings))
+  n_ex <- vapply(results, function(r) nrow(r$excluded), 1L)
+  if (any(n_ex > 0)) {
+    message(sprintf("Excluded participants with missing values: %s. See res$results$<dv>$excluded.",
+                    paste0(names(n_ex)[n_ex > 0], " (", n_ex[n_ex > 0], ")", collapse = ", ")))
+  }
   res <- structure(list(input = input, design = input$design, settings = settings, results = results, labels = NULL),
                    class = "anovasan")
   if (!is.null(labels)) res <- asn_relabel(res, labels)

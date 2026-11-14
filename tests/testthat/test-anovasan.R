@@ -122,3 +122,22 @@ test_that("print() shows the tables and the list in Japanese and English", {
   out_ja <- paste(utils::capture.output(print(res, lang = "ja")), collapse = "\n")
   expect_match(out_ja, "分散分析表")   # 分散分析表
 })
+
+test_that("input mistakes give clear messages", {
+  ex <- asn_example
+  e <- ex
+  e$id[2] <- e$id[1]
+  expect_error(anovasan(e, dv = pre, between = group, id = id), "duplicated values")
+  expect_error(anovasan(ex, dv = score, between = group, within = c(group, pre), id = id, within_names = "t"),
+               "two roles")
+  expect_error(anovasan(ex, dv = pre, between = group, id = id, labels = "no_such_file.csv"), "does not exist")
+  e <- ex
+  e$pre <- as.character(e$pre)
+  e$pre[1:2] <- c("abc", "3,5")
+  expect_warning(anovasan(e, dv = pre, between = group, id = id), "could not be read as numbers")
+  expect_error(anovasan(e, dv = pre, between = group, id = id, non_numeric = "stop"), "could not be read")
+  e <- ex
+  e$group[3] <- NA
+  expect_message(res <- anovasan(e, dv = pre, between = group, id = id), "Excluded participants")
+  expect_equal(res$results$pre$excluded$reason, "missing_between:group")
+})

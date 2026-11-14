@@ -199,11 +199,23 @@
   between_n <- .asn_select(between, data, "between")
   id_n <- .asn_select(id, data, "id")
   if (length(id_n) > 1) stop("'id' must name one column.", call. = FALSE)
+  # 同じ列を 2 つの役割に使っていないか
+  used_twice <- function(within_cols) {
+    roles <- c(stats::setNames(rep("between", length(between_n)), between_n),
+               stats::setNames(rep("within", length(within_cols)), within_cols),
+               stats::setNames(rep("id", length(id_n)), id_n))
+    dup <- unique(names(roles)[duplicated(names(roles))])
+    if (length(dup)) {
+      stop(sprintf("A column is used for two roles (between, within or id): %s", paste(dup, collapse = ", ")),
+           call. = FALSE)
+    }
+  }
 
   if (format == "long") {
     within_n <- .asn_select(within, data, "within")
     dv_n <- .asn_select(dv, data, "dv")
     if (length(id_n) == 0) stop("'id' is required for long data.", call. = FALSE)
+    used_twice(within_n)
     if (length(dv_n) == 0) stop("'dv' is required.", call. = FALSE)
     long <- data.frame(.id = as.character(data[[id_n]]), stringsAsFactors = FALSE)
     for (f in c(between_n, within_n)) long[[f]] <- data[[f]]
@@ -215,11 +227,16 @@
     map <- NULL
   } else {
     within_cols <- .asn_select(within, data, "within")
+    used_twice(within_cols)
     if (length(within_cols) == 0) {
       # 被験者間だけ: 従属変数は列
       dv_n <- .asn_select(dv, data, "dv")
       if (length(dv_n) == 0) stop("'dv' is required.", call. = FALSE)
       ids <- if (length(id_n)) as.character(data[[id_n]]) else as.character(seq_len(nrow(data)))
+      if (anyDuplicated(ids)) {
+        stop(sprintf("'id' has duplicated values in wide data (one row per participant): %s",
+                     paste(utils::head(unique(ids[duplicated(ids)]), 10), collapse = ", ")), call. = FALSE)
+      }
       long <- data.frame(.id = ids, stringsAsFactors = FALSE)
       for (f in between_n) long[[f]] <- data[[f]]
       for (v in dv_n) long[[v]] <- data[[v]]
