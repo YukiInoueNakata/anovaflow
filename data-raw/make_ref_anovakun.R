@@ -92,6 +92,24 @@ w <- data.frame(A = grp)
 for (j in seq_along(mu)) w[[paste0(rep(c("b1", "b2"), each = 3), rep(c("c1", "c2", "c3"), 2))[j]]] <- base + r1(n, mu[j], 1.5)
 cases$AsBC_unbal <- run_case("AsBC_unbal", w, "AsBC", list(3, 2, 3), "A", c("B", "C"))
 
+# 10. sABC: 被験者内 2 × 2 × 3（2026-11-14 Codex のレビューで追加）
+n <- 9; base <- r1(n, 0, 2)
+mu <- c(10, 11, 12, 10, 12, 14, 11, 11, 13, 12, 14, 17)
+w <- data.frame(row.names = seq_len(n))
+nm <- paste0(rep(c("a1", "a2"), each = 6), rep(rep(c("b1", "b2"), each = 3), 2), rep(c("c1", "c2", "c3"), 4))
+for (j in seq_along(mu)) w[[nm[j]]] <- base + r1(n, mu[j], 1.5)
+cases$sABC <- run_case("sABC", w, "sABC", list(2, 2, 3), character(0), c("A", "B", "C"))
+
+# 11. ABsCD: 被験者間 2 × 2（人数がそろわない）× 被験者内 2 × 2（2026-11-14 Codex のレビューで追加）
+cells <- expand.grid(B = c("b1", "b2"), A = c("a1", "a2"), stringsAsFactors = FALSE)[, c("A", "B")]
+ns <- c(4, 6, 5, 3)
+w <- cells[rep(seq_len(nrow(cells)), ns), ]
+n <- nrow(w); base <- r1(n, 0, 2)
+mu <- c(10, 12, 11, 14)
+nm <- c("c1d1", "c1d2", "c2d1", "c2d2")
+for (j in seq_along(mu)) w[[nm[j]]] <- base + r1(n, mu[j], 1.5) + ifelse(w$A == "a2" & j == 4, 2, 0)
+cases$ABsCD <- run_case("ABsCD", w, "ABsCD", list(2, 2, 2, 2), c("A", "B"), c("C", "D"))
+
 dir.create("tests/testthat/fixtures", showWarnings = FALSE, recursive = TRUE)
 attr(cases, "anovakun_md5") <- legacy_md5
 attr(cases, "made") <- format(Sys.time(), "%Y-%m-%d %H:%M")
