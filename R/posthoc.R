@@ -1,0 +1,147 @@
+# 多重比較（主効果のペアごとの比較）
+#
+# 根拠（design.md 2.1．原版のコードは使わない）:
+# - 調整: Shaffer (1986) の逐次棄却型の Bonferroni の修正（基本形．仮説の数の上限を，k 個の平均の
+#   ペアの比較で同時に正しくありうる帰無仮説の数の集合から取る）．Holm (1979)．Bonferroni．
+# - Welch 型: Keselman, Keselman, & Shaffer (1991) の統計量（セルごとの分散）と
+#   Welch-Satterthwaite の近似自由度．
+#
+# 統計量の組み立て（原版の出力と照らして確かめた．2026-11-15）:
+# 比べるペア（水準 i と l）ごとに被験者ごとの得点を作る．
+# - 被験者内の要因: 得点は「水準 i のセルの平均 - 水準 l のセルの平均」（ほかの被験者内の要因は
+#   等しい重みで平均する）．推定値は被験者間のセルごとの平均の重みなしの平均．
+# - 被験者間の要因: 得点は被験者内のすべてのセルの平均．推定値は，水準 i のセルの平均の重みなしの平均から
+#   水準 l のセルの平均の重みなしの平均を引いたもの．
+# どちらも，推定値は被験者間のセルの平均の重みつきの和 sum_c w_c mean_c になる．
+# - 通常（合算）: 誤差の分散はセルの平均からの残差の平方和 / (N - セルの数)，SE^2 = MSe sum_c w_c^2 / n_c．
+#   自由度は N - セルの数．被験者間の要因が無ければ対応のある t 検定になる．
+# - Welch 型: SE^2 = sum_c w_c^2 s_c^2 / n_c，自由度 = (sum_c a_c)^2 / sum_c (a_c^2 / (n_c - 1))，
+#   a_c = w_c^2 s_c^2 / n_c．
+
+# k 個の平均のペアの比較で，同時に正しくありうる帰無仮説の数の集合（Shaffer, 1986）．
+# k 個を，等しい平均の集まりに分けるときの sum C(k_i, 2) のすべて
+.asn_shaffer_counts <- function(k) {
+  memo <- vector("list", k + 1L)
+  memo[[1L]] <- 0   # k = 0
+  for (kk in seq_len(k)) {
+    out <- numeric(0)
+    for (j in seq_len(kk)) {
+      out <- c(out, choose(j, 2) + memo[[kk - j + 1L]])
+    }
+    memo[[kk + 1L]] <- sort(unique(out))
+  }
+  memo[[k + 1L]]
+}
+
+#' 多重比較の p の調整（内部関数）
+#'
+#' @param p 調整前の p（k 個の平均のすべてのペアの比較）
+#' @param method "shaffer"・"holm"・"bonferroni"・"none"
+#' @param k 平均の数（Shaffer で使う）
+#' @return 調整済みの p（元の順）
+#' @noRd
+.asn_p_adjust <- function(p, method = c("shaffer", "holm", "bonferroni", "none"), k = NULL) {
+  method <- match.arg(method)
+  m <- length(p)
+  if (method == "none" || m == 0) return(p)
+  if (method == "bonferroni") return(pmin(1, p * m))
+  o <- order(p)
+  if (method == "holm") {
+    mult <- m - seq_len(m) + 1
+  } else {
+    if (is.null(k) || choose(k, 2) != m) {
+      stop("Internal error: Shaffer's method needs all pairwise comparisons among k means.", call. = FALSE)
+    }
+    s <- .asn_shaffer_counts(k)
+    # i 番目の段階: それまでに i - 1 個を棄却したとき，正しくありうる帰無仮説の数の最大
+    mult <- vapply(seq_len(m), function(i) max(s[s <= m - i + 1]), 1)
+  }
+  adj <- cummax(pmin(1, mult * p[o]))
+  out <- numeric(m)
+  out[o] <- adj
+  out
+}
+
+#' 主効果のペアごとの比較（内部関数）
+#'
+#' @inheritParams .asn_anova_core
+#' @param factor 比べる要因の名前（被験者間でも被験者内でもよい）
+#' @param method 調整の方法（.asn_p_adjust）
+#' @param welch TRUE なら Welch 型の統計量（Keselman-Keselman-Shaffer）と Welch-Satterthwaite の自由度
+#' @return ペアごとの表（tibble）．水準ごとの周辺の平均（mean1・mean2），level1 - level2 の差，t（符号つき），df，p，調整済みの p
+#' @noRd
+.asn_pairwise <- function(data, id, dv, between = character(0), within_levels = list(), factor,
+                          method = c("shaffer", "holm", "bonferroni", "none"), welch = FALSE) {
+  method <- match.arg(method)
+  data <- as.data.frame(data)
+  m <- .asn_long_to_matrix(data, id, dv, between, within_levels)
+  Y <- m$Y
+  n <- nrow(Y)
+  cell <- if (length(between)) interaction(m$between, drop = TRUE, lex.order = TRUE) else factor(rep("all", n))
+  idx <- split(seq_len(n), cell)
+  n_c <- vapply(idx, length, 1L)
+  if (factor %in% names(within_levels)) {
+    j <- match(factor, names(within_levels))
+    levs <- within_levels[[j]]
+    wcells <- .asn_within_cells(within_levels)
+    level_score <- lapply(levs, function(lv) rowMeans(Y[, wcells[[j]] == lv, drop = FALSE]))
+    is_within <- TRUE
+  } else if (factor %in% between) {
+    j <- match(factor, between)
+    levs <- levels(m$between[[j]])
+    subj_mean <- rowMeans(Y)
+    # 被験者間のセルの，この要因の水準
+    cell_level <- vapply(idx, function(i) as.character(m$between[[j]][i[1]]), "")
+    is_within <- FALSE
+  } else {
+    stop(sprintf("'%s' is not a factor in the design.", factor), call. = FALSE)
+  }
+
+  # セルの平均の重みつきの和で推定値と SE と自由度を出す
+  contrast_test <- function(score, w) {
+    mean_c <- vapply(idx, function(i) mean(score[i]), 1)
+    est <- sum(w * mean_c)
+    if (!welch) {
+      res <- score - mean_c[as.integer(cell)]
+      df <- n - length(idx)
+      se <- sqrt(sum(res^2) / df * sum(w^2 / n_c))
+    } else {
+      var_c <- vapply(idx, function(i) stats::var(score[i]), 1)
+      a <- w^2 * var_c / n_c
+      se <- sqrt(sum(a))
+      df <- sum(a)^2 / sum(a[w != 0]^2 / (n_c[w != 0] - 1))
+    }
+    c(est = est, se = se, df = df)
+  }
+
+  # 水準ごとの周辺の平均（被験者間のセルの平均の重みなしの平均．design.md 2.9）
+  cell_means <- function(score) vapply(idx, function(i) mean(score[i]), 1)
+  marg <- if (is_within) {
+    vapply(level_score, function(sc) mean(cell_means(sc)), 1)
+  } else {
+    mc <- cell_means(subj_mean)
+    vapply(levs, function(lv) mean(mc[cell_level == lv]), 1)
+  }
+
+  pairs <- utils::combn(length(levs), 2)
+  rows <- lapply(seq_len(ncol(pairs)), function(k) {
+    a <- pairs[1, k]
+    b <- pairs[2, k]
+    if (is_within) {
+      r <- contrast_test(level_score[[a]] - level_score[[b]], rep(1 / length(idx), length(idx)))
+    } else {
+      w <- (cell_level == levs[a]) / sum(cell_level == levs[a]) - (cell_level == levs[b]) / sum(cell_level == levs[b])
+      r <- contrast_test(subj_mean, w)
+    }
+    t <- r[["est"]] / r[["se"]]
+    data.frame(effect = factor, level1 = levs[a], level2 = levs[b], mean1 = unname(marg[a]), mean2 = unname(marg[b]),
+               difference = r[["est"]], se = r[["se"]],
+               t = t, df = r[["df"]], p = 2 * stats::pt(abs(t), r[["df"]], lower.tail = FALSE),
+               stringsAsFactors = FALSE)
+  })
+  tab <- do.call(rbind, rows)
+  tab$statistic <- if (welch) "welch" else "pooled"
+  tab$adjust <- method
+  tab$p_adj <- .asn_p_adjust(tab$p, method, k = length(levs))
+  tibble::as_tibble(tab)
+}
