@@ -34,3 +34,11 @@ map,Columns and conditions,列と条件の対応
 values,Values of factors (with counts),要因の値（人数つき）
 dv_values,Values of the dependent variable,従属変数の値
 check_ok,No problems found.,問題は見つからなかった．
+adj_shaffer,Shaffer's method,Shaffer の方法
+adj_holm,Holm's method,Holm の方法
+adj_bonferroni,Bonferroni,Bonferroni の方法
+adj_none,none,調整なし
+error_sd,Error bars represent standard deviations.,エラーバーは標準偏差を示す．
+error_se,Error bars represent standard errors.,エラーバーは標準誤差を示す．
+error_ci,Error bars represent 95% confidence intervals.,エラーバーは 95% 信頼区間を示す．
+error_sd_to_se,"SD cannot be defined for means pooled over between-subjects conditions; error bars represent standard errors.",被験者間の条件をまたいで合わせた平均には SD が一つに決まらないので，エラーバーは標準誤差を示す．
