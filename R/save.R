@@ -1,0 +1,170 @@
+# 書き出し（design.md 9）
+#
+# - 図: png・svg・pdf（ggplot2::ggsave．svg は svglite）．Word は officer で図を貼る．
+# - 表: html・png（gt::gtsave．png は webshot2 と Chrome 系のブラウザが要る）・docx（gt::gtsave）．
+# - まとめて書き出すとき，docx は 1 つのファイル（officer）にまとめ，png・svg は結果ごとのファイルにする．
+#   ファイル名は ID をそのまま使わず，通し番号 + ID の記号を "_" に替えたもの + ID の短いハッシュにする．
+#   ID とファイルの対応表を返し，同じ内容を CSV でも書き出す．
+# - Excel（xlsx）は openxlsx2 で表を組み立てる予定（未実装．2026-11-15 夜の時点で openxlsx2 が入っていない）．
+
+.asn_need <- function(pkg, why) {
+  if (!requireNamespace(pkg, quietly = TRUE)) {
+    stop(sprintf("Package '%s' is needed to %s. Install it with install.packages(\"%s\").", pkg, why, pkg),
+         call. = FALSE)
+  }
+}
+
+# ID の短いハッシュ（16 進 6 桁．ファイル名が重ならないように）
+.asn_short_hash <- function(x) {
+  v <- utf8ToInt(enc2utf8(x))
+  h <- 5381
+  for (k in v) h <- (h * 33 + k) %% 16777213
+  sprintf("%06x", as.integer(h))
+}
+
+.asn_file_stub <- function(i, id) {
+  sprintf("%02d_%s_%s", i, gsub("[^A-Za-z0-9]+", "_", id), .asn_short_hash(id))
+}
+
+#' Save a table or figure
+#'
+#' @inheritParams asn_stat
+#' @param file Output file. The extension chooses the format: `png`, `svg`, `pdf`
+#'   (figures; `png` also for tables), `html` or `docx` (tables; `docx` also for figures).
+#' @param what `"table"` or `"fig"`. By default a figure for `png`/`svg`/`pdf` when the
+#'   result has one, otherwise a table.
+#' @param width,height,dpi Size of figures (inches) and resolution.
+#' @param overwrite Overwrite an existing file.
+#' @param ... Passed to [asn_table()] or [asn_fig()].
+#' @return The path, invisibly.
+#' @export
+asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 300, overwrite = FALSE, ...) {
+  stopifnot(inherits(res, "anovasan"))
+  if (file.exists(file) && !overwrite) {
+    stop(sprintf("'%s' exists. Use overwrite = TRUE.", file), call. = FALSE)
+  }
+  ext <- tolower(tools::file_ext(file))
+  forms <- if (id %in% c("desc", "anova")) c("desc" = "table,fig", "anova" = "table")[[id]] else
+    .asn_locate(res, id)$forms
+  if (is.null(what)) {
+    what <- if (ext %in% c("png", "svg", "pdf") && grepl("fig", forms)) "fig" else "table"
+  }
+  what <- match.arg(what, c("table", "fig"))
+  if (!grepl(what, forms)) stop(sprintf("'%s' has no %s.", id, what), call. = FALSE)
+  if (what == "fig") {
+    p <- asn_fig(res, id, ...)
+    if (!inherits(p, "ggplot")) {
+      stop("This ID gives several figures; save them with asn_save_all() or ggplot2::ggsave().", call. = FALSE)
+    }
+    if (ext == "docx") {
+      .asn_need("officer", "write Word files")
+      doc <- officer::body_add_gg(officer::read_docx(), p, width = width, height = height, res = dpi)
+      print(doc, target = file)
+    } else if (ext %in% c("png", "svg", "pdf")) {
+      if (ext == "svg") .asn_need("svglite", "write SVG files")
+      ggplot2::ggsave(file, p, width = width, height = height, dpi = dpi, bg = "white")
+    } else {
+      stop("Figures can be saved as png, svg, pdf or docx.", call. = FALSE)
+    }
+  } else {
+    g <- asn_table(res, id, ...)
+    if (!ext %in% c("html", "png", "docx")) stop("Tables can be saved as html, png or docx.", call. = FALSE)
+    if (ext == "png") .asn_need("webshot2", "write tables as PNG")
+    gt::gtsave(g, file)
+  }
+  invisible(file)
+}
+
+#' Save all main tables and figures
+#'
+#' Saves the descriptive statistics, the ANOVA table, the figures of the effects,
+#' the simple effects and the multiple comparisons. A `docx` gathers everything
+#' into one file; `png` and `svg` write one file per result.
+#'
+#' @param res An `anovasan` object.
+#' @param dir Output directory.
+#' @param format One or more of `"docx"`, `"png"`, `"svg"`.
+#' @param overwrite Overwrite existing files.
+#' @param width,height,dpi Size of figures and resolution.
+#' @return A data frame mapping IDs to files (also written as `files.csv`), invisibly.
+#' @export
+asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite = FALSE, width = 5, height = 3.5,
+                         dpi = 300) {
+  stopifnot(inherits(res, "anovasan"))
+  format <- match.arg(format, several.ok = TRUE)
+  dir.create(dir, showWarnings = FALSE, recursive = TRUE)
+  l <- asn_list(res)
+  multi <- length(res$results) > 1
+  pick <- l$kind %in% c("desc", "anova") & l$effect == "" |
+    (l$kind == "anova" & l$effect != "") |
+    (l$kind == "simple" & l$at == "*") |
+    (l$kind == "mc")
+  items <- l[pick, ]
+  jobs <- list()
+  for (k in seq_len(nrow(items))) {
+    it <- items[k, ]
+    bare <- if (multi) sub("^[^/]*/", "", it$id) else it$id
+    if (grepl("table", it$forms) && !(it$kind == "anova" && it$effect != "")) {
+      jobs[[length(jobs) + 1L]] <- list(id = it$id, bare = bare, dv = it$dv, what = "table")
+    }
+    if (grepl("fig", it$forms) && it$kind != "mc") {
+      jobs[[length(jobs) + 1L]] <- list(id = it$id, bare = bare, dv = it$dv, what = "fig")
+    }
+  }
+  out <- list()
+  done <- 0L
+  tryCatch({
+    if ("docx" %in% format) {
+      .asn_need("officer", "write Word files")
+      f <- file.path(dir, "anovasan_results.docx")
+      if (file.exists(f) && !overwrite) stop(sprintf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
+      doc <- officer::read_docx()
+      for (j in jobs) {
+        doc <- officer::body_add_par(doc, j$id, style = "heading 2")
+        if (j$what == "table") {
+          tmp <- tempfile(fileext = ".docx")
+          gt::gtsave(asn_table(res, j$bare, dv = j$dv), tmp)
+          doc <- officer::body_add_docx(doc, tmp)
+        } else {
+          p <- asn_fig(res, j$bare, dv = j$dv)
+          for (pp in if (inherits(p, "ggplot")) list(p) else p) {
+            doc <- officer::body_add_gg(doc, pp, width = width, height = height, res = dpi)
+          }
+        }
+        out[[length(out) + 1L]] <- data.frame(id = j$id, what = j$what, format = "docx", file = f)
+        done <- done + 1L
+      }
+      print(doc, target = f)
+    }
+    i <- 0L
+    for (fmt in intersect(format, c("png", "svg"))) {
+      for (j in jobs) {
+        if (fmt == "svg" && j$what == "table") next
+        i <- i + 1L
+        f <- file.path(dir, paste0(.asn_file_stub(i, j$id), "_", j$what, ".", fmt))
+        if (j$what == "fig") {
+          p <- asn_fig(res, j$bare, dv = j$dv)
+          plots <- if (inherits(p, "ggplot")) list(p) else p
+          for (m in seq_along(plots)) {
+            fm <- if (length(plots) > 1) sub(paste0("\\.", fmt, "$"), sprintf("_%02d.%s", m, fmt), f) else f
+            if (file.exists(fm) && !overwrite) stop(sprintf("'%s' exists. Use overwrite = TRUE.", fm), call. = FALSE)
+            if (fmt == "svg") .asn_need("svglite", "write SVG files")
+            ggplot2::ggsave(fm, plots[[m]], width = width, height = height, dpi = dpi, bg = "white")
+            out[[length(out) + 1L]] <- data.frame(id = j$id, what = j$what, format = fmt, file = fm)
+          }
+        } else {
+          .asn_need("webshot2", "write tables as PNG")
+          if (file.exists(f) && !overwrite) stop(sprintf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
+          gt::gtsave(asn_table(res, j$bare, dv = j$dv), f)
+          out[[length(out) + 1L]] <- data.frame(id = j$id, what = j$what, format = fmt, file = f)
+        }
+        done <- done + 1L
+      }
+    }
+  }, error = function(e) {
+    stop(sprintf("Stopped after writing %d item(s): %s", done, conditionMessage(e)), call. = FALSE)
+  })
+  map <- do.call(rbind, out)
+  utils::write.csv(map, file.path(dir, "files.csv"), row.names = FALSE, fileEncoding = "UTF-8")
+  invisible(map)
+}
