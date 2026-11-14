@@ -38,27 +38,37 @@
 #' @param p 調整前の p（k 個の平均のすべてのペアの比較）
 #' @param method "shaffer"・"holm"・"bonferroni"・"none"
 #' @param k 平均の数（Shaffer で使う）
-#' @return 調整済みの p（元の順）
+#' @return 調整済みの p（元の順）．NA の p は NA のまま返し，調整の数には入れない（stats::p.adjust と同じ）．
+#'   Shaffer では，仮説の数の上限は k 個の平均のすべてのペアについての集合から取る（NA のペアがあると
+#'   保守的になる）
 #' @noRd
 .asn_p_adjust <- function(p, method = c("shaffer", "holm", "bonferroni", "none"), k = NULL) {
   method <- match.arg(method)
-  m <- length(p)
-  if (method == "none" || m == 0) return(p)
-  if (method == "bonferroni") return(pmin(1, p * m))
-  o <- order(p)
+  m_all <- length(p)
+  if (method == "none" || m_all == 0) return(p)
+  ok <- !is.na(p)
+  m <- sum(ok)
+  out <- rep(NA_real_, m_all)
+  if (m == 0) return(out)
+  if (method == "bonferroni") {
+    out[ok] <- pmin(1, p[ok] * m)
+    return(out)
+  }
+  po <- p[ok]
+  o <- order(po)
   if (method == "holm") {
     mult <- m - seq_len(m) + 1
   } else {
-    if (is.null(k) || choose(k, 2) != m) {
+    if (is.null(k) || choose(k, 2) != m_all) {
       stop("Internal error: Shaffer's method needs all pairwise comparisons among k means.", call. = FALSE)
     }
     s <- .asn_shaffer_counts(k)
     # i 番目の段階: それまでに i - 1 個を棄却したとき，正しくありうる帰無仮説の数の最大
-    mult <- vapply(seq_len(m), function(i) max(s[s <= m - i + 1]), 1)
+    mult <- vapply(seq_len(m), function(i) max(s[s <= m_all - i + 1]), 1)
   }
-  adj <- cummax(pmin(1, mult * p[o]))
-  out <- numeric(m)
-  out[o] <- adj
+  adj <- numeric(m)
+  adj[o] <- cummax(pmin(1, mult * po[o]))
+  out[ok] <- adj
   out
 }
 
@@ -70,7 +80,8 @@
 #' @param welch TRUE なら Welch 型の統計量（Keselman-Keselman-Shaffer）と Welch-Satterthwaite の自由度
 #' @param pooled_error 合算の誤差を外から与えるとき c(ms = 平均平方, df = 自由度)．被験者間だけの計画の
 #'   単純主効果の中の多重比較で，全体の分析の誤差を使うため（design.md 2.4）．welch = TRUE では使わない
-#' @return ペアごとの表（tibble）．水準ごとの周辺の平均（mean1・mean2），level1 - level2 の差，t（符号つき），df，p，調整済みの p
+#' @return ペアごとの表（tibble）．水準ごとの周辺の平均（mean1・mean2），level1 - level2 の差，t（符号つき），df，p，
+#'   status（"tested"・"untestable_small_cell"・"untestable_no_error_df"・"untestable_zero_variance"），調整済みの p
 #' @noRd
 .asn_pairwise <- function(data, id, dv, between = character(0), within_levels = list(), factor,
                           method = c("shaffer", "holm", "bonferroni", "none"), welch = FALSE,
@@ -100,24 +111,37 @@
     stop(sprintf("'%s' is not a factor in the design.", factor), call. = FALSE)
   }
 
-  # セルの平均の重みつきの和で推定値と SE と自由度を出す
+  # セルの平均の重みつきの和で推定値と SE と自由度を出す．
+  # Welch 型は重みが 0 でない（比べる）セルだけを使う（比べないセルが 1 人でも計算できる．レビュー #3）
   contrast_test <- function(score, w) {
     mean_c <- vapply(idx, function(i) mean(score[i]), 1)
-    est <- sum(w * mean_c)
+    use <- w != 0
+    est <- sum(w[use] * mean_c[use])
+    status <- "tested"
     if (!welch && !is.null(pooled_error)) {
       df <- pooled_error[["df"]]
       se <- sqrt(pooled_error[["ms"]] * sum(w^2 / n_c))
     } else if (!welch) {
       res <- score - mean_c[as.integer(cell)]
       df <- n - length(idx)
-      se <- sqrt(sum(res^2) / df * sum(w^2 / n_c))
+      se <- if (df > 0) sqrt(sum(res^2) / df * sum(w^2 / n_c)) else NA_real_
+    } else if (any(n_c[use] < 2)) {
+      # 比べるセルに 1 人しかいないと，そのセルの分散が出ない
+      se <- NA_real_
+      df <- NA_real_
+      status <- "untestable_small_cell"
     } else {
-      var_c <- vapply(idx, function(i) stats::var(score[i]), 1)
-      a <- w^2 * var_c / n_c
+      var_c <- vapply(idx[use], function(i) stats::var(score[i]), 1)
+      a <- w[use]^2 * var_c / n_c[use]
       se <- sqrt(sum(a))
-      df <- sum(a)^2 / sum(a[w != 0]^2 / (n_c[w != 0] - 1))
+      df <- sum(a)^2 / sum(a^2 / (n_c[use] - 1))
     }
-    c(est = est, se = se, df = df)
+    if (status == "tested" && (!is.finite(df) || df <= 0)) {
+      status <- "untestable_no_error_df"
+    } else if (status == "tested" && (!is.finite(se) || se <= 0)) {
+      status <- "untestable_zero_variance"
+    }
+    list(est = est, se = se, df = df, status = status)
   }
 
   # 水準ごとの周辺の平均（被験者間のセルの平均の重みなしの平均．design.md 2.9）
@@ -139,11 +163,13 @@
       w <- (cell_level == levs[a]) / sum(cell_level == levs[a]) - (cell_level == levs[b]) / sum(cell_level == levs[b])
       r <- contrast_test(subj_mean, w)
     }
-    t <- r[["est"]] / r[["se"]]
+    ok <- r$status == "tested"
+    t <- if (ok) r$est / r$se else NA_real_
     data.frame(effect = factor, level1 = levs[a], level2 = levs[b], mean1 = unname(marg[a]), mean2 = unname(marg[b]),
-               difference = r[["est"]], se = r[["se"]],
-               t = t, df = r[["df"]], p = 2 * stats::pt(abs(t), r[["df"]], lower.tail = FALSE),
-               stringsAsFactors = FALSE)
+               difference = r$est, se = if (ok) r$se else NA_real_,
+               t = t, df = if (ok) r$df else NA_real_,
+               p = if (ok) 2 * stats::pt(abs(t), r$df, lower.tail = FALSE) else NA_real_,
+               status = r$status, stringsAsFactors = FALSE)
   })
   tab <- do.call(rbind, rows)
   tab$statistic <- if (welch) "welch" else "pooled"

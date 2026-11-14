@@ -98,3 +98,27 @@ test_that("factor level order is respected for between-subjects factors (review 
   got <- anovasan:::.asn_pairwise(d, "s", "y", "A", list(), "A")
   expect_equal(paste(got$level1, got$level2), c("high low", "high mid", "low mid"))
 })
+
+test_that("a one-person cell outside the pair does not void Welch comparisons (review #3)", {
+  d <- data.frame(s = 1:7, A = rep(c("a", "b", "c"), c(3, 3, 1)), y = c(1, 2, 3, 4, 6, 8, 20))
+  got <- anovasan:::.asn_pairwise(d, "s", "y", "A", list(), "A", welch = TRUE, method = "holm")
+  k <- which(got$level1 == "a" & got$level2 == "b")
+  tt <- stats::t.test(1:3, c(4, 6, 8))
+  expect_equal(got$status[k], "tested")
+  expect_equal(got$t[k], unname(tt$statistic), tolerance = 1e-10)
+  expect_equal(got$df[k], unname(tt$parameter), tolerance = 1e-10)
+  expect_equal(got$p[k], tt$p.value, tolerance = 1e-10)
+  # c を含むペアは検定できないと記録し，調整は検定できたペアだけで行う
+  expect_true(all(got$status[got$level2 == "c"] == "untestable_small_cell"))
+  expect_true(all(is.na(got$p_adj[got$level2 == "c"])))
+  expect_equal(got$p_adj[k], got$p[k])   # 検定できたのは 1 つだけ
+})
+
+test_that("NA p-values are handled like stats::p.adjust (review #10)", {
+  p <- c(0.01, NA, 0.04, 0.02, NA, 0.3)
+  expect_equal(anovasan:::.asn_p_adjust(p, "holm"), stats::p.adjust(p, "holm"))
+  expect_equal(anovasan:::.asn_p_adjust(p, "bonferroni"), stats::p.adjust(p, "bonferroni"))
+  sh <- anovasan:::.asn_p_adjust(p, "shaffer", k = 4)
+  expect_true(all(is.na(sh[is.na(p)])))
+  expect_true(all(sh[!is.na(p)] >= p[!is.na(p)]))
+})
