@@ -68,10 +68,13 @@
 #' @param factor 比べる要因の名前（被験者間でも被験者内でもよい）
 #' @param method 調整の方法（.asn_p_adjust）
 #' @param welch TRUE なら Welch 型の統計量（Keselman-Keselman-Shaffer）と Welch-Satterthwaite の自由度
+#' @param pooled_error 合算の誤差を外から与えるとき c(ms = 平均平方, df = 自由度)．被験者間だけの計画の
+#'   単純主効果の中の多重比較で，全体の分析の誤差を使うため（design.md 2.4）．welch = TRUE では使わない
 #' @return ペアごとの表（tibble）．水準ごとの周辺の平均（mean1・mean2），level1 - level2 の差，t（符号つき），df，p，調整済みの p
 #' @noRd
 .asn_pairwise <- function(data, id, dv, between = character(0), within_levels = list(), factor,
-                          method = c("shaffer", "holm", "bonferroni", "none"), welch = FALSE) {
+                          method = c("shaffer", "holm", "bonferroni", "none"), welch = FALSE,
+                          pooled_error = NULL) {
   method <- match.arg(method)
   data <- as.data.frame(data)
   m <- .asn_long_to_matrix(data, id, dv, between, within_levels)
@@ -101,7 +104,10 @@
   contrast_test <- function(score, w) {
     mean_c <- vapply(idx, function(i) mean(score[i]), 1)
     est <- sum(w * mean_c)
-    if (!welch) {
+    if (!welch && !is.null(pooled_error)) {
+      df <- pooled_error[["df"]]
+      se <- sqrt(pooled_error[["ms"]] * sum(w^2 / n_c))
+    } else if (!welch) {
       res <- score - mean_c[as.integer(cell)]
       df <- n - length(idx)
       se <- sqrt(sum(res^2) / df * sum(w^2 / n_c))
