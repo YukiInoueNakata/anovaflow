@@ -22,3 +22,18 @@ test_that("asn_report() writes headings, tables, figures and statistics", {
   expect_match(txt3, "##### group")
   expect_false(grepl("######", txt3))
 })
+
+test_that("split changes the number of follow-up tables", {
+  res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id, within_names = "time",
+                  lang = "en")
+  count_tables <- function(split) {
+    utils::capture.output(txt <- asn_report(res, fig = FALSE, sections = "followup", split = split))
+    lengths(regmatches(txt, gregexpr("<table", txt, fixed = TRUE)))
+  }
+  n_simple <- nrow(res$results$score$simple)
+  n_eff <- length(unique(res$results$score$simple$effect))
+  n_mc <- length(unique(res$results$score$mc$group_id))
+  expect_equal(count_tables("none"), 1 + n_mc)
+  expect_equal(count_tables("effect"), n_eff + n_mc)
+  expect_equal(count_tables("condition"), n_simple + n_mc)
+})

@@ -12,7 +12,8 @@ asn_report(
   fig = TRUE,
   fig_dir = "anovasan_figs",
   fig_width = 5,
-  fig_height = 3.5
+  fig_height = 3.5,
+  split = c("effect", "none", "condition")
 )
 }
 \arguments{
@@ -27,6 +28,10 @@ asn_report(
 \item{fig_dir}{Directory for the figure files.}
 
 \item{fig_width, fig_height}{Figure size in inches.}
+
+\item{split}{Unit of the tables of follow-up tests: \code{"effect"} (default; one table per effect,
+conditions in a column), \code{"none"} (one table per overall effect) or \code{"condition"} (one table
+per fixed condition).}
 }
 \value{
 The Markdown text, invisibly (it is also printed).

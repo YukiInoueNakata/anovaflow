@@ -16,6 +16,9 @@
 #' @param table,fig Include tables and figures.
 #' @param fig_dir Directory for the figure files.
 #' @param fig_width,fig_height Figure size in inches.
+#' @param split Unit of the tables of follow-up tests: `"effect"` (default; one table per effect,
+#'   conditions in a column), `"none"` (one table per overall effect) or `"condition"` (one table
+#'   per fixed condition).
 #' @return The Markdown text, invisibly (it is also printed).
 #' @examples
 #' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
@@ -25,8 +28,10 @@
 #' }
 #' @export
 asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup", "check"), table = TRUE, fig = TRUE,
-                       fig_dir = "anovasan_figs", fig_width = 5, fig_height = 3.5) {
+                       fig_dir = "anovasan_figs", fig_width = 5, fig_height = 3.5,
+                       split = c("effect", "none", "condition")) {
   stopifnot(inherits(res, "anovasan"))
+  split <- match.arg(split)
   lang <- res$settings$lang
   tr <- function(k) .asn_tr(k, lang)
   lab <- res$labels
@@ -70,8 +75,18 @@ asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup",
       for (src in sources) {
         emit(h(2), " ", .asn_lab_effect(lab, src))
         s <- if (nrow(r$simple)) r$simple[r$simple$source == src, ] else r$simple
+        # 表の単位（design.md 5.3）
+        if (table && nrow(s)) {
+          at_key <- vapply(s$at, function(a) .asn_lab_at(lab, a), "")
+          groups <- switch(split, effect = split(seq_len(nrow(s)), factor(s$effect, levels = unique(s$effect))),
+                           none = list(seq_len(nrow(s))),
+                           condition = split(seq_len(nrow(s)), factor(at_key, levels = unique(at_key))))
+          for (gi in groups) {
+            emit(gt_html(.asn_table_f(NULL, .asn_lab_effect(lab, s$effect[gi]), at_key[gi], s$df_corr[gi],
+                                      s$df_error_corr[gi], s$f[gi], s$p_corr[gi], s$peta2[gi], tr("simple"))))
+          }
+        }
         for (e in unique(col_of(s, "effect"))) {
-          if (table) emit(gt_html(asn_table(res, id_of(v, paste0(.asn_make_id("simple", strsplit(e, ":")[[1]]), "@*")))))
           for (k in which(s$effect == e & s$status == "tested")) {
             emit("- ", .asn_lab_effect(lab, e), " (", .asn_lab_at(lab, s$at[[k]]), "): ", asn_stat(res, id_of(v, s$id[k])))
           }
