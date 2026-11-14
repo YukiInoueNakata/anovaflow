@@ -220,3 +220,21 @@ test_that("Mauchly's W does not underflow with many participants (review #5)", {
   expect_gt(got$statistic, 0)
   expect_equal(got$statistic, unname(mt$statistic), tolerance = 1e-10)
 })
+
+# 互換の設定（design.md 2.7 (a)）: sphericity = "auto_gg", sph_alpha = .10 は原版の auto = TRUE と同じ補正をする．
+# 多群で人数のそろわない計画は Mendoza の検定の値が違う（構造メモ 8．）ので除く
+for (nm in c("sA", "sAB", "sABC", "AsBC")) {
+  test_that(paste0("auto_gg with sph_alpha = .10 matches anovakun auto = TRUE: ", nm), {
+    case <- ref[[nm]]
+    res <- anovasan(case$data, dv = "y", between = tidyselect::all_of(case$between),
+                    within = tidyselect::all_of(case$within), id = "s", format = "long",
+                    sphericity = "auto_gg", sph_alpha = 0.10, post_alpha = 1e-12, lang = "en")
+    a <- res$results$y$anova
+    ex <- case$table_auto
+    ex <- ex[!is.na(ex$f), ]
+    i <- match(to_effect(ex$source), a$effect)
+    expect_false(anyNA(i))
+    expect_equal(a$df_corr[i], ex$df, tolerance = 1e-8)
+    expect_equal(a$p_corr[i], ex$p, tolerance = 1e-8)
+  })
+}

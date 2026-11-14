@@ -23,6 +23,7 @@ anovasan(
   posthoc_welch = NULL,
   sphericity = NULL,
   sph_test = c("mendoza", "mauchly"),
+  sph_alpha = 0.05,
   check = FALSE,
   error_term = c("auto", "subset"),
   min_n = 2,
@@ -71,6 +72,9 @@ group per factor, a table of columns and levels, or the order of levels.}
 \code{NULL} follows \code{check}.}
 
 \item{sph_test}{Sphericity test: \code{"mendoza"} (default) or \code{"mauchly"}.}
+
+\item{sph_alpha}{Threshold of the sphericity test for \code{sphericity = "auto_gg"} (default .05;
+anovakun's \code{auto = TRUE} uses .10).}
 
 \item{check}{If \code{TRUE}, assumptions are shown and acted upon (GG correction when the
 sphericity test has p < .05; Welch-type comparisons when the Brown-Forsythe test has p < .05).}
