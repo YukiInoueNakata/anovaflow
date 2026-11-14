@@ -1,21 +1,84 @@
 # anovasan
 
-井関龍太「ANOVA君」（anovakun）の出力と使い勝手に倣って作る，分散分析の R パッケージ（開発中．まだ動く関数はありません）．
+井関龍太「ANOVA君」（anovakun）の出力と使い勝手に倣って作った，分散分析の R パッケージです（開発中）．
 
-被験者間・被験者内・混合の要因計画の分散分析と，下位検定（多重比較・単純主効果・単純交互作用）を自動で行う ANOVA君の流れはそのままに，次の点を加える予定です．
+被験者間・被験者内・混合の要因計画の分散分析と，下位検定（単純主効果・高次の交互作用の分解・多重比較）を自動で行う ANOVA君の流れはそのままに，次の点を加えています．
 
-- wide・long のデータを変数名で指定して受け取る（入力の事前チェックつき）
+- wide・long のデータを変数名で指定して受け取る（引用符なしでも文字列でもよい．入力の事前チェックつき）
 - 結果を tidy な表で返し，結果の一覧から ID で統計値・表・図を取り出す
-- APA 形式の gt の表と ggplot の図，R Markdown に埋め込む統計値
-- 複数の従属変数の一括分析，日本語と英語の出力
+- APA 形式の gt の表と ggplot の図，R Markdown の本文に埋め込む統計値，見出しつきの出力
+- 複数の従属変数の一括分析，表示のラベルの付け替え，日本語と英語の出力，Word・SVG・PNG への書き出し
+
+## インストール
+
+```r
+# install.packages("remotes")
+remotes::install_github("YukiInoueNakata/anovasan")
+```
+
+## 使い方
+
+```r
+library(anovasan)
+
+# wide のデータ: 1 行が 1 人．被験者内の条件は列（例 pre, mid, post）
+res <- anovasan(dat, dv = score, between = group, within = pre:post, id = pid,
+                within_names = "time")
+res                         # ANOVA君風の表と，取り出せる結果の一覧
+
+asn_list(res)               # 取り出せる結果の一覧（ID と使える形）
+asn_stat(res, "anova/group:time")
+#> *F*(2, 20) = 6.48, *p* = .007, *η*~p~^2^ = .39
+asn_table(res, "desc")      # 記述統計の表（gt）
+asn_fig(res, "simple/time@group=exp")   # 図（ggplot）
+```
+
+R Markdown の本文では `` `r asn_stat(res, "anova/group:time")` `` のように書くと，数値を手で写さずに済みます．`results = "asis"` のチャンクで `asn_report(res)` を呼ぶと，見出しつきで表・図・統計値を順に出します．
+
+### 主な関数
+
+| 関数 | すること |
+|---|---|
+| `anovasan()` | 分散分析と自動の下位検定 |
+| `asn_check()` | 分析の前に入力を確かめる（計画・列と条件の対応・要因の値と人数・型の変換・欠損・セルの人数） |
+| `asn_list()` | 取り出せる結果の一覧 |
+| `asn_stat()` | 本文に書く統計値の文字列（APA 形式） |
+| `asn_table()` | 表（gt） |
+| `asn_fig()` | 図（ggplot．エラーバーは SD・SE・CI・cin・cind） |
+| `asn_report()` | R Markdown の見出しつきの出力 |
+| `asn_save()`・`asn_save_all()` | 表と図の書き出し（docx・png・svg ほか） |
+| `asn_label_template()`・`asn_relabel()` | 表示のラベルの辞書（CSV）のひな形と付け替え |
+
+### 主な引数
+
+- データの形: `format = "wide"`（既定）か `"long"`．wide の列と条件の対応は，区切りの文字（`names_sep`）・列名の型（`names_pattern`）・対応表（`columns`）・水準の並び順（`within_levels`）のどれかで指定します．
+- 平方和: `type = 3`（既定）か `2`．
+- 下位検定に進む基準: `post_alpha = .05`（ANOVA君の既定は p < .10）．
+- 多重比較の調整: `posthoc = "shaffer"`（既定）・`"holm"`・`"bonferroni"`・`"none"`．
+- 前提の確認: `check = TRUE` で，球面性の検定（Mendoza の多標本の検定）が p < .05 の効果を Greenhouse-Geisser で補正し，等分散性の検定（Brown-Forsythe）が p < .05 なら Welch 型の多重比較にします．個別に `sphericity`・`posthoc_welch` でも指定できます．
+- 一般化 η² の測定した要因: `measured = c("sex")`．
 
 ## ANOVA君との関係
 
-本パッケージは ANOVA君の改変版ではなく，計算を論文の式から書き直した別の実装です．ANOVA君のコードは含みません．ANOVA君の既定の設定と同じ数値が出ることを，ANOVA君の結果と照らすテストで確かめています．
+本パッケージは ANOVA君の改変版ではなく，計算を論文の式から書き直した別の実装です．ANOVA君のコードは含みません．ANOVA君と同じ数値が出ることを，ANOVA君の結果と照らすテストで確かめています（分散分析・球面性の検定とイプシロン・タイプ II・効果量・多重比較・単純主効果・cin と cind）．ほかのパッケージ（afex・car）や R の関数とも照らしています．
+
+次の点は ANOVA君と違います．
+
+- 下位検定に進む基準の既定が p < .05 です（ANOVA君は p < .10）．`post_alpha = .10` で同じになります．
+- Mendoza の多標本の球面性検定で，群の人数がそろわないとき，論文（Mendoza, 1980）の式 (3) のとおりに計算します．このため ANOVA君と値が違うことがあります．群の人数が自由度以下の群があるときは検定しません．
+- 3 要因以上の交互作用も，自動で単純交互作用・単純単純主効果・多重比較まで分解します．
 
 ANOVA君を作り公開してこられた井関龍太氏に感謝します．
 
 ANOVA君: https://riseki.cloudfree.jp/?ANOVA%E5%90%9B
+
+## フォルダ
+
+- `R/`: パッケージのコード
+- `tests/testthat/`: テスト．`fixtures/` は ANOVA君の結果の数値（照合の参照）
+- `data-raw/`: 照合の参照を作るスクリプト（説明は `data-raw/README.md`）
+- `docs/`: 設計のメモ
+- `inst/i18n/`: 出力の言葉（日本語と英語）
 
 ## ライセンス
 
