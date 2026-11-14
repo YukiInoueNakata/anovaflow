@@ -25,24 +25,20 @@
   if (rlang::quo_is_null(quo)) {
     return(character(0))
   }
-  sel <- tryCatch(names(tidyselect::eval_select(quo, data, allow_rename = FALSE)), error = function(e) NULL)
-  if (!is.null(sel)) {
-    return(sel)
-  }
-  ex <- rlang::quo_get_expr(quo)
+  # 書いた記号・文字列をそのまま名前にする（列として選ばない．同じ名前の変数が外にあっても取り違えない）．
+  # 変数に入れた名前は all_of(v) / any_of(v) で渡す
+  env <- rlang::quo_get_env(quo)
   one <- function(e) {
     if (is.symbol(e)) return(as.character(e))
     if (is.character(e)) return(e)
-    stop("Names must be given as bare names or strings.", call. = FALSE)
+    if (is.call(e) && identical(e[[1]], as.name("c"))) return(unlist(lapply(as.list(e)[-1], one)))
+    if (is.call(e) && as.character(e[[1]])[length(as.character(e[[1]]))] %in% c("all_of", "any_of")) {
+      val <- eval(e[[2]], env)
+      if (is.character(val)) return(val)
+    }
+    stop("Names of dependent variables must be bare names, strings or all_of(<character vector>).", call. = FALSE)
   }
-  if (is.call(ex) && identical(ex[[1]], as.name("c"))) {
-    return(unlist(lapply(as.list(ex)[-1], one)))
-  }
-  val <- tryCatch(rlang::eval_tidy(quo), error = function(e) NULL)
-  if (is.character(val)) {
-    return(val)
-  }
-  one(ex)
+  one(rlang::quo_get_expr(quo))
 }
 
 # ---- 従属変数の型の変換（1.5b） ----

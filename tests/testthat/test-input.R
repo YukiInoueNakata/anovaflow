@@ -107,3 +107,15 @@ test_that("empty and small cells", {
   expect_warning(cc <- anovasan:::.asn_complete_cases(x, "y", small_cell = "warn"), "fewer than 2")
   expect_equal(cc$cell_n$n, c(2L, 2L, 1L))
 })
+
+test_that("dependent-variable names in wide data are read as written, or from all_of()", {
+  w <- data.frame(id = 1:4, g = c("a", "a", "b", "b"), s1_pre = 1:4, s1_post = 2:5, s2_pre = 11:14, s2_post = 12:15)
+  s1 <- "something else"   # 外に同じ名前の変数があっても取り違えない
+  x <- prep(w, dv = c(s1, s2), between = g, within = s1_pre:s2_post, id = id, within_names = "time")
+  expect_equal(x$design$dv, c("s1", "s2"))
+  v <- c("s1", "s2")
+  x <- prep(w, dv = tidyselect::all_of(v), between = g, within = s1_pre:s2_post, id = id, within_names = "time")
+  expect_equal(x$design$dv, c("s1", "s2"))
+  x <- prep(w, dv = c("s1", "s2"), between = g, within = s1_pre:s2_post, id = id, within_names = "time")
+  expect_equal(x$design$dv, c("s1", "s2"))
+})

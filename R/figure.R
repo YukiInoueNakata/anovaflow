@@ -1,0 +1,160 @@
+# 図（ggplot．design.md 4）
+
+# 要因の役割: 指定が無ければ「被験者内（設計の順）→ 被験者間（設計の順）」で横軸 → 線 → パネルに入れる．
+# 入りきらない要因は，その水準ごとに別の図にする（design.md 4.3）
+.asn_fig_roles <- function(factors, within_names, fig_x = NULL, fig_trace = NULL, fig_panel = NULL) {
+  given <- c(x = fig_x, trace = fig_trace, panel = fig_panel)
+  if (anyDuplicated(given)) stop("The same factor is given to two roles.", call. = FALSE)
+  if (!all(given %in% factors)) {
+    stop(sprintf("Roles name factors not in this result: %s", paste(setdiff(given, factors), collapse = ", ")),
+         call. = FALSE)
+  }
+  order <- c(factors[factors %in% within_names], factors[!factors %in% within_names])
+  rest <- setdiff(order, given)
+  roles <- list(x = fig_x, trace = fig_trace, panel = fig_panel)
+  for (r in c("x", "trace", "panel")) {
+    if (is.null(roles[[r]]) && length(rest)) {
+      roles[[r]] <- rest[1]
+      rest <- rest[-1]
+    }
+  }
+  roles$split <- rest
+  roles
+}
+
+.asn_theme_apa <- function() {
+  ggplot2::theme_classic(base_size = 12) +
+    ggplot2::theme(legend.position = "right", strip.background = ggplot2::element_blank(),
+                   plot.caption = ggplot2::element_text(hjust = 0), axis.text = ggplot2::element_text(colour = "black"))
+}
+
+# 注記を折り返す（日本語は空白が無いので文字数で折る）
+.asn_wrap <- function(text, width = 40) {
+  nl <- intToUtf8(10)
+  if (all(utf8ToInt(text) < 128)) {
+    return(paste(strwrap(text, width = round(width * 1.6)), collapse = nl))
+  }
+  ch <- strsplit(text, "")[[1]]
+  if (length(ch) <= width) return(text)
+  starts <- seq(1, length(ch), by = width)
+  paste(vapply(starts, function(i) paste(ch[i:min(length(ch), i + width - 1)], collapse = ""), ""), collapse = nl)
+}
+
+# 1 枚の図
+.asn_plot_one <- function(d, roles, dv_label, error, type, caption, n_lab) {
+  d$.x <- factor(d[[roles$x]], levels = unique(d[[roles$x]]))
+  d$.lo <- d$mean - d$.err
+  d$.hi <- d$mean + d$.err
+  relabel <- function(f) {
+    lv <- unique(as.character(d[[f]]))
+    if (!is.null(n_lab[[f]])) stats::setNames(n_lab[[f]][lv], lv) else stats::setNames(lv, lv)
+  }
+  pd <- ggplot2::position_dodge(width = if (is.null(roles$trace)) 0 else 0.25)
+  if (!is.null(roles$trace)) {
+    d$.g <- factor(d[[roles$trace]], levels = unique(d[[roles$trace]]))
+    p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$.x, y = .data$mean, group = .data$.g))
+  } else {
+    p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$.x, y = .data$mean, group = 1))
+  }
+  if (type == "bar") {
+    p <- p + ggplot2::geom_col(ggplot2::aes(fill = if (!is.null(roles$trace)) .data$.g else NULL),
+                               position = ggplot2::position_dodge(width = 0.9), colour = "black", width = 0.8) +
+      ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$.lo, ymax = .data$.hi),
+                             position = ggplot2::position_dodge(width = 0.9), width = 0.15) +
+      ggplot2::scale_fill_grey(start = 0.4, end = 0.9, labels = if (!is.null(roles$trace)) relabel(roles$trace) else NULL)
+  } else {
+    if (!is.null(roles$trace)) {
+      p <- p + ggplot2::geom_line(ggplot2::aes(linetype = .data$.g), position = pd) +
+        ggplot2::geom_point(ggplot2::aes(shape = .data$.g), size = 2.5, position = pd) +
+        ggplot2::scale_linetype_discrete(labels = relabel(roles$trace)) +
+        ggplot2::scale_shape_discrete(labels = relabel(roles$trace))
+    } else {
+      p <- p + ggplot2::geom_line(position = pd) + ggplot2::geom_point(size = 2.5, position = pd)
+    }
+    p <- p + ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$.lo, ymax = .data$.hi), width = 0.1, position = pd)
+  }
+  p <- p + ggplot2::scale_x_discrete(labels = relabel(roles$x))
+  if (!is.null(roles$panel)) {
+    lab <- relabel(roles$panel)
+    p <- p + ggplot2::facet_wrap(ggplot2::vars(.data[[roles$panel]]), labeller = ggplot2::as_labeller(lab))
+  }
+  labs <- if (type == "bar") ggplot2::labs(x = roles$x, y = dv_label, fill = roles$trace, caption = caption) else
+    ggplot2::labs(x = roles$x, y = dv_label, linetype = roles$trace, shape = roles$trace, caption = caption)
+  p + labs + .asn_theme_apa()
+}
+
+#' Figure of a result
+#'
+#' Plots means with error bars for a result ID from [asn_list()]: the whole design
+#' (`"desc"`), an effect (`"anova/group:time"`), simple effects (`"simple/time@*"`,
+#' `"simple/time@group=ctrl"`) or the means compared in multiple comparisons.
+#'
+#' @inheritParams asn_stat
+#' @param error Error bars: `"sd"` (default), `"se"` or `"ci"` (95% CI).
+#' @param type `"line"` (default) or `"bar"`.
+#' @param fig_x,fig_trace,fig_panel Factors for the x axis, the lines and the panels.
+#' @param show_n Show (n = ...) under between-subjects conditions.
+#' @return A ggplot object, or a list of them when some factors are split into separate figures.
+#' @export
+asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error = c("sd", "se", "ci"),
+                    type = c("line", "bar"), fig_x = NULL, fig_trace = NULL, fig_panel = NULL, show_n = TRUE) {
+  stopifnot(inherits(res, "anovasan"))
+  error <- match.arg(error)
+  type <- match.arg(type)
+  lang <- res$settings$lang
+  between <- res$design$between
+  wn <- names(res$design$within_levels)
+  if (identical(id, "desc")) {
+    v <- if (is.null(dv)) names(res$results)[1] else dv
+    row <- list(dv = v, kind = "desc", effect = paste(c(between, wn), collapse = ":"), at = "")
+  } else {
+    row <- .asn_locate(res, id, dv, effect = effect, at = at)
+    if (!grepl("fig", row$forms)) stop(sprintf("'%s' has no figure.", row$id), call. = FALSE)
+  }
+  r <- res$results[[row$dv]]
+  d <- r$data
+  factors <- strsplit(row$effect, ":", fixed = TRUE)[[1]]
+  # 固定した条件があれば，その条件のデータだけで，固定した要因も残して描く
+  at_txt <- if (row$kind %in% c("simple", "mc") && nzchar(row$at)) row$at else ""
+  at_vals <- character(0)
+  if (nzchar(at_txt) && at_txt != "*") {
+    kv <- strsplit(strsplit(at_txt, ",", fixed = TRUE)[[1]], "=", fixed = TRUE)
+    at_vals <- stats::setNames(vapply(kv, `[`, "", 2), vapply(kv, `[`, "", 1))
+    for (f in names(at_vals)) d <- d[as.character(d[[f]]) == at_vals[[f]], , drop = FALSE]
+  } else if (at_txt == "*") {
+    src <- if (row$kind == "simple") r$simple$source[r$simple$effect == row$effect][1] else
+      r$mc$source[r$mc$effect == row$effect & lengths(r$mc$at) > 0][1]
+    factors <- strsplit(src, ":", fixed = TRUE)[[1]]
+  }
+  keep <- unique(c(factors, names(at_vals)))
+  b_used <- between[between %in% unique(c(between[between %in% names(at_vals)], between))]
+  desc <- .asn_descriptives(d, ".id", row$dv, between, res$design$within_levels, keep = keep)
+  pooled <- any(desc$pooled_between)
+  err_kind <- if (error == "sd" && pooled) "se" else error
+  desc$.err <- switch(err_kind, sd = desc$sd, se = desc$se, ci = desc$ci_upper - desc$mean)
+  caption <- .asn_wrap(.asn_tr(if (error == "sd" && pooled) "error_sd_to_se" else paste0("error_", err_kind), lang))
+  # 被験者間の水準の下の (n = ●)
+  n_lab <- list()
+  if (show_n) {
+    for (f in intersect(keep, between)) {
+      lv <- unique(as.character(desc[[f]]))
+      ids <- d[!duplicated(d$.id), ]
+      n_lab[[f]] <- stats::setNames(paste0(lv, "\n(n = ", vapply(lv, function(l) sum(as.character(ids[[f]]) == l), 1L),
+                                           ")"), lv)
+    }
+  }
+  plot_factors <- setdiff(keep, names(at_vals))
+  roles <- .asn_fig_roles(plot_factors, wn, fig_x, fig_trace, fig_panel)
+  title_at <- if (length(at_vals)) paste(names(at_vals), at_vals, sep = " = ", collapse = ", ") else NULL
+  if (length(roles$split) == 0) {
+    p <- .asn_plot_one(desc, roles, row$dv, error, type, caption, n_lab)
+    return(if (is.null(title_at)) p else p + ggplot2::ggtitle(title_at))
+  }
+  split_key <- do.call(paste, c(lapply(roles$split, function(f) paste0(f, " = ", desc[[f]])), sep = ", "))
+  out <- lapply(unique(split_key), function(k) {
+    .asn_plot_one(desc[split_key == k, ], roles, row$dv, error, type, caption, n_lab) +
+      ggplot2::ggtitle(paste(c(title_at, k), collapse = ", "))
+  })
+  if (length(out) > 20) message(sprintf("%d figures were made.", length(out)))
+  stats::setNames(out, unique(split_key))
+}

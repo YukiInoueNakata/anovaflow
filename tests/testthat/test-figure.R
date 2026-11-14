@@ -1,0 +1,56 @@
+# asn_fig()（ggplot）
+
+make_res <- function(lang = "en") {
+  set.seed(1)
+  n <- 12
+  w <- data.frame(pid = paste0("p", 1:n), group = rep(c("ctrl", "exp"), each = n / 2))
+  base <- stats::rnorm(n)
+  for (t in c("pre", "mid", "post")) {
+    w[[t]] <- base + stats::rnorm(n) + ifelse(w$group == "exp", c(pre = 0, mid = 1.5, post = 3)[t], 0)
+  }
+  anovasan(w, dv = score, between = group, within = pre:post, id = pid, within_names = "time", lang = lang)
+}
+
+test_that("roles follow within -> between and x -> trace -> panel, with the rest split", {
+  r <- anovasan:::.asn_fig_roles(c("g", "h", "t"), within_names = "t")
+  expect_equal(r[c("x", "trace", "panel")], list(x = "t", trace = "g", panel = "h"))
+  r <- anovasan:::.asn_fig_roles(c("g", "t", "u", "v"), within_names = c("t", "u", "v"))
+  expect_equal(r$split, "g")
+  r <- anovasan:::.asn_fig_roles(c("g", "t"), within_names = "t", fig_x = "g")
+  expect_equal(r[c("x", "trace")], list(x = "g", trace = "t"))
+  expect_error(anovasan:::.asn_fig_roles(c("g", "t"), "t", fig_x = "g", fig_trace = "g"), "two roles")
+})
+
+test_that("asn_fig() plots means with the chosen error bars and a note", {
+  res <- make_res()
+  p <- asn_fig(res, "desc")
+  expect_s3_class(p, "ggplot")
+  b <- ggplot2::ggplot_build(p)
+  d <- res$results$score$desc
+  eb <- b$data[[3]]   # geom_errorbar
+  expect_equal(sort(eb$ymax - eb$ymin), sort(2 * d$sd), tolerance = 1e-10)
+  expect_match(p$labels$caption, "standard deviations")
+  # 被験者間の条件をまたいだ平均では SD を SE に切り替えて注記する
+  p <- asn_fig(res, "anova/time")
+  expect_match(p$labels$caption, "standard errors")
+  p <- asn_fig(res, "anova/time", error = "ci")
+  expect_match(p$labels$caption, "confidence")
+  expect_s3_class(asn_fig(res, "simple/time@group=exp"), "ggplot")
+  expect_s3_class(asn_fig(res, "simple/time@*"), "ggplot")
+  expect_s3_class(asn_fig(res, "desc", type = "bar"), "ggplot")
+  expect_error(asn_fig(res, "mc/time/pre-post"), "no figure")
+})
+
+test_that("four factors give one figure per level of the factor left over", {
+  set.seed(2)
+  n <- 8
+  w <- data.frame(id = 1:n, g = rep(c("a", "b"), each = n / 2))
+  for (x in c("t1", "t2")) for (y in c("u1", "u2")) for (z in c("v1", "v2")) {
+    w[[paste(x, y, z, sep = "_")]] <- stats::rnorm(n)
+  }
+  res <- anovasan(w, dv = y, between = g, within = t1_u1_v1:t2_u2_v2, id = id, within_names = c("T", "U", "V"))
+  figs <- asn_fig(res, "desc")
+  expect_type(figs, "list")
+  expect_length(figs, 2)
+  expect_equal(names(figs), c("g = a", "g = b"))
+})
