@@ -68,3 +68,6 @@ data-raw/reference-legacy/
 inst/doc
 doc/
 Meta/
+Rplots.pdf
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds
