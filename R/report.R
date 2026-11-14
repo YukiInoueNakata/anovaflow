@@ -1,0 +1,94 @@
+# Rmd の見出しつきの出力 asn_report()（design.md 1.7）
+#
+# 見出しは 3 階層: 従属変数 → 節（記述統計・分散分析・下位検定・前提の確認）→ 全体の分析で有意だった効果．
+# その先の段（単純交互作用・単純主効果・多重比較）は見出しにせず，表の題で区別する．
+# 表は gt の HTML（as_raw_html），図は fig_dir に PNG で保存して Markdown の画像として埋め込む（仮決め．
+# まず HTML の出力向け）．
+
+#' Markdown report with headings for R Markdown
+#'
+#' Call inside a chunk with `results = "asis"`. Writes headings, tables, figures and
+#' inline statistics for every dependent variable.
+#'
+#' @param res An `anovasan` object.
+#' @param level Heading level of the dependent variable (2 gives `##`).
+#' @param sections Sections to include.
+#' @param table,fig Include tables and figures.
+#' @param fig_dir Directory for the figure files.
+#' @param fig_width,fig_height Figure size in inches.
+#' @return The Markdown text, invisibly (it is also printed).
+#' @export
+asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup", "check"), table = TRUE, fig = TRUE,
+                       fig_dir = "anovasan_figs", fig_width = 5, fig_height = 3.5) {
+  stopifnot(inherits(res, "anovasan"))
+  lang <- res$settings$lang
+  tr <- function(k) .asn_tr(k, lang)
+  lab <- res$labels
+  h <- function(k) paste(rep("#", level + k), collapse = "")
+  multi <- length(res$results) > 1
+  out <- character(0)
+  emit <- function(...) out <<- c(out, paste0(...), "")
+  gt_html <- function(g) as.character(gt::as_raw_html(g, inline_css = TRUE))
+  fig_md <- function(p, name) {
+    if (!fig) return(invisible(NULL))
+    dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
+    plots <- if (inherits(p, "ggplot")) list(p) else p
+    for (k in seq_along(plots)) {
+      f <- file.path(fig_dir, sprintf("%s_%02d.png", gsub("[^A-Za-z0-9_-]", "_", name), k))
+      ggplot2::ggsave(f, plots[[k]], width = fig_width, height = fig_height, dpi = 150)
+      emit("![](", f, ")")
+    }
+  }
+  id_of <- function(v, id) if (multi) paste0(.asn_id_escape(v), "/", id) else id
+  for (v in names(res$results)) {
+    r <- res$results[[v]]
+    emit(h(0), " ", .asn_lab_dv(lab, v))
+    if ("desc" %in% sections) {
+      emit(h(1), " ", tr("desc"))
+      if (table) emit(gt_html(asn_table(res, id_of(v, "desc"), dv = v)))
+      fig_md(asn_fig(res, "desc", dv = v), paste0(v, "_desc"))
+    }
+    if ("anova" %in% sections) {
+      emit(h(1), " ", tr("anova"))
+      if (table) emit(gt_html(asn_table(res, "anova", dv = v)))
+      a <- r$anova
+      for (k in which(a$type == "effect" & a$status == "tested")) {
+        facs <- .asn_factors_of(a$effect_id[k], res$design$between, names(res$design$within_levels))
+        emit("- ", .asn_lab_effect(lab, a$effect[k]), ": ", asn_stat(res, id_of(v, .asn_make_id("anova", facs))))
+      }
+    }
+    if ("followup" %in% sections && (nrow(r$simple) || nrow(r$mc))) {
+      emit(h(1), " ", tr("simple"))
+      sources <- unique(c(r$simple$source, r$mc$source))
+      for (src in sources) {
+        emit(h(2), " ", .asn_lab_effect(lab, src))
+        s <- r$simple[r$simple$source == src, ]
+        for (e in unique(s$effect)) {
+          if (table) emit(gt_html(asn_table(res, id_of(v, paste0(.asn_make_id("simple", strsplit(e, ":")[[1]]), "@*")))))
+          for (k in which(s$effect == e & s$status == "tested")) {
+            emit("- ", .asn_lab_effect(lab, e), " (", .asn_lab_at(lab, s$at[[k]]), "): ", asn_stat(res, id_of(v, s$id[k])))
+          }
+        }
+        m <- r$mc[r$mc$source == src, ]
+        for (g in unique(m$group_id)) {
+          if (table) emit(gt_html(asn_table(res, id_of(v, g))))
+        }
+      }
+      emit("*", tr("explore_note"), "*")
+    }
+    if ("check" %in% sections && res$settings$check) {
+      emit(h(1), " ", tr("sphericity"))
+      if (!is.null(r$sphericity)) {
+        s <- r$sphericity
+        emit(paste0("- ", s$effect, ": ", .asn_strip0(sprintf("%.3f", s$statistic)), ", p ", .asn_fmt_p(s$p),
+                    ", GG = ", .asn_strip0(sprintf("%.3f", s$gg)), collapse = "\n"))
+      }
+    }
+    if (length(r$notes)) {
+      for (nt in r$notes) emit("> ", sprintf(tr(paste0("note_", sub(":.*$", "", nt))), sub("^[^:]*:", "", nt)))
+    }
+  }
+  txt <- paste(out, collapse = "\n")
+  cat(txt)
+  invisible(txt)
+}
