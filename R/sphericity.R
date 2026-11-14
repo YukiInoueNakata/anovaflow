@@ -13,7 +13,10 @@
 # - LB: 1 / p．
 # - Mendoza (1980) の多標本の球面性検定: 式 (3) の lambda* と式 (10) の m で
 #   -2 m ln lambda* を自由度 q p (p + 1) / 2 - 1 のカイ二乗で近似する（q は群の数）．
-#   群が 1 つなら Mauchly (1940) の検定になる．
+#   群が 1 つなら Mauchly (1940) の検定になる．A_g は論文どおり群の平均からの偏差の積和行列
+#   （(N_g - 1) × 共分散行列）．原版は群の行列に N_g × 共分散行列を使っているので，
+#   群の人数がそろわない多群の計画では値が違う（人数がそろえば倍率が打ち消し合って一致する）．
+#   論文の式 (3) に従う（2026-11-14 ユーザー決定）．
 # - Mauchly (1940) の検定: 群でプールした E について W = |E| / (tr(E) / p)^p，
 #   Mendoza の式で q = 1，n = nu_e としたもの．
 #
@@ -33,9 +36,14 @@
     if (d$sign <= 0) -Inf else as.numeric(d$modulus)
   }, 1)
   df <- q * p * (p + 1) / 2 - 1
-  # プールした積和行列が退化している（人数が足りない）ときは検定できない（原版も NA を返す）
+  # 人数が足りないときは検定できない（NA）．
+  # - 群の積和行列 A_g は n_g = N_g - 1 < p なら必ず退化し，|A_g| = 0 で lambda* が 0 になる．
+  #   そこで群の人数が自由度 p 以下（N_g <= p）の群が 1 つでもあれば NA にする．
+  #   原版は min(N_g) < p で NA にするので，N_g = p のとき原版は p = 0 を出すが，ここでは NA になる
+  #   （2026-11-14 ユーザー決定）．
+  # - プールした積和行列が退化しているときも NA．
   pooled_ok <- determinant(A, logarithm = TRUE)$sign > 0
-  if (!is.finite(tr_A) || tr_A <= 0 || any(n_g < 1) || !pooled_ok) {
+  if (!is.finite(tr_A) || tr_A <= 0 || any(n_g < p) || !pooled_ok) {
     return(c(lambda = NA_real_, chi = NA_real_, df = df, p = NA_real_))
   }
   log_lambda <- (n * p / 2) * log(n) + sum((n_g / 2) * logdet_g) - sum((n_g * p / 2) * log(n_g)) -
