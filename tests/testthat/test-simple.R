@@ -181,3 +181,15 @@ test_that("invalid effects are rejected", {
   expect_error(anovasan:::.asn_simple_effects(case$data, "s", "y", c("A", "B"), list(), "A"), "two or more")
   expect_error(anovasan:::.asn_simple_effects(case$data, "s", "y", c("A", "B"), list(), c("A", "Z")), "two or more")
 })
+
+test_that("Welch comparisons do not run the overall analysis (re-review regression)", {
+  # 全体の計画には空のセルがあるが，B = x では両群とも 3 人いて Welch 型の比較はできる
+  d <- data.frame(s = 1:9, A = rep(c("a", "a", "b"), each = 3), B = rep(c("x", "y", "x"), each = 3),
+                  y = c(1, 2, 4, 2, 4, 8, 5, 8, 9))
+  got <- anovasan:::.asn_simple_pairwise(d, "s", "y", c("A", "B"), list(), "A", "B", "x",
+                                         welch = TRUE, method = "none")
+  tt <- stats::t.test(c(1, 2, 4), c(5, 8, 9))
+  expect_equal(got$t, unname(tt$statistic), tolerance = 1e-10)
+  expect_equal(got$df, unname(tt$parameter), tolerance = 1e-10)
+  expect_equal(got$p, tt$p.value, tolerance = 1e-10)
+})

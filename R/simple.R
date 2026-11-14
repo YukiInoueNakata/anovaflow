@@ -157,7 +157,7 @@
   error <- match.arg(error)
   if (is.null(context)) {
     context <- .asn_decomp_context(data, id, dv, between, within_levels, type = type,
-                                   need_error = error == "auto")
+                                   need_error = error == "auto" && !welch)
   }
   pooled <- NULL
   if (context$between_only && error == "auto" && !welch) {
