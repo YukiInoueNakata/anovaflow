@@ -1,0 +1,29 @@
+# 分散分析の本体を，別のパッケージ（afex のタイプ III）とも照らす（原版との一致は互換を示すだけなので．design.md 2.7）
+
+ref <- readRDS(test_path("fixtures", "ref_anovakun.rds"))
+
+for (nm in c("ABs", "AsB", "AsBC_unbal", "ABsC", "sAB")) {
+  test_that(paste0("ANOVA table matches afex type III: ", nm), {
+    skip_if_not_installed("afex")
+    case <- ref[[nm]]
+    d <- case$data
+    within_levels <- lapply(stats::setNames(case$within, case$within), function(f) levels(d[[f]]))
+    got <- anovasan:::.asn_anova_core(d, id = "s", dv = "y", between = case$between, within_levels = within_levels)
+    got <- got[got$type == "effect", ]
+
+    a <- suppressMessages(afex::aov_ez(
+      id = "s", dv = "y", data = d,
+      between = if (length(case$between)) case$between else NULL,
+      within = if (length(case$within)) case$within else NULL,
+      type = 3, anova_table = list(correction = "none", es = "pes")
+    ))
+    at <- as.data.frame(a$anova_table)
+    i <- match(rownames(at), got$effect)
+    expect_false(anyNA(i))
+    expect_equal(got$f[i], at$F, tolerance = 1e-8)
+    expect_equal(got$df[i], at$`num Df`)
+    expect_equal(got$df_error[i], at$`den Df`)
+    expect_equal(got$p[i], at$`Pr(>F)`, tolerance = 1e-8)
+    expect_equal(got$peta2[i], at$pes, tolerance = 1e-8)
+  })
+}
