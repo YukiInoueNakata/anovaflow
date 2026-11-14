@@ -15,11 +15,46 @@
 # - 中の多重比較は，取り出したデータで主効果の多重比較（.asn_pairwise）と同じ計算をする．
 #   全体の計画が被験者間だけで合算の統計量のときは，誤差を全体の分析の誤差に差し替える．
 #   Welch 型は取り出したデータのセルごとの分散を使う．
+# - 分解を何段も続けるときも，計画の型は最初の全体の計画で 1 回だけ判定し，被験者間だけなら最初の全体の
+#   分析の誤差を使う（design.md 2.4）．そのため，最初の計画から作った文脈（context）を次の段に渡す
+#   （2026-11-15 レビュー #2）．
 
-# 要因 factor を水準 level に固定したデータと，残りの計画
+# 分解の文脈: 最初の全体の計画が被験者間だけか，その全体の分析の誤差（被験者間だけのとき）
+.asn_decomp_context <- function(data, id, dv, between = character(0), within_levels = list(), type = 3,
+                                need_error = TRUE) {
+  between_only <- length(within_levels) == 0
+  overall_error <- NULL
+  # 全体の分析の誤差が要るのは，被験者間だけの計画で error = "auto" のときだけ
+  if (between_only && need_error) {
+    full <- .asn_anova_core(data, id, dv, between, within_levels, type = type)
+    overall_error <- c(ss = full$ss[full$type == "error"], df = full$df[full$type == "error"])
+  }
+  list(between_only = between_only, overall_error = overall_error)
+}
+
+# 取り出したデータで残りの計画が分析できないときの理由（できれば NULL）．
+# 被験者間の要因の水準が 1 つしか残らない，またはセルが空になる（2026-11-15 レビュー #6）
+.asn_subset_problem <- function(sub) {
+  if (length(sub$between) == 0) {
+    return(NULL)
+  }
+  d <- sub$data
+  n_lev <- vapply(sub$between, function(f) length(unique(as.character(d[[f]][!is.na(d[[f]])]))), 1L)
+  if (any(n_lev < 2)) {
+    return(sprintf("factor with one level after subsetting: %s", paste(sub$between[n_lev < 2], collapse = ", ")))
+  }
+  combos <- unique(d[sub$between])
+  if (nrow(combos) < prod(n_lev)) {
+    return("empty between-subjects cell after subsetting")
+  }
+  NULL
+}
+
+# 要因 factor を水準 level に固定したデータと，残りの計画（factor が NA の行は除く．レビュー #9）
 .asn_subset_design <- function(data, between, within_levels, factor, level) {
   data <- as.data.frame(data)
-  keep <- as.character(data[[factor]]) == level
+  x <- data[[factor]]
+  keep <- !is.na(x) & as.character(x) == level
   if (!any(keep)) {
     stop(sprintf("Level '%s' of factor '%s' has no data.", level, factor), call. = FALSE)
   }
@@ -41,27 +76,24 @@
 #' @inheritParams .asn_anova_core
 #' @param effect 交互作用に含まれる要因の名前（2 つ以上）
 #' @param error "auto"（design.md 2.4 の規則）か "subset"（いつも取り出したデータの誤差）
-#' @param overall_error 全体の分析の誤差 c(ss = , df = )．分解を何段も続けるとき，被験者間だけの計画で
-#'   最初の全体の分析の誤差を使うために渡す（design.md 2.4）．NULL なら data で全体の分析をして求める
+#' @param context 分解の文脈（.asn_decomp_context）．分解を何段も続けるとき，最初の全体の計画から作ったものを
+#'   渡す（design.md 2.4）．NULL なら data を最初の全体の計画とみなして作る
 #' @return 行ごとの表（tibble）．target（検定する効果．"A" や "A:B"），at_factor・at_level（固定した要因と水準），
-#'   ss・df・ss_error・df_error・error_source（"overall" か "subset"）・f・p・peta2・status
+#'   ss・df・ss_error・df_error・error_source（"overall" か "subset"）・f・p・peta2・status・note
+#'   （status が "untestable_design" のときの理由）
 #' @noRd
 .asn_simple_effects <- function(data, id, dv, between = character(0), within_levels = list(), effect,
-                                type = 3, error = c("auto", "subset"), overall_error = NULL) {
+                                type = 3, error = c("auto", "subset"), context = NULL) {
   error <- match.arg(error)
   if (length(effect) < 2 || anyDuplicated(effect) || !all(effect %in% c(between, names(within_levels)))) {
     stop("'effect' must name two or more distinct factors in the design.", call. = FALSE)
   }
-  between_only <- length(within_levels) == 0
-  use_overall <- between_only && error == "auto"
-  overall_err <- NULL
-  if (use_overall) {
-    if (is.null(overall_error)) {
-      full <- .asn_anova_core(data, id, dv, between, within_levels, type = type)
-      overall_error <- c(ss = full$ss[full$type == "error"], df = full$df[full$type == "error"])
-    }
-    overall_err <- list(ss = overall_error[["ss"]], df = overall_error[["df"]])
+  if (is.null(context)) {
+    context <- .asn_decomp_context(data, id, dv, between, within_levels, type = type,
+                                   need_error = error == "auto")
   }
+  use_overall <- context$between_only && error == "auto"
+  src <- if (use_overall) "overall" else "subset"
   rows <- list()
   # 固定する要因は後ろから（2 要因なら「B の水準ごとの A」，「A の水準ごとの B」の順．原版と同じ）
   for (fixed in rev(effect)) {
@@ -69,28 +101,42 @@
     for (lv in .asn_factor_levels(data, between, within_levels, fixed)) {
       sub <- .asn_subset_design(data, between, within_levels, fixed, lv)
       # 取り出したデータの分析での効果の名前（被験者間の要因が先，被験者内の要因が後．それぞれ設計の順）
-      target <- paste(c(intersect(sub$between, rest), intersect(names(sub$within_levels), rest)), collapse = ":")
+      b_rest <- intersect(sub$between, rest)
+      w_rest <- intersect(names(sub$within_levels), rest)
+      target <- paste(c(b_rest, w_rest), collapse = ":")
+      problem <- .asn_subset_problem(sub)
+      if (!is.null(problem)) {
+        # この枝は分析できない．状態と理由を残して続ける
+        rows[[length(rows) + 1L]] <- data.frame(
+          target = target, at_factor = fixed, at_level = lv, ss = NA_real_, df = NA_real_,
+          ss_error = NA_real_, df_error = NA_real_, error_source = src, status = "untestable_design",
+          note = problem, stringsAsFactors = FALSE)
+        next
+      }
       core <- .asn_anova_core(sub$data, id, dv, sub$between, sub$within_levels, type = type)
-      r <- core[core$type == "effect" & core$effect == target, ]
+      # 行は要因の番号の識別子で探す（表示名は要因名にコロンがあると重なる．レビュー #4）
+      key <- paste0("b", paste(match(b_rest, sub$between), collapse = "."),
+                    "|w", paste(match(w_rest, names(sub$within_levels)), collapse = "."))
+      r <- core[core$type == "effect" & core$effect_id == key, ]
       if (nrow(r) != 1) {
         stop("Internal error: simple effect row not found.", call. = FALSE)
       }
       if (use_overall) {
-        ss_e <- overall_err$ss
-        df_e <- overall_err$df
+        ss_e <- context$overall_error[["ss"]]
+        df_e <- context$overall_error[["df"]]
       } else {
         ss_e <- r$ss_error
         df_e <- r$df_error
       }
       rows[[length(rows) + 1L]] <- data.frame(
         target = target, at_factor = fixed, at_level = lv, ss = r$ss, df = r$df,
-        ss_error = ss_e, df_error = df_e, error_source = if (use_overall) "overall" else "subset",
+        ss_error = ss_e, df_error = df_e, error_source = src,
+        status = if (df_e > 0) "tested" else "untestable_no_error_df", note = NA_character_,
         stringsAsFactors = FALSE)
     }
   }
   tab <- do.call(rbind, rows)
-  testable <- tab$df_error > 0
-  tab$status <- ifelse(testable, "tested", "untestable_no_error_df")
+  testable <- tab$status == "tested"
   tab$f <- ifelse(testable, (tab$ss / tab$df) / (tab$ss_error / tab$df_error), NA_real_)
   tab$p <- ifelse(testable, stats::pf(tab$f, tab$df, tab$df_error, lower.tail = FALSE), NA_real_)
   tab$peta2 <- ifelse(testable, tab$ss / (tab$ss + tab$ss_error), NA_real_)
@@ -107,15 +153,22 @@
 #' @noRd
 .asn_simple_pairwise <- function(data, id, dv, between = character(0), within_levels = list(),
                                  target, at_factor, at_level, method = "shaffer", welch = FALSE,
-                                 type = 3, error = c("auto", "subset")) {
+                                 type = 3, error = c("auto", "subset"), context = NULL) {
   error <- match.arg(error)
+  if (is.null(context)) {
+    context <- .asn_decomp_context(data, id, dv, between, within_levels, type = type,
+                                   need_error = error == "auto")
+  }
   pooled <- NULL
-  if (length(within_levels) == 0 && error == "auto" && !welch) {
-    full <- .asn_anova_core(data, id, dv, between, within_levels, type = type)
-    e <- full[full$type == "error", ]
-    pooled <- c(ms = e$ss / e$df, df = e$df)
+  if (context$between_only && error == "auto" && !welch) {
+    oe <- context$overall_error
+    pooled <- c(ms = oe[["ss"]] / oe[["df"]], df = oe[["df"]])
   }
   sub <- .asn_subset_design(data, between, within_levels, at_factor, at_level)
+  problem <- .asn_subset_problem(sub)
+  if (!is.null(problem)) {
+    stop(sprintf("Cannot compare '%s' at %s = %s: %s.", target, at_factor, at_level, problem), call. = FALSE)
+  }
   tab <- .asn_pairwise(sub$data, id, dv, sub$between, sub$within_levels, target,
                        method = method, welch = welch, pooled_error = pooled)
   tab$at_factor <- at_factor

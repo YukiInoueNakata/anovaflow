@@ -99,9 +99,71 @@ test_that("three-way decomposition in a between-only design uses the overall err
   }
   # 何段も分けるとき，最初の全体の分析の誤差を渡せる
   sub <- d[d$C == "c1", ]
-  got2 <- anovasan:::.asn_simple_effects(sub, "s", "y", c("A", "B"), list(), c("A", "B"),
-                                         overall_error = c(ss = e$ss, df = e$df))
+  ctx <- anovasan:::.asn_decomp_context(d, "s", "y", c("A", "B", "C"), list())
+  got2 <- anovasan:::.asn_simple_effects(sub, "s", "y", c("A", "B"), list(), c("A", "B"), context = ctx)
   expect_true(all(got2$df_error == e$df))
+})
+
+# レビュー #2（Codex の再現例）: 分解を続けるとき，計画の型と誤差は最初の全体の計画で決める
+test_that("a mixed design keeps subset errors after a within factor is fixed (review #2)", {
+  case <- ref_s$ABsC232
+  d <- case$data
+  ctx <- anovasan:::.asn_decomp_context(d, "s", "y", c("A", "B"), wl_of(case))
+  expect_false(ctx$between_only)
+  sub <- d[d$C == "c1", ]
+  got <- anovasan:::.asn_simple_effects(sub, "s", "y", c("A", "B"), list(), c("A", "B"), context = ctx)
+  ref <- anovasan:::.asn_simple_effects(sub, "s", "y", c("A", "B"), list(), c("A", "B"), error = "subset")
+  expect_true(all(got$error_source == "subset"))
+  expect_equal(got$f, ref$f)
+  expect_equal(got$df_error, ref$df_error)
+  k <- which(got$target == "A" & got$at_level == "b2")
+  expect_equal(got$df_error[k], 9)
+})
+
+test_that("pairwise comparisons after two splits use the first overall error (review #2)", {
+  case <- ref_s$ABCs232
+  d <- case$data
+  full <- anovasan:::.asn_anova_core(d, "s", "y", c("A", "B", "C"), list())
+  e <- full[full$type == "error", ]
+  ctx <- anovasan:::.asn_decomp_context(d, "s", "y", c("A", "B", "C"), list())
+  sub <- d[d$C == "c1", ]
+  got <- anovasan:::.asn_simple_pairwise(sub, "s", "y", c("A", "B"), list(), "B", "A", "a2", context = ctx)
+  expect_true(all(got$df == e$df))
+  # 手計算: 最初の全体の誤差の平均平方で，分けたデータのセルの平均を比べる
+  s2 <- sub[sub$A == "a2", ]
+  m <- tapply(s2$y, s2$B, mean)
+  nn <- tapply(s2$y, s2$B, length)
+  k <- which(got$level1 == "b1" & got$level2 == "b2")
+  t_hand <- (m[["b1"]] - m[["b2"]]) / sqrt(e$ss / e$df * (1 / nn[["b1"]] + 1 / nn[["b2"]]))
+  expect_equal(got$t[k], t_hand, tolerance = 1e-10)
+})
+
+test_that("a factor named like an interaction is found by its identifier (review #4)", {
+  d <- expand.grid(i = 1:3, a = 1:2, b = 1:2, c = 1:2, z = 1:2)
+  names(d)[2:5] <- c("A", "B", "C", "A:B")
+  d$s <- seq_len(nrow(d))
+  d$y <- sin(d$s) + d$s / 10
+  got <- anovasan:::.asn_simple_effects(d, "s", "y", c("A", "B", "C", "A:B"), list(), effect = c("A:B", "C"))
+  k <- which(got$target == "A:B" & got$at_factor == "C" & got$at_level == "1")
+  sub <- d[d$C == 1, ]
+  one <- anovasan:::.asn_anova_core(sub, "s", "y", c("A", "B", "A:B"), list())
+  expect_equal(got$ss[k], one$ss[one$effect_id == "b3|w"])   # 要因 "A:B" の主効果（交互作用 A:B ではない）
+})
+
+test_that("a branch with a one-level factor is marked untestable, not stopped (review #6)", {
+  d <- data.frame(s = 1:9, A = rep(c("a", "a", "b"), each = 3), B = rep(c("x", "y", "x"), each = 3), y = 1:9)
+  got <- anovasan:::.asn_simple_effects(d, "s", "y", c("A", "B"), list(), c("A", "B"), error = "subset")
+  k <- which(got$target == "A" & got$at_level == "y")
+  expect_equal(got$status[k], "untestable_design")
+  expect_true(is.na(got$f[k]) && is.na(got$p[k]))
+  expect_match(got$note[k], "one level")
+  expect_true(any(got$status == "tested"))
+})
+
+test_that("rows with NA in the fixed factor are dropped when subsetting (review #9)", {
+  d <- data.frame(s = 1:4, A = c("a", NA, "a", "b"), y = 1:4)
+  sub <- anovasan:::.asn_subset_design(d, "A", list(), "A", "a")
+  expect_equal(sub$data$s, c(1, 3))
 })
 
 test_that("error = 'subset' uses the subset error even in a between-only design", {
