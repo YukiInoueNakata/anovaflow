@@ -33,6 +33,8 @@
 #' @param error_term `"auto"` (overall error in between-only designs) or `"subset"`.
 #' @param min_n,small_cell Smallest acceptable between-subjects cell and what to do below it.
 #' @param na_strings,decimal_mark,big_mark Conversion of character values of the dependent variable.
+#' @param labels A label dictionary for display (CSV path, data frame with columns kind, factor,
+#'   level and label, or a list). See [asn_label_template()].
 #' @param lang Language of printed output: `"ja"` or `"en"`.
 #' @return An object of class `anovasan`.
 #' @export
@@ -42,7 +44,8 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
                      posthoc = c("shaffer", "holm", "bonferroni", "none"), posthoc_welch = NULL,
                      sphericity = NULL, sph_test = c("mendoza", "mauchly"), check = FALSE,
                      error_term = c("auto", "subset"), min_n = 2, small_cell = c("stop", "warn"),
-                     na_strings = character(0), decimal_mark = ".", big_mark = "", lang = NULL) {
+                     na_strings = character(0), decimal_mark = ".", big_mark = "", labels = NULL,
+                     lang = NULL) {
   format <- match.arg(format)
   posthoc <- match.arg(posthoc)
   sph_test <- match.arg(sph_test)
@@ -60,8 +63,10 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
                    error_term = error_term, min_n = min_n, small_cell = small_cell,
                    lang = .asn_lang(lang))
   results <- lapply(stats::setNames(input$design$dv, input$design$dv), function(v) .asn_analyze_dv(input, v, settings))
-  structure(list(input = input, design = input$design, settings = settings, results = results),
-            class = "anovasan")
+  res <- structure(list(input = input, design = input$design, settings = settings, results = results, labels = NULL),
+                   class = "anovasan")
+  if (!is.null(labels)) res <- asn_relabel(res, labels)
+  res
 }
 
 # 出力の言語（引数 > options(anovasan.lang) > R の言語の設定．仮決め 2026-11-15）

@@ -41,7 +41,7 @@
 }
 
 # 1 枚の図
-.asn_plot_one <- function(d, roles, dv_label, error, type, caption, n_lab) {
+.asn_plot_one <- function(d, roles, dv_label, error, type, caption, n_lab, lab = NULL) {
   d$.x <- factor(d[[roles$x]], levels = unique(d[[roles$x]]))
   d$.lo <- d$mean - d$.err
   d$.hi <- d$mean + d$.err
@@ -75,11 +75,13 @@
   }
   p <- p + ggplot2::scale_x_discrete(labels = relabel(roles$x))
   if (!is.null(roles$panel)) {
-    lab <- relabel(roles$panel)
-    p <- p + ggplot2::facet_wrap(ggplot2::vars(.data[[roles$panel]]), labeller = ggplot2::as_labeller(lab))
+    panel_lab <- relabel(roles$panel)
+    p <- p + ggplot2::facet_wrap(ggplot2::vars(.data[[roles$panel]]), labeller = ggplot2::as_labeller(panel_lab))
   }
-  labs <- if (type == "bar") ggplot2::labs(x = roles$x, y = dv_label, fill = roles$trace, caption = caption) else
-    ggplot2::labs(x = roles$x, y = dv_label, linetype = roles$trace, shape = roles$trace, caption = caption)
+  fx <- .asn_lab_factor(lab, roles$x)
+  ft <- if (is.null(roles$trace)) NULL else .asn_lab_factor(lab, roles$trace)
+  labs <- if (type == "bar") ggplot2::labs(x = fx, y = dv_label, fill = ft, caption = caption) else
+    ggplot2::labs(x = fx, y = dv_label, linetype = ft, shape = ft, caption = caption)
   p + labs + .asn_theme_apa()
 }
 
@@ -133,6 +135,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   pooled <- any(desc$pooled_between)
   err_kind <- if (error == "sd" && pooled) "se" else error
   desc$.err <- switch(err_kind, sd = desc$sd, se = desc$se, ci = desc$ci_upper - desc$mean)
+  lab <- res$labels
   caption <- .asn_wrap(.asn_tr(if (error == "sd" && pooled) "error_sd_to_se" else paste0("error_", err_kind), lang))
   # 被験者間の水準の下の (n = ●)
   n_lab <- list()
@@ -140,20 +143,22 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     for (f in intersect(keep, between)) {
       lv <- unique(as.character(desc[[f]]))
       ids <- d[!duplicated(d$.id), ]
-      n_lab[[f]] <- stats::setNames(paste0(lv, "\n(n = ", vapply(lv, function(l) sum(as.character(ids[[f]]) == l), 1L),
-                                           ")"), lv)
+      n_lab[[f]] <- stats::setNames(paste0(.asn_lab_level(lab, f, lv), intToUtf8(10), "(n = ",
+                                           vapply(lv, function(l) sum(as.character(ids[[f]]) == l), 1L), ")"),
+                                    .asn_lab_level(lab, f, lv))
     }
   }
   plot_factors <- setdiff(keep, names(at_vals))
+  for (f in keep) desc[[f]] <- .asn_lab_level(lab, f, desc[[f]])
   roles <- .asn_fig_roles(plot_factors, wn, fig_x, fig_trace, fig_panel)
-  title_at <- if (length(at_vals)) paste(names(at_vals), at_vals, sep = " = ", collapse = ", ") else NULL
+  title_at <- if (length(at_vals)) .asn_lab_at(lab, at_vals) else NULL
   if (length(roles$split) == 0) {
-    p <- .asn_plot_one(desc, roles, row$dv, error, type, caption, n_lab)
+    p <- .asn_plot_one(desc, roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab)
     return(if (is.null(title_at)) p else p + ggplot2::ggtitle(title_at))
   }
   split_key <- do.call(paste, c(lapply(roles$split, function(f) paste0(f, " = ", desc[[f]])), sep = ", "))
   out <- lapply(unique(split_key), function(k) {
-    .asn_plot_one(desc[split_key == k, ], roles, row$dv, error, type, caption, n_lab) +
+    .asn_plot_one(desc[split_key == k, ], roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab) +
       ggplot2::ggtitle(paste(c(title_at, k), collapse = ", "))
   })
   if (length(out) > 20) message(sprintf("%d figures were made.", length(out)))

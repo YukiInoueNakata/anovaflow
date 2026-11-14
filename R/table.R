@@ -17,7 +17,7 @@
 .asn_num <- function(x, digits = 2) ifelse(is.na(x), "", formatC(x, digits = digits, format = "f"))
 
 # 記述統計の表: 被験者間の要因を行，被験者内の要因を列（それぞれ設計の順で外側から）．M と SD を横に並べる
-.asn_table_desc <- function(r, design, show_n = TRUE, digits = 2, lang = "en") {
+.asn_table_desc <- function(r, design, show_n = TRUE, digits = 2, lang = "en", lab = NULL) {
   between <- design$between
   wn <- names(design$within_levels)
   d <- r$desc
@@ -25,10 +25,16 @@
   col_key <- if (length(wn)) do.call(paste, c(d[wn], sep = " / ")) else rep("all", nrow(d))
   rows <- unique(row_key)
   cols <- unique(col_key)
+  lab_join <- function(fs) {
+    if (!length(fs)) return(rep("all", nrow(d)))
+    do.call(paste, c(lapply(fs, function(f) .asn_lab_level(lab, f, d[[f]])), sep = " / "))
+  }
+  row_lab <- lab_join(between)[match(rows, row_key)]
+  col_lab <- lab_join(wn)[match(cols, col_key)]
   out <- data.frame(row = rows, stringsAsFactors = FALSE)
   if (length(between)) {
     n_row <- vapply(rows, function(k) d$n[match(k, row_key)], 1L)
-    out$row <- if (show_n) paste0(rows, "<br>(<i>n</i> = ", n_row, ")") else rows
+    out$row <- if (show_n) paste0(row_lab, "<br>(<i>n</i> = ", n_row, ")") else row_lab
   }
   for (k in seq_along(cols)) {
     sel <- col_key == cols[k]
@@ -37,16 +43,17 @@
   }
   g <- gt::gt(out)
   g <- gt::fmt_markdown(g, columns = "row")
-  g <- gt::cols_label(g, row = if (length(between)) paste(between, collapse = " / ") else "")
+  g <- gt::cols_label(g, row = if (length(between)) paste(.asn_lab_factor(lab, between), collapse = " / ") else "")
   for (k in seq_along(cols)) {
     g <- gt::cols_label(g, .list = stats::setNames(list(gt::md("*M*"), gt::md("*SD*")),
                                                   c(paste0("M_", k), paste0("SD_", k))))
     if (length(wn)) {
-      g <- gt::tab_spanner(g, label = cols[k], columns = c(paste0("M_", k), paste0("SD_", k)), id = paste0("sp", k))
+      g <- gt::tab_spanner(g, label = col_lab[k], columns = c(paste0("M_", k), paste0("SD_", k)), id = paste0("sp", k))
     }
   }
   if (length(wn)) {
-    g <- gt::tab_spanner(g, label = paste(wn, collapse = " / "), spanners = paste0("sp", seq_along(cols)))
+    g <- gt::tab_spanner(g, label = paste(.asn_lab_factor(lab, wn), collapse = " / "),
+                         spanners = paste0("sp", seq_along(cols)))
   }
   if (!length(between)) {
     g <- gt::tab_source_note(g, gt::md(paste0("*N* = ", r$n)))
@@ -74,9 +81,11 @@
   .asn_gt_apa(g)
 }
 
-.asn_table_mc <- function(m, title, digits = 2, lang = "en") {
-  at <- vapply(m$at, function(a) paste(names(a), a, sep = "=", collapse = ", "), "")
-  out <- data.frame(at = at, pair = paste(m$level1, "-", m$level2), diff = .asn_num(m$difference, digits),
+.asn_table_mc <- function(m, title, digits = 2, lang = "en", lab = NULL) {
+  at <- vapply(m$at, function(a) .asn_lab_at(lab, a), "")
+  f <- m$effect[1]
+  out <- data.frame(at = at, pair = paste(.asn_lab_level(lab, f, m$level1), "-", .asn_lab_level(lab, f, m$level2)),
+                    diff = .asn_num(m$difference, digits),
                     t = .asn_num(abs(m$t), digits), df = .asn_fmt_df(m$df), p = .asn_p_txt(m$p),
                     p_adj = .asn_p_txt(m$p_adj), stringsAsFactors = FALSE)
   if (all(at == "")) out$at <- NULL
@@ -117,22 +126,25 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
     row <- .asn_locate(res, id, dv, effect = effect, at = at, pair = pair)
   }
   r <- res$results[[row$dv]]
-  if (row$kind == "desc") return(.asn_table_desc(r, res$design, show_n = show_n, digits = digits, lang = lang))
+  lab <- res$labels
+  if (row$kind == "desc") return(.asn_table_desc(r, res$design, show_n = show_n, digits = digits, lang = lang,
+                                                 lab = lab))
   a <- r$anova
   if (row$kind == "anova") {
     k <- if (is.na(row$ref)) which(a$type == "effect" & a$status == "tested") else row$ref
-    return(.asn_table_f(NULL, a$effect[k], NULL, a$df_corr[k], a$df_error_corr[k], a$f[k], a$p_corr[k], a$peta2[k],
+    return(.asn_table_f(NULL, .asn_lab_effect(lab, a$effect[k]), NULL, a$df_corr[k], a$df_error_corr[k], a$f[k],
+                        a$p_corr[k], a$peta2[k],
                         .asn_tr("anova", lang), digits))
   }
   if (row$kind == "simple") {
     s <- r$simple
     k <- if (!is.na(row$ref)) row$ref else which(s$effect == row$effect)
-    at_txt <- vapply(s$at[k], function(a) paste(names(a), a, sep = "=", collapse = ", "), "")
-    return(.asn_table_f(NULL, s$effect[k], at_txt, s$df_corr[k], s$df_error_corr[k], s$f[k], s$p_corr[k],
+    at_txt <- vapply(s$at[k], function(a) .asn_lab_at(lab, a), "")
+    return(.asn_table_f(NULL, .asn_lab_effect(lab, s$effect[k]), at_txt, s$df_corr[k], s$df_error_corr[k], s$f[k], s$p_corr[k],
                         s$peta2[k], .asn_tr("simple", lang), digits))
   }
   m <- r$mc
   k <- if (row$kind == "pair") row$ref else if (row$at == "*") which(m$effect == row$effect & lengths(m$at) > 0)
        else which(m$group_id == sub(paste0("^", .asn_id_escape(row$dv), "/"), "", row$id))
-  .asn_table_mc(m[k, ], paste0(.asn_tr("mc", lang), ": ", row$effect), digits, lang)
+  .asn_table_mc(m[k, ], paste0(.asn_tr("mc", lang), ": ", .asn_lab_effect(lab, row$effect)), digits, lang, lab)
 }

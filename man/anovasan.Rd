@@ -30,6 +30,7 @@ anovasan(
   na_strings = character(0),
   decimal_mark = ".",
   big_mark = "",
+  labels = NULL,
   lang = NULL
 )
 }
@@ -78,6 +79,9 @@ sphericity test has p < .05; Welch-type comparisons when the Brown-Forsythe test
 \item{min_n, small_cell}{Smallest acceptable between-subjects cell and what to do below it.}
 
 \item{na_strings, decimal_mark, big_mark}{Conversion of character values of the dependent variable.}
+
+\item{labels}{A label dictionary for display (CSV path, data frame with columns kind, factor,
+level and label, or a list). See \code{\link[=asn_label_template]{asn_label_template()}}.}
 
 \item{lang}{Language of printed output: \code{"ja"} or \code{"en"}.}
 }
