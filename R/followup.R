@@ -130,7 +130,12 @@
   }
 
   dedupe <- function(rows) {
-    if (length(rows) == 0) return(tibble::tibble())
+    if (length(rows) == 0) {
+      # 空でも主な列は持つ（列を引いても警告にならないように）
+      return(tibble::tibble(source = character(0), effect = character(0), at = list(), id = character(0),
+                            group_id = character(0), status = character(0), p = numeric(0), p_corr = numeric(0),
+                            p_adj = numeric(0), n_paths = integer(0)))
+    }
     tab <- tibble::as_tibble(do.call(rbind, rows))
     n_paths <- as.integer(table(tab$id)[tab$id])
     keep <- !duplicated(tab$id)
