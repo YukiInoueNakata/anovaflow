@@ -51,8 +51,9 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
     stop(sprintf("'%s' exists. Use overwrite = TRUE.", file), call. = FALSE)
   }
   ext <- tolower(tools::file_ext(file))
-  forms <- if (id %in% c("desc", "anova")) c("desc" = "table,fig", "anova" = "table")[[id]] else
-    .asn_locate(res, id)$forms
+  bare <- .asn_split_dv(res, id, list(...)$dv)$bare
+  forms <- if (bare %in% c("desc", "anova")) c("desc" = "table,fig", "anova" = "table")[[bare]] else
+    .asn_locate(res, id, list(...)$dv)$forms
   if (is.null(what)) {
     what <- if (ext %in% c("png", "svg", "pdf") && grepl("fig", forms)) "fig" else "table"
   }
@@ -136,10 +137,10 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
         doc <- officer::body_add_par(doc, j$id, style = "heading 2")
         if (j$what == "table") {
           tmp <- tempfile(fileext = ".docx")
-          gt::gtsave(asn_table(res, j$bare, dv = j$dv), tmp)
+          gt::gtsave(asn_table(res, j$id), tmp)
           doc <- officer::body_add_docx(doc, tmp)
         } else {
-          p <- asn_fig(res, j$bare, dv = j$dv)
+          p <- asn_fig(res, j$id)
           for (pp in if (inherits(p, "ggplot")) list(p) else p) {
             doc <- officer::body_add_gg(doc, pp, width = width, height = height, res = dpi)
           }
@@ -156,7 +157,7 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
         i <- i + 1L
         f <- file.path(dir, paste0(.asn_file_stub(i, j$id), "_", j$what, ".", fmt))
         if (j$what == "fig") {
-          p <- asn_fig(res, j$bare, dv = j$dv)
+          p <- asn_fig(res, j$id)
           plots <- if (inherits(p, "ggplot")) list(p) else p
           for (m in seq_along(plots)) {
             fm <- if (length(plots) > 1) sub(paste0("\\.", fmt, "$"), sprintf("_%02d.%s", m, fmt), f) else f
@@ -168,7 +169,7 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
         } else {
           .asn_need("webshot2", "write tables as PNG")
           if (file.exists(f) && !overwrite) stop(sprintf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
-          gt::gtsave(asn_table(res, j$bare, dv = j$dv), f)
+          gt::gtsave(asn_table(res, j$id), f)
           out[[length(out) + 1L]] <- data.frame(id = j$id, what = j$what, format = fmt, file = f)
         }
         done <- done + 1L

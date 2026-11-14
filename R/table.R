@@ -244,11 +244,10 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   table_cols <- if (rlang::quo_is_null(tc_q)) NULL else .asn_names_of(tc_q, NULL)
   stopifnot(inherits(res, "anovasan"))
   lang <- res$settings$lang
-  if (id %in% c("desc", "anova") && length(res$results) > 1 && is.null(dv)) {
-    stop("Give 'dv' (or a prefixed ID) when there are several dependent variables.", call. = FALSE)
-  }
-  if (id %in% c("desc", "anova")) {
-    v <- if (is.null(dv)) names(res$results)[1] else dv
+  sp <- .asn_split_dv(res, id, dv)
+  if (sp$bare %in% c("desc", "anova")) {
+    v <- sp$dv
+    id <- sp$bare
     row <- data.frame(id = id, dv = v, kind = id, effect = "", at = "", forms = "table", part = NA, ref = NA)
   } else {
     row <- .asn_locate(res, id, dv, effect = effect, at = at, pair = pair)

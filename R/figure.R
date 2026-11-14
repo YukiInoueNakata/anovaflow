@@ -190,8 +190,9 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   lang <- res$settings$lang
   between <- res$design$between
   wn <- names(res$design$within_levels)
-  if (identical(id, "desc")) {
-    v <- if (is.null(dv)) names(res$results)[1] else dv
+  sp <- .asn_split_dv(res, id, dv)
+  if (identical(sp$bare, "desc")) {
+    v <- sp$dv
     row <- list(dv = v, kind = "desc", effect = paste(c(between, wn), collapse = ":"), at = "")
   } else {
     row <- .asn_locate(res, id, dv, effect = effect, at = at)

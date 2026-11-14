@@ -65,18 +65,19 @@ asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup",
     }
     if ("followup" %in% sections && (nrow(r$simple) || nrow(r$mc))) {
       emit(h(1), " ", tr("simple"))
-      sources <- unique(c(r$simple$source, r$mc$source))
+      col_of <- function(t, cn) if (cn %in% names(t)) t[[cn]] else character(0)
+      sources <- unique(c(col_of(r$simple, "source"), col_of(r$mc, "source")))
       for (src in sources) {
         emit(h(2), " ", .asn_lab_effect(lab, src))
-        s <- r$simple[r$simple$source == src, ]
-        for (e in unique(s$effect)) {
+        s <- if (nrow(r$simple)) r$simple[r$simple$source == src, ] else r$simple
+        for (e in unique(col_of(s, "effect"))) {
           if (table) emit(gt_html(asn_table(res, id_of(v, paste0(.asn_make_id("simple", strsplit(e, ":")[[1]]), "@*")))))
           for (k in which(s$effect == e & s$status == "tested")) {
             emit("- ", .asn_lab_effect(lab, e), " (", .asn_lab_at(lab, s$at[[k]]), "): ", asn_stat(res, id_of(v, s$id[k])))
           }
         }
-        m <- r$mc[r$mc$source == src, ]
-        for (g in unique(m$group_id)) {
+        m <- if (nrow(r$mc)) r$mc[r$mc$source == src, ] else r$mc
+        for (g in unique(col_of(m, "group_id"))) {
           if (table) emit(gt_html(asn_table(res, id_of(v, g))))
         }
       }

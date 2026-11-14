@@ -75,6 +75,26 @@ asn_list <- function(res) {
                  usage = usage)
 }
 
+# ID の % の書き換えを戻す
+.asn_id_unescape <- function(x) {
+  m <- gregexpr("%[0-9A-F]{2}", x)
+  regmatches(x, m) <- lapply(regmatches(x, m), function(h) vapply(h, function(z) intToUtf8(strtoi(substring(z, 2), 16L)), ""))
+  x
+}
+
+# 従属変数が複数のとき，ID の頭の従属変数名を分ける．頭に無ければ dv（指定があれば）を使う．
+# 戻り値 list(dv, bare（頭の無い ID）, full（頭つきの ID）)
+.asn_split_dv <- function(res, id, dv = NULL) {
+  dvs <- names(res$results)
+  if (length(dvs) == 1) return(list(dv = dvs, bare = id, full = id))
+  for (v in dvs) {
+    pre <- paste0(.asn_id_escape(v), "/")
+    if (startsWith(id, pre)) return(list(dv = v, bare = substring(id, nchar(pre) + 1), full = id))
+  }
+  if (is.null(dv)) stop("Give 'dv' (or a prefixed ID) when there are several dependent variables.", call. = FALSE)
+  list(dv = dv, bare = id, full = paste0(.asn_id_escape(dv), "/", id))
+}
+
 # ID（文字列）か構造（dv・kind・effect・at・pair）から，一覧の行を 1 つ決める
 .asn_locate <- function(res, id = NULL, dv = NULL, kind = NULL, effect = NULL, at = NULL, pair = NULL) {
   ix <- .asn_index(res)
@@ -93,6 +113,7 @@ asn_list <- function(res) {
       id <- paste0(.asn_id_escape(dv), "/", id)
     }
   }
+  if (length(res$results) > 1) id <- .asn_split_dv(res, id, dv)$full
   k <- match(id, ix$id)
   if (is.na(k)) {
     stop(sprintf("No result with ID '%s'. See asn_list().", id), call. = FALSE)
