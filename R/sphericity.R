@@ -94,7 +94,7 @@
   des <- .asn_between_design(m$between, n)
   qx <- qr(des$X)
   nu_e <- n - ncol(des$X)
-  group <- if (length(between)) interaction(m$between, drop = TRUE) else factor(rep("all", n))
+  group <- .asn_cell_index(m$between, n)
 
   one <- function(C, label, eff_id) {
     R <- qr.resid(qx, Y %*% C)

@@ -80,7 +80,7 @@
   m <- .asn_long_to_matrix(data, id, dv, between, within_levels)
   Y <- m$Y
   n <- nrow(Y)
-  cell <- if (length(between)) interaction(m$between, drop = TRUE, lex.order = TRUE) else factor(rep("all", n))
+  cell <- .asn_cell_index(m$between, n)
   idx <- split(seq_len(n), cell)
   n_c <- vapply(idx, length, 1L)
   if (factor %in% names(within_levels)) {

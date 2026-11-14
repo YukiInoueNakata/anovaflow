@@ -59,7 +59,7 @@ mendoza_by_scale <- function(case, scale_to_original) {
   m <- anovasan:::.asn_long_to_matrix(case$data, "s", "y", case$between, wl)
   des <- anovasan:::.asn_between_design(m$between, nrow(m$Y))
   qx <- qr(des$X)
-  g <- interaction(m$between, drop = TRUE)
+  g <- anovasan:::.asn_cell_index(m$between, nrow(m$Y))
   nlev <- vapply(wl, length, 1L)
   out <- list()
   for (w in anovasan:::.asn_subsets(length(wl))[-1]) {
@@ -124,4 +124,22 @@ test_that("Mendoza is NA when a group has N_g <= p", {
   ok_case <- anovasan:::.asn_sphericity(make(c(4, 8)), "s", "y", "A", wl, test = "mendoza")
   expect_false(is.na(ok_case$p))
   expect_true(ok_case$p >= 0 && ok_case$p <= 1)
+})
+
+test_that("Mendoza groups are not merged by level names with separators (review #1)", {
+  set.seed(5)
+  d <- expand.grid(i = 1:4, A = c("a.b", "a"), B = c("c", "b.c"), stringsAsFactors = FALSE)
+  d$s <- paste0("p", seq_len(nrow(d)))
+  long <- d[rep(seq_len(nrow(d)), 3), ]
+  long$W <- rep(c("w1", "w2", "w3"), each = nrow(d))
+  long$y <- stats::rnorm(nrow(long))
+  long2 <- long
+  long2$A <- c(a.b = "a1", a = "a2")[long$A]
+  long2$B <- c(c = "b1", b.c = "b2")[long$B]
+  wl <- list(W = c("w1", "w2", "w3"))
+  got <- anovasan:::.asn_sphericity(long, "s", "y", c("A", "B"), wl)
+  ref <- anovasan:::.asn_sphericity(long2, "s", "y", c("A", "B"), wl)
+  expect_equal(got$statistic, ref$statistic)
+  expect_equal(got$df, ref$df)
+  expect_equal(ref$df, 4 * 2 * 3 / 2 - 1)   # 群は 4 つ
 })

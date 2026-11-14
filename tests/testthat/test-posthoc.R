@@ -69,3 +69,32 @@ test_that("unknown factor is rejected", {
   case <- ref_mc$As4
   expect_error(anovasan:::.asn_pairwise(case$data, "s", "y", "A", list(), "Z"), "'Z' is not a factor")
 })
+
+test_that("level names containing separators do not merge cells (review #1)", {
+  d <- expand.grid(i = 1:3, A = c("a.b", "a"), B = c("c", "b.c"), stringsAsFactors = FALSE)
+  d$s <- seq_len(nrow(d))
+  d$y <- c(1, 2, 4, 6, 8, 9, 10, 13, 15, 20, 22, 25)
+  d2 <- d
+  d2$A <- c(a.b = "a1", a = "a2")[d$A]
+  d2$B <- c(c = "b1", b.c = "b2")[d$B]
+  got <- anovasan:::.asn_pairwise(d, "s", "y", c("A", "B"), list(), "A", method = "none")
+  ref <- anovasan:::.asn_pairwise(d2, "s", "y", c("A", "B"), list(), "A", method = "none")
+  expect_equal(got$difference, ref$difference)
+  expect_equal(got$df, ref$df)
+  expect_equal(got$p, ref$p)
+  expect_equal(ref$df, 8)
+  # 手計算: A の周辺の平均（セルの平均の重みなしの平均）の差
+  cm <- tapply(d2$y, list(d2$A, d2$B), mean)
+  expect_equal(ref$difference, mean(cm["a1", ]) - mean(cm["a2", ]))
+})
+
+test_that("factor level order is respected for between-subjects factors (review #7)", {
+  set.seed(2)
+  d <- data.frame(s = paste0("p", 1:9), A = factor(rep(c("high", "low", "mid"), 3), levels = c("low", "mid", "high")),
+                  y = rnorm(9))
+  got <- anovasan:::.asn_pairwise(d, "s", "y", "A", list(), "A")
+  expect_equal(paste(got$level1, got$level2), c("low mid", "low high", "mid high"))
+  d$A <- as.character(d$A)   # 文字列ならデータに現れる順
+  got <- anovasan:::.asn_pairwise(d, "s", "y", "A", list(), "A")
+  expect_equal(paste(got$level1, got$level2), c("high low", "high mid", "low mid"))
+})

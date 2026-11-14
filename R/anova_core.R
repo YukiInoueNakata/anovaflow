@@ -111,9 +111,33 @@
       # 1 人の被験者に被験者間の条件が 2 つ以上ある
       stop(sprintf("Between-subjects factor '%s' is not constant within participants.", f), call. = FALSE)
     }
-    factor(v[first], levels = unique(v[first]))
+    lv <- .asn_between_levels(data[[f]])
+    factor(v[first], levels = lv[lv %in% v[first]])
   })
   list(Y = Y, between = bdat, ids = ids)
+}
+
+# 被験者間の要因の水準の順: factor ならその水準の順（データに現れるものだけ），文字列などならデータに現れる順
+# （2026-11-15 レビュー #7）
+.asn_between_levels <- function(x) {
+  present <- unique(as.character(x[!is.na(x)]))
+  if (is.factor(x)) {
+    lv <- levels(x)
+    return(lv[lv %in% present])
+  }
+  present
+}
+
+# 被験者間のセル（要因の水準の組）を見分ける factor．水準の番号の組で見分けるので，水準名に区切りの文字
+# （"." など）が入っても別のセルが合体しない（2026-11-15 レビュー #1）．セルの並びは前の要因ほど遅く変わる
+.asn_cell_index <- function(bfac, n) {
+  if (length(bfac) == 0) {
+    return(factor(rep("all", n)))
+  }
+  codes <- as.data.frame(lapply(bfac, as.integer))
+  key <- do.call(paste, c(codes, sep = "_"))
+  ord <- do.call(order, unname(codes))
+  factor(key, levels = unique(key[ord]))
 }
 
 # 被験者間の計画行列（和がゼロの対比．交互作用まですべて）と，列ごとの項の番号

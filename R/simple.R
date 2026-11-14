@@ -28,12 +28,12 @@
        within_levels = within_levels[setdiff(names(within_levels), factor)])
 }
 
-# 要因の水準（被験者間はデータに現れる順，被験者内は設計の順）
+# 要因の水準（被験者間は .asn_between_levels の順，被験者内は設計の順）
 .asn_factor_levels <- function(data, between, within_levels, factor) {
   if (factor %in% names(within_levels)) {
     return(within_levels[[factor]])
   }
-  unique(as.character(as.data.frame(data)[[factor]]))
+  .asn_between_levels(as.data.frame(data)[[factor]])
 }
 
 #' 単純主効果・単純交互作用の検定（内部関数）
