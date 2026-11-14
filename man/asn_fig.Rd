@@ -23,6 +23,8 @@ asn_fig(
 
 \item{id}{A result ID from \code{\link[=asn_list]{asn_list()}}. Alternatively give \code{effect}, \code{at} and \code{pair}.}
 
+\item{dv, effect, at}{The result by structure (see \code{\link[=asn_stat]{asn_stat()}}).}
+
 \item{error}{Error bars: \code{"sd"} (default), \code{"se"} or \code{"ci"} (95\% CI).}
 
 \item{type}{\code{"line"} (default) or \code{"bar"}.}

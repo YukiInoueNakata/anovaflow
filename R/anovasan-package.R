@@ -15,3 +15,6 @@
 #'
 #' @keywords internal
 "_PACKAGE"
+
+# ggplot2 の aes() の中で使う .data（rlang の代名詞）
+utils::globalVariables(".data")

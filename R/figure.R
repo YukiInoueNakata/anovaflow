@@ -90,6 +90,7 @@
 #' `"simple/time@group=ctrl"`) or the means compared in multiple comparisons.
 #'
 #' @inheritParams asn_stat
+#' @param dv,effect,at The result by structure (see [asn_stat()]).
 #' @param error Error bars: `"sd"` (default), `"se"` or `"ci"` (95% CI).
 #' @param type `"line"` (default) or `"bar"`.
 #' @param fig_x,fig_trace,fig_panel Factors for the x axis, the lines and the panels.
