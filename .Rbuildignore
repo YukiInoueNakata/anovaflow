@@ -1,0 +1,8 @@
+^LICENSE\.md$
+^docs$
+^notes$
+^legacy$
+^CLAUDE\.md$
+^WORKLOG\.md$
+^\.env$
+^README\.Rmd$
