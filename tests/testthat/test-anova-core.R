@@ -117,3 +117,31 @@ test_that("type other than 2 or 3 is rejected", {
   expect_error(run_core(ref$AsB, 1), "'type' must be 2 or 3")
   expect_error(run_core(ref$AsB, "II"), "'type' must be 2 or 3")
 })
+
+# 測定した要因を指定した一般化 η²（Olejnik & Algina, 2003, 式 5）を原版の geta = 要因 の表と照らす
+for (case in ref) {
+  if (is.null(case$table_geta)) next
+  test_that(paste0("generalized eta squared with measured factors matches anovakun: ", case$name), {
+    d <- case$data
+    wl <- lapply(stats::setNames(case$within, case$within), function(f) levels(d[[f]]))
+    got <- anovasan:::.asn_anova_core(d, "s", "y", case$between, wl, measured = case$geta_measured)
+    got <- got[got$type == "effect", ]
+    ex <- case$table_geta
+    ex <- ex[!is.na(ex$f), ]
+    i <- match(to_effect(ex$source), got$effect)
+    expect_false(anyNA(i))
+    expect_equal(got$geta2[i], ex[["G.eta^2"]], tolerance = 1e-8)
+    # 測定した要因は一般化 η² だけを変える
+    base <- run_core(case)
+    base <- base[base$type == "effect", ]
+    expect_equal(got$f, base$f)
+    expect_equal(got$peta2, base$peta2)
+  })
+}
+
+test_that("unknown measured factors are rejected", {
+  expect_error(
+    anovasan:::.asn_anova_core(ref$AsB$data, "s", "y", "A", list(B = levels(ref$AsB$data$B)), measured = "Z"),
+    "'measured' names factors not in the design: Z"
+  )
+})

@@ -135,15 +135,27 @@
 #' @param between 被験者間の要因の列名（設計の順）
 #' @param within_levels 被験者内の要因の水準（名前つきのリスト．設計の順）
 #' @param type 平方和のタイプ（3 か 2．既定は 3）
+#' @param measured 測定した要因（操作していない要因．性別や学年など）の名前．被験者間・被験者内の
+#'   どちらの要因でもよい．一般化 η² の計算だけに使う（Olejnik & Algina, 2003）
 #' @return 分散分析の表（tibble）．効果の行と誤差の行を持つ．effect_id・error_id は中の識別子
 #'   （"b1.2|w1" のように被験者間と被験者内の要因の番号）で，effect は表示用の名前
 #' @noRd
-.asn_anova_core <- function(data, id, dv, between = character(0), within_levels = list(), type = 3) {
+.asn_anova_core <- function(data, id, dv, between = character(0), within_levels = list(), type = 3,
+                            measured = character(0)) {
   if (!(identical(type, 3) || identical(type, 2) || identical(type, 3L) || identical(type, 2L))) {
     stop("'type' must be 2 or 3.", call. = FALSE)
   }
   data <- as.data.frame(data)
   n_levels <- vapply(within_levels, length, 1L)
+  measured <- as.character(measured)
+  unknown <- setdiff(measured, c(between, names(within_levels)))
+  if (length(unknown) > 0) {
+    # 計画に無い要因を測定した要因に指定した（原版は黙って無視するが，取り違えに気づけるよう止める）
+    stop(sprintf("'measured' names factors not in the design: %s", paste(unknown, collapse = ", ")),
+         call. = FALSE)
+  }
+  meas_b <- which(between %in% measured)
+  meas_w <- which(names(within_levels) %in% measured)
   one_level <- c(between[vapply(between, function(f) length(unique(data[[f]])) < 2, TRUE)],
                  names(within_levels)[n_levels < 2])
   if (length(one_level) > 0) {
@@ -197,12 +209,14 @@
       }
       rows[[length(rows) + 1L]] <- data.frame(
         effect = label(b_set, w_set), effect_id = key(b_set, w_set), type = "effect",
-        error_id = err_id, ss = ss, df = length(cols) * df_w, stringsAsFactors = FALSE
+        error_id = err_id, ss = ss, df = length(cols) * df_w,
+        involves_measured = any(b_set %in% meas_b) || any(w_set %in% meas_w), stringsAsFactors = FALSE
       )
     }
     rows[[length(rows) + 1L]] <- data.frame(
       effect = paste(c("Error", names(within_levels)[w_set]), collapse = ":"), effect_id = err_id,
-      type = "error", error_id = NA_character_, ss = ss_err, df = df_err * df_w, stringsAsFactors = FALSE
+      type = "error", error_id = NA_character_, ss = ss_err, df = df_err * df_w,
+      involves_measured = NA, stringsAsFactors = FALSE
     )
   }
   tab <- do.call(rbind, rows)
@@ -218,16 +232,24 @@
   tab$f <- ifelse(testable, (tab$ss / tab$df) / (tab$ss_error / tab$df_error), NA_real_)
   tab$p <- ifelse(testable, stats::pf(tab$f, tab$df, tab$df_error, lower.tail = FALSE), NA_real_)
 
-  # 効果量（被験者間の要因はすべて操作した要因とみなす．測定した要因の一般化 η² は後で足す）
+  # 効果量
   # η² の分母は，表のすべての行（効果と誤差）の平方和の合計とする．人数がそろう計画では全体の平方和に
   # 等しい．そろわないとタイプ III の平方和の合計は全体の平方和と一致しないが，原版はこの合計を分母に
   # している（2026-11-14 原版の出力で確認）ので，それに合わせる．
   ss_total <- sum(tab$ss)
-  # 一般化 η² の分母に入る誤差: 被験者に関わる変動（被験者間の誤差と被験者内の各誤差）のすべて
+  # 一般化 η²（Olejnik & Algina, 2003, 式 5）:
+  #   SS_effect / (delta SS_effect + sum SS_meas + sum SS_subjects)
+  # - SS_subjects: 被験者に関わる変動（被験者間の誤差と被験者内の各誤差）のすべて
+  # - SS_meas: 被験者に関わらず，測定した要因を含む効果のすべて
+  # - delta: 効果が操作した要因だけからなるなら 1，測定した要因を含むなら 0（その効果は SS_meas に
+  #   入っているので 2 度数えない）
+  # 測定した要因が無ければ，分母は SS_effect + SS_subjects になる．
   ss_err_all <- sum(tab$ss[!eff])
+  ss_meas <- sum(tab$ss[eff & tab$involves_measured])
+  delta <- ifelse(eff & !tab$involves_measured, 1, 0)
   tab$eta2 <- ifelse(testable, tab$ss / ss_total, NA_real_)
   tab$peta2 <- ifelse(testable, tab$ss / (tab$ss + tab$ss_error), NA_real_)
-  tab$geta2 <- ifelse(testable, tab$ss / (tab$ss + ss_err_all), NA_real_)
+  tab$geta2 <- ifelse(testable, tab$ss / (delta * tab$ss + ss_meas + ss_err_all), NA_real_)
 
   if (anyDuplicated(tab$effect_id)) {
     stop("Internal error: duplicated effect identifiers.", call. = FALSE)
