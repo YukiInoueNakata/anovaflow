@@ -22,8 +22,24 @@ run_case <- function(name, wide, design, levels, between, within) {
   tab <- res[["ANOVA TABLE"]][[2]]
   names(tab)[1:7] <- c("source", "ss", "df", "ms", "f", "p", "sig")
   tab$source <- as.character(tab$source)
+  # 球面性の表（既定の Mendoza と，mau = TRUE の Mauchly）と，GG・HF で補正した表
+  sph <- function(r) {
+    s <- r[["SPHERICITY INDICES"]][[2]]
+    if (is.null(s) || !is.data.frame(s)) return(NULL)
+    s$Effect <- as.character(s$Effect)
+    s[, setdiff(names(s), "sig.mark")]
+  }
+  extra <- function(...) do.call(env$anovakun, c(list(wide, design), levels,
+    list(tech = TRUE, nopost = TRUE, ...)))
+  has_within <- length(within) > 0
+  tab_of <- function(r) { t <- r[["ANOVA TABLE"]][[2]]; names(t)[1:7] <- c("source", "ss", "df", "ms", "f", "p", "sig")
+    t$source <- as.character(t$source); t[, c("source", "ss", "df", "f", "p")] }
   list(name = name, design = design, between = between, within = within,
-       data = dat, table = tab[, setdiff(names(tab), "sig")])
+       data = dat, table = tab[, setdiff(names(tab), "sig")],
+       sph_mendoza = sph(res),
+       sph_mauchly = if (has_within) sph(extra(mau = TRUE)) else NULL,
+       table_gg = if (has_within) tab_of(extra(gg = TRUE)) else NULL,
+       table_hf = if (has_within) tab_of(extra(hf = TRUE)) else NULL)
 }
 
 set.seed(20261114)
