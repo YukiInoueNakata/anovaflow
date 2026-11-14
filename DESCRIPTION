@@ -1,20 +1,19 @@
 Package: anovasan
-Title: Tidy Interface to 'anovakun' for Factorial ANOVA with Automatic Follow-Up Tests
+Title: Factorial ANOVA with Automatic Follow-Up Tests in the Style of 'anovakun'
 Version: 0.0.0.9000
-Authors@R: c(
+Authors@R:
     person("Yuki Inoue", "Nakata", email = "dj.y.nakata@gmail.com",
-           role = c("aut", "cre")),
-    person("Ryuta", "Iseki", role = c("aut", "cph"),
-           comment = "Author of the original 'anovakun' (ANOVA-kun)")
-  )
-Description: A modified version of 'anovakun' (ANOVA-kun) by Ryuta Iseki.
-    It runs factorial analysis of variance for between-subjects,
+           role = c("aut", "cre"))
+Description: Runs factorial analysis of variance for between-subjects,
     within-subjects, and mixed designs, and automatically carries out
     follow-up tests (multiple comparisons, simple main effects, and simple
-    interactions). This package keeps the computations of 'anovakun' and
-    adds input from wide or long data by variable names, tidy results,
-    APA-style tables and figures, and inline statistics for R Markdown.
-    The main function is renamed, as required by the original terms of use.
+    interactions). The output and defaults follow 'anovakun' (ANOVA-kun) by
+    Ryuta Iseki <https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>, but the
+    computations are implemented independently from published formulas and
+    are checked against the results of 'anovakun'. The package accepts wide
+    or long data specified by variable names, returns tidy results, and
+    produces APA-style tables and figures and inline statistics for
+    R Markdown.
 License: GPL (>= 3)
 Encoding: UTF-8
 Language: en-US

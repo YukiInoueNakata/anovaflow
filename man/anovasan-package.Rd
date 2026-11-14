@@ -4,22 +4,21 @@
 \name{anovasan-package}
 \alias{anovasan}
 \alias{anovasan-package}
-\title{anovasan: a modified version of anovakun}
+\title{anovasan: factorial ANOVA in the style of anovakun}
 \description{
-anovasan is a modified version of 'anovakun' (ANOVA-kun) 4.9.0 by Ryuta
-Iseki. The computations of the analysis of variance and the follow-up tests
-are taken from 'anovakun'. This package changes the input (wide or long data
-specified by variable names) and the output (tidy results, APA-style tables
-and figures, and inline statistics).
+anovasan runs factorial analysis of variance and automatic follow-up tests.
+Its output and defaults follow 'anovakun' (ANOVA-kun) by Ryuta Iseki, but
+the computations are implemented independently from published formulas and
+are checked against the results of 'anovakun'. anovasan does not contain
+the code of 'anovakun'.
 }
 \details{
-anovasan は，井関龍太氏の ANOVA君（anovakun）4.9.0 の改変版です．分散分析と
-下位検定の計算は ANOVA君のものを使い，入力（変数名で指定する wide・long の
-データ）と出力（tidy な結果，APA 形式の図表，インラインの統計値）を改変して
-います．原版の配布条件に従い，改変したことを明記し，メインの関数名を
-anovakun 以外にしています．
+anovasan は，井関龍太氏の ANOVA君（anovakun）の出力と使い勝手に倣って作った
+分散分析のパッケージです．計算は論文の式から独自に書いており，ANOVA君の
+コードは含みません．数値は ANOVA君の結果と照らして確かめています．
+ANOVA君を作り公開してこられた井関龍太氏に感謝します．
 
-Original: \url{https://riseki.cloudfree.jp/?ANOVA\%E5\%90\%9B}
+anovakun: \url{https://riseki.cloudfree.jp/?ANOVA\%E5\%90\%9B}
 }
 \author{
 \strong{Maintainer}: Yuki Inoue Nakata \email{dj.y.nakata@gmail.com}
@@ -27,7 +26,6 @@ Original: \url{https://riseki.cloudfree.jp/?ANOVA\%E5\%90\%9B}
 Authors:
 \itemize{
   \item Yuki Inoue Nakata \email{dj.y.nakata@gmail.com}
-  \item Ryuta Iseki (Author of the original 'anovakun' (ANOVA-kun)) [copyright holder]
 }
 
 }
