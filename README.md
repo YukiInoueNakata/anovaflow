@@ -1,39 +1,15 @@
 # anovasan
 
-井関龍太 ANOVA君（anovakun 4.9.0）を改変し，wide/long 両対応・tidy な結果・gt/ggplot・日英の報告文を出す R パッケージ
+井関龍太「ANOVA君」（anovakun）を改変した R パッケージ（開発中）．
 
-## 必要環境
+wide/long の両方のデータを受け取り，分散分析の結果・下位検定（多重比較・単純主効果）・効果量を tidy なデータとして返し，gt の表・ggplot の図・日本語と英語の報告文を作ることを目指す．
 
-- R TBD+
-- TBD
+## 原版について
 
-## セットアップ
+本パッケージは，井関龍太氏が作成・公開している ANOVA君（anovakun）の改変版である．原版の配布条件に従い，改変したことをここに明記し，メインの関数名を anovakun 以外にしている．
 
-```bash
-# Python の場合（必須: uv．pip は使わない）
-uv sync
-
-# R の場合
-Rscript -e 'renv::restore()'
-
-# Node の場合
-npm install
-```
-
-## 使い方
-
-```bash
-# Python: uv run（必須）
-uv run python -m anovasan
-
-# 単発スクリプト実行（PEP 723 self-contained）
-uv run scripts/foo.py
-```
-
-## 開発
-
-詳細は `CLAUDE.md` 参照．
+原版: https://riseki.cloudfree.jp/?ANOVA%E5%90%9B
 
 ## ライセンス
 
-TBD（未定なら MIT 推奨）
+未定．
