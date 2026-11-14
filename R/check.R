@@ -1,0 +1,122 @@
+# 入力の事前チェック asn_check()（design.md 1.5b）
+
+#' Check the input before the analysis
+#'
+#' Takes the same arguments as [anovasan()] and reports the design, the mapping of
+#' columns to conditions, the values of the factors with counts, the values of the
+#' dependent variable, converted values, excluded participants and the number of
+#' participants per between-subjects cell. Problems that would stop [anovasan()] are
+#' reported instead of raised.
+#'
+#' @inheritParams anovasan
+#' @param show_all If `TRUE`, also show the frequency table of the dependent variable.
+#' @return An object of class `asn_check` (printed).
+#' @export
+asn_check <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, format = c("wide", "long"),
+                      within_names = NULL, names_sep = "_", names_pattern = NULL, columns = NULL,
+                      within_levels = NULL, min_n = 2, small_cell = c("stop", "warn"),
+                      na_strings = character(0), decimal_mark = ".", big_mark = "", show_all = FALSE,
+                      lang = NULL) {
+  format <- match.arg(format)
+  small_cell <- match.arg(small_cell)
+  lang <- .asn_lang(lang)
+  input <- tryCatch(
+    .asn_prepare(data, rlang::enquo(dv), rlang::enquo(between), rlang::enquo(within), rlang::enquo(id),
+                 format = format, within_names = within_names, names_sep = names_sep,
+                 names_pattern = names_pattern, columns = columns, within_levels = within_levels,
+                 na_strings = na_strings, decimal_mark = decimal_mark, big_mark = big_mark),
+    error = function(e) e)
+  if (inherits(input, "error")) {
+    return(structure(list(input = NULL, problems = conditionMessage(input), per_dv = list(), lang = lang,
+                          show_all = show_all), class = "asn_check"))
+  }
+  problems <- character(0)
+  per_dv <- lapply(stats::setNames(input$design$dv, input$design$dv), function(v) {
+    # 人数の少ないセルは止めずに集める（anovasan() は small_cell = "stop" ならここで止まる）
+    stop_note <- if (small_cell == "stop") " (anovasan() stops here with small_cell = \"stop\")" else ""
+    cc <- tryCatch(withCallingHandlers(.asn_complete_cases(input, v, min_n = min_n, small_cell = "warn"),
+                                       warning = function(w) {
+                                         problems <<- c(problems, paste0(v, ": ", conditionMessage(w), stop_note))
+                                         invokeRestart("muffleWarning")
+                                       }),
+                   error = function(e) {
+                     problems <<- c(problems, paste0(v, ": ", conditionMessage(e)))
+                     NULL
+                   })
+    cc
+  })
+  structure(list(input = input, problems = problems, per_dv = per_dv, lang = lang, show_all = show_all),
+            class = "asn_check")
+}
+
+#' @export
+print.asn_check <- function(x, ...) {
+  tr <- function(k) .asn_tr(k, x$lang)
+  if (is.null(x$input)) {
+    .asn_rule(tr("notes"))
+    cat(x$problems, sep = "\n")
+    return(invisible(x))
+  }
+  inp <- x$input
+  long <- inp$long
+  between <- inp$design$between
+  wl <- inp$design$within_levels
+  .asn_rule(tr("design"))
+  cat(tr("between"), ": ", if (length(between)) paste(between, collapse = ", ") else tr("none"), "\n", sep = "")
+  cat(tr("within"), ": ", if (length(wl)) paste(names(wl), collapse = ", ") else tr("none"), "\n", sep = "")
+  cat(tr("dv"), ": ", paste(inp$design$dv, collapse = ", "), "\n", sep = "")
+  cat("N: ", length(unique(long$.id)), "\n", sep = "")
+  if (!is.null(inp$map)) {
+    .asn_rule(tr("map"))
+    print(inp$map, row.names = FALSE)
+  }
+  .asn_rule(tr("values"))
+  for (f in c(between, names(wl))) {
+    per_id <- long[!duplicated(paste(long$.id, if (f %in% names(wl)) long[[f]] else "")), ]
+    tab <- table(per_id[[f]], useNA = "ifany")
+    cat(f, ": ", paste0(names(tab), " (", as.integer(tab), ")", collapse = ", "), "\n", sep = "")
+  }
+  if (length(inp$factor_conversions)) {
+    cat(tr("factor_conv"), ": ", paste(inp$factor_conversions, collapse = ", "), "\n", sep = "")
+  }
+  .asn_rule(tr("dv_values"))
+  for (v in inp$design$dv) {
+    y <- long[[v]]
+    rng <- if (all(is.na(y))) "NA" else paste(format(range(y, na.rm = TRUE)), collapse = " - ")
+    cat(v, ": range ", rng, ", distinct ", length(unique(y[!is.na(y)])), ", NA ", sum(is.na(y)), "\n", sep = "")
+    if (isTRUE(x$show_all)) print(table(y, useNA = "ifany"))
+  }
+  if (!is.null(inp$conversions)) {
+    .asn_rule(tr("conversions"))
+    cv <- inp$conversions
+    agg <- stats::aggregate(list(count = cv$row), by = list(dv = cv$dv, original = cv$original, kind = cv$kind,
+                                                             converted = ifelse(is.na(cv$converted), "NA",
+                                                                                format(cv$converted))),
+                            FUN = length)
+    print(agg, row.names = FALSE)
+    amb <- unique(cv$original[cv$kind == "comma_ambiguous"])
+    if (length(amb)) {
+      dec <- suppressWarnings(as.numeric(gsub(",", ".", amb, fixed = TRUE)))
+      big <- suppressWarnings(as.numeric(gsub(",", "", amb, fixed = TRUE)))
+      print(data.frame(original = amb, as_decimal_mark = dec, as_big_mark = big), row.names = FALSE)
+      three <- all(grepl(",[0-9]{3}($|,)", amb))
+      cat(if (three) "All commas are followed by 3 digits: they look like thousands separators (big_mark = \",\").\n"
+          else "Some commas are followed by 1-2 digits: they look like decimal marks (decimal_mark = \",\").\n")
+    }
+  }
+  for (v in names(x$per_dv)) {
+    cc <- x$per_dv[[v]]
+    if (is.null(cc)) next
+    if (nrow(cc$excluded)) {
+      .asn_rule(paste0(tr("excluded"), " (", v, ")"))
+      print(cc$excluded, row.names = FALSE)
+    }
+    if (!is.null(cc$cell_n)) {
+      .asn_rule(paste0(tr("cell_n"), " (", v, ")"))
+      print(as.data.frame(cc$cell_n), row.names = FALSE)
+    }
+  }
+  .asn_rule(tr("notes"))
+  if (length(x$problems)) cat(x$problems, sep = "\n") else cat(tr("check_ok"), "\n")
+  invisible(x)
+}
