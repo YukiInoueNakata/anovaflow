@@ -28,6 +28,26 @@
                    plot.caption = ggplot2::element_text(hjust = 0), axis.text = ggplot2::element_text(colour = "black"))
 }
 
+# 被験者ごとの値（残す被験者内の要因の条件ごと．省く被験者内の要因は被験者ごとに平均する）．箱ひげ図・
+# バイオリンプロット・個人のデータ点に使う
+.asn_subject_scores <- function(d, dv, between, within_levels, keep) {
+  m <- .asn_long_to_matrix(d, ".id", dv, between, within_levels)
+  wn <- names(within_levels)
+  w_keep <- wn[wn %in% keep]
+  cells <- .asn_within_cells(within_levels)
+  key <- if (length(w_keep)) do.call(paste, c(lapply(match(w_keep, wn), function(j) cells[[j]]), sep = "\r")) else
+    rep("", max(1, nrow(cells)))
+  groups <- unique(key)
+  out <- lapply(groups, function(g) {
+    val <- rowMeans(m$Y[, key == g, drop = FALSE])
+    df <- data.frame(.id = m$ids, value = val, stringsAsFactors = FALSE)
+    for (f in between[between %in% keep]) df[[f]] <- as.character(m$between[[match(f, between)]])
+    for (j in seq_along(w_keep)) df[[w_keep[j]]] <- cells[[match(w_keep[j], wn)]][match(g, key)]
+    df
+  })
+  do.call(rbind, out)
+}
+
 # 注記を折り返す（日本語は空白が無いので文字数で折る）
 .asn_wrap <- function(text, width = 40) {
   nl <- intToUtf8(10)
@@ -41,7 +61,7 @@
 }
 
 # 1 枚の図
-.asn_plot_one <- function(d, roles, dv_label, error, type, caption, n_lab, lab = NULL) {
+.asn_plot_one <- function(d, roles, dv_label, error, type, caption, n_lab, lab = NULL, raw = NULL) {
   d$.x <- factor(d[[roles$x]], levels = unique(d[[roles$x]]))
   d$.lo <- d$mean - d$.err
   d$.hi <- d$mean + d$.err
@@ -56,7 +76,25 @@
   } else {
     p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$.x, y = .data$mean, group = 1))
   }
-  if (type == "bar") {
+  if (type %in% c("box", "violin")) {
+    raw$.x <- factor(raw[[roles$x]], levels = levels(d$.x))
+    if (!is.null(roles$trace)) raw$.g <- factor(raw[[roles$trace]], levels = levels(d$.g))
+    aes_fill <- if (!is.null(roles$trace)) {
+      ggplot2::aes(x = .data$.x, y = .data$value, fill = .data$.g, group = interaction(.data$.x, .data$.g))
+    } else {
+      ggplot2::aes(x = .data$.x, y = .data$value)
+    }
+    p <- ggplot2::ggplot(raw, aes_fill)
+    p <- p + if (type == "box") ggplot2::geom_boxplot(position = ggplot2::position_dodge(width = 0.8), width = 0.6,
+                                                      outlier.shape = NA) else
+      ggplot2::geom_violin(position = ggplot2::position_dodge(width = 0.8), width = 0.7)
+    p <- p + ggplot2::stat_summary(fun = mean, geom = "point", shape = 23, size = 2.5, fill = "white",
+                                   position = ggplot2::position_dodge(width = 0.8), show.legend = FALSE)
+    if (!is.null(roles$trace)) {
+      p <- p + ggplot2::scale_fill_grey(start = 0.6, end = 0.95, labels = relabel(roles$trace))
+    }
+    caption <- attr(raw, "caption")
+  } else if (type == "bar") {
     p <- p + ggplot2::geom_col(ggplot2::aes(fill = if (!is.null(roles$trace)) .data$.g else NULL),
                                position = ggplot2::position_dodge(width = 0.9), colour = "black", width = 0.8) +
       ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$.lo, ymax = .data$.hi),
@@ -73,6 +111,15 @@
     }
     p <- p + ggplot2::geom_errorbar(ggplot2::aes(ymin = .data$.lo, ymax = .data$.hi), width = 0.1, position = pd)
   }
+  if (!is.null(raw) && type %in% c("line", "bar", "box", "violin") && isTRUE(attr(raw, "points"))) {
+    raw$.x <- factor(raw[[roles$x]], levels = levels(d$.x))
+    if (!is.null(roles$trace)) raw$.g <- factor(raw[[roles$trace]], levels = levels(d$.g))
+    pj <- ggplot2::position_jitterdodge(jitter.width = 0.1, dodge.width = if (type == "line") 0.25 else 0.8, seed = 1)
+    pt_aes <- if (!is.null(roles$trace)) ggplot2::aes(x = .data$.x, y = .data$value, group = .data$.g) else
+      ggplot2::aes(x = .data$.x, y = .data$value)
+    p <- p + ggplot2::geom_point(data = raw, pt_aes, inherit.aes = FALSE, position = pj, alpha = 0.5, size = 1,
+                                 shape = 21, colour = "grey30", fill = "grey70", show.legend = FALSE)
+  }
   p <- p + ggplot2::scale_x_discrete(labels = relabel(roles$x))
   if (!is.null(roles$panel)) {
     panel_lab <- relabel(roles$panel)
@@ -80,7 +127,7 @@
   }
   fx <- .asn_lab_factor(lab, roles$x)
   ft <- if (is.null(roles$trace)) NULL else .asn_lab_factor(lab, roles$trace)
-  labs <- if (type == "bar") ggplot2::labs(x = fx, y = dv_label, fill = ft, caption = caption) else
+  labs <- if (type %in% c("bar", "box", "violin")) ggplot2::labs(x = fx, y = dv_label, fill = ft, caption = caption) else
     ggplot2::labs(x = fx, y = dv_label, linetype = ft, shape = ft, caption = caption)
   p + labs + .asn_theme_apa()
 }
@@ -95,13 +142,16 @@
 #' @param dv,effect,at The result by structure (see [asn_stat()]).
 #' @param error Error bars: `"sd"` (default), `"se"`, `"ci"` (95% CI), `"cin"` (Cousineau-Morey
 #'   normalized CI) or `"cind"` (difference-adjusted normalized CI; Baguley, 2012).
-#' @param type `"line"` (default) or `"bar"`.
+#' @param type `"line"` (default), `"bar"`, `"box"` (box plot) or `"violin"`. Box and violin plots
+#'   show participants' scores (averaged over omitted within-subject factors) with the mean as a diamond.
+#' @param points Overlay participants' scores.
 #' @param fig_x,fig_trace,fig_panel Factors for the x axis, the lines and the panels.
 #' @param show_n Show (n = ...) under between-subjects conditions.
 #' @return A ggplot object, or a list of them when some factors are split into separate figures.
 #' @export
 asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error = c("sd", "se", "ci", "cin", "cind"),
-                    type = c("line", "bar"), fig_x = NULL, fig_trace = NULL, fig_panel = NULL, show_n = TRUE) {
+                    type = c("line", "bar", "box", "violin"), fig_x = NULL, fig_trace = NULL, fig_panel = NULL,
+                    show_n = TRUE, points = FALSE) {
   stopifnot(inherits(res, "anovasan"))
   error <- match.arg(error)
   type <- match.arg(type)
@@ -168,17 +218,28 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
                                     .asn_lab_level(lab, f, lv))
     }
   }
+  raw <- NULL
+  if (type %in% c("box", "violin") || points) {
+    raw <- .asn_subject_scores(d, row$dv, b_cur, w_cur, keep)
+    for (f in keep) raw[[f]] <- .asn_lab_level(lab, f, raw[[f]])
+    attr(raw, "points") <- points
+    attr(raw, "caption") <- .asn_wrap(.asn_tr(paste0("note_", type), lang))
+  }
   plot_factors <- setdiff(keep, names(at_vals))
   for (f in keep) desc[[f]] <- .asn_lab_level(lab, f, desc[[f]])
   roles <- .asn_fig_roles(plot_factors, wn, fig_x, fig_trace, fig_panel)
   title_at <- if (length(at_vals)) .asn_lab_at(lab, at_vals) else NULL
   if (length(roles$split) == 0) {
-    p <- .asn_plot_one(desc, roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab)
+    p <- .asn_plot_one(desc, roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, raw)
     return(if (is.null(title_at)) p else p + ggplot2::ggtitle(title_at))
   }
   split_key <- do.call(paste, c(lapply(roles$split, function(f) paste0(f, " = ", desc[[f]])), sep = ", "))
   out <- lapply(unique(split_key), function(k) {
-    .asn_plot_one(desc[split_key == k, ], roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab) +
+    rk <- if (is.null(raw)) NULL else {
+      sk <- do.call(paste, c(lapply(roles$split, function(f) paste0(f, " = ", raw[[f]])), sep = ", "))
+      structure(raw[sk == k, , drop = FALSE], points = points)
+    }
+    .asn_plot_one(desc[split_key == k, ], roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, rk) +
       ggplot2::ggtitle(paste(c(title_at, k), collapse = ", "))
   })
   if (length(out) > 20) message(sprintf("%d figures were made.", length(out)))

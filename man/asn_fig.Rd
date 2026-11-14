@@ -11,11 +11,12 @@ asn_fig(
   effect = NULL,
   at = NULL,
   error = c("sd", "se", "ci", "cin", "cind"),
-  type = c("line", "bar"),
+  type = c("line", "bar", "box", "violin"),
   fig_x = NULL,
   fig_trace = NULL,
   fig_panel = NULL,
-  show_n = TRUE
+  show_n = TRUE,
+  points = FALSE
 )
 }
 \arguments{
@@ -28,11 +29,14 @@ asn_fig(
 \item{error}{Error bars: \code{"sd"} (default), \code{"se"}, \code{"ci"} (95\% CI), \code{"cin"} (Cousineau-Morey
 normalized CI) or \code{"cind"} (difference-adjusted normalized CI; Baguley, 2012).}
 
-\item{type}{\code{"line"} (default) or \code{"bar"}.}
+\item{type}{\code{"line"} (default), \code{"bar"}, \code{"box"} (box plot) or \code{"violin"}. Box and violin plots
+show participants' scores (averaged over omitted within-subject factors) with the mean as a diamond.}
 
 \item{fig_x, fig_trace, fig_panel}{Factors for the x axis, the lines and the panels.}
 
 \item{show_n}{Show (n = ...) under between-subjects conditions.}
+
+\item{points}{Overlay participants' scores.}
 }
 \value{
 A ggplot object, or a list of them when some factors are split into separate figures.

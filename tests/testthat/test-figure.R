@@ -89,3 +89,23 @@ test_that("figures of simple effects at a within-subject level (regression)", {
   b <- ggplot2::ggplot_build(p)$data[[2]]
   expect_equal(sort(b$y), unname(sort(colMeans(tapply(sub$y, list(sub$A, sub$C), mean)))), tolerance = 1e-10)
 })
+
+test_that("box and violin plots use participants' scores; points can be overlaid", {
+  old <- options(anovasan.hint_cind_shown = TRUE)
+  on.exit(options(old))
+  res <- make_res()
+  p <- asn_fig(res, "desc", type = "box")
+  b <- ggplot2::ggplot_build(p)$data[[1]]
+  d <- res$results$score$data
+  med <- tapply(d$score, list(d$time, d$group), stats::median)
+  expect_equal(sort(b$middle), sort(as.vector(med)), tolerance = 1e-10)
+  expect_match(p$labels$caption, "interquartile")
+  expect_s3_class(asn_fig(res, "anova/time", type = "violin"), "ggplot")
+  p <- asn_fig(res, "desc", points = TRUE)
+  layers <- vapply(p$layers, function(l) class(l$geom)[1], "")
+  expect_equal(sum(layers == "GeomPoint"), 2)
+  # 省いた被験者内の要因は被験者ごとに平均する
+  sc <- anovasan:::.asn_subject_scores(d, "score", "group", list(time = c("pre", "mid", "post")), keep = "group")
+  expect_equal(nrow(sc), 12)
+  expect_equal(sort(sc$value), sort(as.vector(tapply(d$score, d$.id, mean))), tolerance = 1e-12)
+})
