@@ -118,21 +118,28 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   r <- res$results[[row$dv]]
   d <- r$data
   factors <- strsplit(row$effect, ":", fixed = TRUE)[[1]]
-  # 固定した条件があれば，その条件のデータだけで，固定した要因も残して描く
+  # 固定した条件があれば，その条件のデータだけで描く．固定した要因は計画からも外す（被験者内の要因を固定したとき，
+  # 計画に残すと欠けたセルがあると判断されるため）
   at_txt <- if (row$kind %in% c("simple", "mc") && nzchar(row$at)) row$at else ""
   at_vals <- character(0)
+  b_cur <- between
+  w_cur <- res$design$within_levels
   if (nzchar(at_txt) && at_txt != "*") {
-    kv <- strsplit(strsplit(at_txt, ",", fixed = TRUE)[[1]], "=", fixed = TRUE)
-    at_vals <- stats::setNames(vapply(kv, `[`, "", 2), vapply(kv, `[`, "", 1))
-    for (f in names(at_vals)) d <- d[as.character(d[[f]]) == at_vals[[f]], , drop = FALSE]
+    at_vals <- if (row$kind == "simple") r$simple$at[[row$ref]] else
+      r$mc$at[[match(sub(paste0("^", .asn_id_escape(row$dv), "/"), "", row$id), r$mc$group_id)]]
+    for (f in names(at_vals)) {
+      sub <- .asn_subset_design(d, b_cur, w_cur, f, at_vals[[f]])
+      d <- sub$data
+      b_cur <- sub$between
+      w_cur <- sub$within_levels
+    }
   } else if (at_txt == "*") {
     src <- if (row$kind == "simple") r$simple$source[r$simple$effect == row$effect][1] else
       r$mc$source[r$mc$effect == row$effect & lengths(r$mc$at) > 0][1]
     factors <- strsplit(src, ":", fixed = TRUE)[[1]]
   }
-  keep <- unique(c(factors, names(at_vals)))
-  b_used <- between[between %in% unique(c(between[between %in% names(at_vals)], between))]
-  desc <- .asn_descriptives(d, ".id", row$dv, between, res$design$within_levels, keep = keep)
+  keep <- setdiff(unique(factors), names(at_vals))
+  desc <- .asn_descriptives(d, ".id", row$dv, b_cur, w_cur, keep = keep)
   pooled <- any(desc$pooled_between)
   err_kind <- if (error == "sd" && pooled) "se" else error
   note_key <- if (error == "sd" && pooled) "error_sd_to_se" else paste0("error_", err_kind)
@@ -153,7 +160,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   # 被験者間の水準の下の (n = ●)
   n_lab <- list()
   if (show_n) {
-    for (f in intersect(keep, between)) {
+    for (f in intersect(keep, b_cur)) {
       lv <- unique(as.character(desc[[f]]))
       ids <- d[!duplicated(d$.id), ]
       n_lab[[f]] <- stats::setNames(paste0(.asn_lab_level(lab, f, lv), intToUtf8(10), "(n = ",

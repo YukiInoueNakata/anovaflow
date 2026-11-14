@@ -70,3 +70,22 @@ test_that("cin and cind error bars, the fallback to CI and the one-time hint", {
   expect_message(asn_fig(res, "desc", error = "se"), "cind")
   expect_silent(asn_fig(res, "desc", error = "se"))
 })
+
+test_that("figures of simple effects at a within-subject level (regression)", {
+  ref_s <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))
+  case <- ref_s$AsBC232
+  res <- anovasan(case$data, dv = "y", between = "A", within = c("B", "C"), id = "s", format = "long",
+                  post_alpha = 0.10, lang = "en")
+  l <- asn_list(res)
+  ids <- l$id[grepl("fig", l$forms)]
+  for (id in ids) {
+    p <- asn_fig(res, id)
+    expect_true(inherits(p, "ggplot") || is.list(p), info = id)
+  }
+  # B を固定した C の単純主効果の図: B は計画から外れ，C の水準ごとの平均（A は重みなしで平均）になる
+  k <- l$id[grepl("^simple/C@B=", l$id)][1]
+  p <- asn_fig(res, k)
+  sub <- case$data[case$data$B == sub("^.*B=", "", k), ]
+  b <- ggplot2::ggplot_build(p)$data[[2]]
+  expect_equal(sort(b$y), unname(sort(colMeans(tapply(sub$y, list(sub$A, sub$C), mean)))), tolerance = 1e-10)
+})
