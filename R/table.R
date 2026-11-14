@@ -16,50 +16,160 @@
 
 .asn_num <- function(x, digits = 2) ifelse(is.na(x), "", formatC(x, digits = digits, format = "f"))
 
-# 記述統計の表: 被験者間の要因を行，被験者内の要因を列（それぞれ設計の順で外側から）．M と SD を横に並べる
-.asn_table_desc <- function(r, design, show_n = TRUE, digits = 2, lang = "en", lab = NULL) {
+# 記述統計の表（design.md 5.1・5.2・6）
+# - 行と列に置く要因: table_rows・table_cols（書いた順に外側 → 内側）．既定は被験者間を行，被験者内を列．
+#   片方だけ指定したら残りをもう片方に設計の順で入れる．両方を指定して残った要因は列の一番内側に足して知らせる．
+# - stats: "side"（M と SD を横に並べる）・"stack"（SD を括弧で次の行）・"cell"（"3.25 (0.84)" を 1 つのセル）．
+# - (n = ●): 被験者間の要因を行に置いたら行の見出しの下，列に置いたら一番内側の見出しの下に書く．
+# - spanner_lines = FALSE で，まとまりの見出しの下の線を消す．
+.asn_table_desc <- function(r, design, show_n = TRUE, digits = 2, lang = "en", lab = NULL, table_rows = NULL,
+                            table_cols = NULL, stats = c("side", "stack", "cell"), spanner_lines = TRUE) {
+  stats <- match.arg(stats)
   between <- design$between
   wn <- names(design$within_levels)
-  d <- r$desc
-  row_key <- if (length(between)) do.call(paste, c(d[between], sep = " / ")) else rep("", nrow(d))
-  col_key <- if (length(wn)) do.call(paste, c(d[wn], sep = " / ")) else rep("all", nrow(d))
-  rows <- unique(row_key)
-  cols <- unique(col_key)
-  lab_join <- function(fs) {
-    if (!length(fs)) return(rep("all", nrow(d)))
-    do.call(paste, c(lapply(fs, function(f) .asn_lab_level(lab, f, d[[f]])), sep = " / "))
-  }
-  row_lab <- lab_join(between)[match(rows, row_key)]
-  col_lab <- lab_join(wn)[match(cols, col_key)]
-  out <- data.frame(row = rows, stringsAsFactors = FALSE)
-  if (length(between)) {
-    n_row <- vapply(rows, function(k) d$n[match(k, row_key)], 1L)
-    out$row <- if (show_n) paste0(row_lab, "<br>(<i>n</i> = ", n_row, ")") else row_lab
-  }
-  for (k in seq_along(cols)) {
-    sel <- col_key == cols[k]
-    out[[paste0("M_", k)]] <- .asn_num(d$mean[sel][match(rows, row_key[sel])], digits)
-    out[[paste0("SD_", k)]] <- .asn_num(d$sd[sel][match(rows, row_key[sel])], digits)
-  }
-  g <- gt::gt(out)
-  g <- gt::fmt_markdown(g, columns = "row")
-  g <- gt::cols_label(g, row = if (length(between)) paste(.asn_lab_factor(lab, between), collapse = " / ") else "")
-  for (k in seq_along(cols)) {
-    g <- gt::cols_label(g, .list = stats::setNames(list(gt::md("*M*"), gt::md("*SD*")),
-                                                  c(paste0("M_", k), paste0("SD_", k))))
-    if (length(wn)) {
-      g <- gt::tab_spanner(g, label = col_lab[k], columns = c(paste0("M_", k), paste0("SD_", k)), id = paste0("sp", k))
+  all_f <- c(between, wn)
+  bad <- setdiff(c(table_rows, table_cols), all_f)
+  if (length(bad)) stop(sprintf("Unknown factors in table_rows/table_cols: %s", paste(bad, collapse = ", ")), call. = FALSE)
+  if (length(intersect(table_rows, table_cols))) stop("A factor is given to both table_rows and table_cols.", call. = FALSE)
+  if (is.null(table_rows) && is.null(table_cols)) {
+    rows_f <- between
+    cols_f <- wn
+  } else if (is.null(table_cols)) {
+    rows_f <- table_rows
+    cols_f <- setdiff(all_f, rows_f)
+  } else if (is.null(table_rows)) {
+    cols_f <- table_cols
+    rows_f <- setdiff(all_f, cols_f)
+  } else {
+    rows_f <- table_rows
+    cols_f <- table_cols
+    left <- setdiff(all_f, c(rows_f, cols_f))
+    if (length(left)) {
+      message(sprintf("Factors not placed were added to the innermost columns: %s", paste(left, collapse = ", ")))
+      cols_f <- c(cols_f, left)
     }
   }
-  if (length(wn)) {
-    g <- gt::tab_spanner(g, label = paste(.asn_lab_factor(lab, wn), collapse = " / "),
-                         spanners = paste0("sp", seq_along(cols)))
+  d <- as.data.frame(r$desc)
+  ids <- r$data[!duplicated(r$data$.id), , drop = FALSE]
+  n_of <- function(fs, lv) {
+    fb <- fs[fs %in% between]
+    if (!length(fb)) return(NA_integer_)
+    sum(Reduce(`&`, lapply(fb, function(f) as.character(ids[[f]]) == lv[[f]])))
   }
-  if (!length(between)) {
+  # 水準の組を，書いた順に外側の要因から（それぞれ水準の順で）並べる
+  combos <- function(fs) {
+    if (!length(fs)) return(data.frame(.dummy = 1)[, 0, drop = FALSE][1, , drop = FALSE])
+    u <- unique(d[fs])
+    ord <- do.call(order, lapply(fs, function(f) match(u[[f]], unique(d[[f]]))))
+    u <- u[ord, , drop = FALSE]
+    rownames(u) <- NULL
+    u
+  }
+  rc <- combos(rows_f)
+  cc <- combos(cols_f)
+  n_rows <- max(1, nrow(rc))
+  n_cols <- max(1, nrow(cc))
+  get_cell <- function(i, j) {
+    hit <- rep(TRUE, nrow(d))
+    for (f in rows_f) hit <- hit & d[[f]] == rc[i, f]
+    for (f in cols_f) hit <- hit & d[[f]] == cc[j, f]
+    d[which(hit)[1], ]
+  }
+  # 行の見出し（要因ごとに 1 列．被験者間の要因があれば一番内側の見出しの下に n）
+  stub <- data.frame(row.names = seq_len(n_rows))
+  for (f in rows_f) stub[[paste0(".r_", f)]] <- .asn_lab_level(lab, f, rc[[f]])
+  if (show_n && any(rows_f %in% between)) {
+    # 一番内側の被験者間の要因の見出しの下に，その組の人数
+    last_b <- rows_f[max(which(rows_f %in% between))]
+    col <- paste0(".r_", last_b)
+    nn <- vapply(seq_len(n_rows), function(i) n_of(rows_f, as.list(rc[i, , drop = FALSE])), 1L)
+    stub[[col]] <- paste0(stub[[col]], "<br>(<i>n</i> = ", nn, ")")
+  }
+  # 外側の見出しは，前の行と同じなら空欄にする（入れ子が分かるように）
+  if (length(rows_f) > 1 && n_rows > 1) {
+    for (k in seq_len(length(rows_f) - 1)) {
+      prefix <- do.call(paste, c(lapply(rows_f[seq_len(k)], function(f) rc[[f]]), sep = "\r"))
+      same <- c(FALSE, prefix[-1] == prefix[-n_rows])
+      stub[[paste0(".r_", rows_f[k])]][same] <- ""
+    }
+  }
+  vals <- list()
+  for (j in seq_len(n_cols)) {
+    cells <- lapply(seq_len(n_rows), function(i) get_cell(i, j))
+    m <- vapply(cells, function(x) x$mean, 1)
+    s <- vapply(cells, function(x) x$sd, 1)
+    if (stats == "side") {
+      vals[[paste0("M_", j)]] <- .asn_num(m, digits)
+      vals[[paste0("SD_", j)]] <- .asn_num(s, digits)
+    } else if (stats == "cell") {
+      vals[[paste0("V_", j)]] <- paste0(.asn_num(m, digits), " (", .asn_num(s, digits), ")")
+    } else {
+      vals[[paste0("V_", j)]] <- as.vector(rbind(.asn_num(m, digits), paste0("(", .asn_num(s, digits), ")")))
+    }
+  }
+  if (stats == "stack") {
+    stub <- stub[rep(seq_len(n_rows), each = 2), , drop = FALSE]
+    if (ncol(stub)) stub[seq(2, nrow(stub), by = 2), ] <- ""
+  }
+  out <- cbind(stub, as.data.frame(vals, stringsAsFactors = FALSE))
+  if (!ncol(stub)) out <- cbind(data.frame(.r_ = rep("", nrow(out))), out)
+  g <- gt::gt(out)
+  stub_cols <- grep("^\\.r_", names(out), value = TRUE)
+  g <- gt::fmt_markdown(g, columns = gt::all_of(stub_cols))
+  g <- gt::cols_label(g, .list = stats::setNames(as.list(if (length(rows_f)) .asn_lab_factor(lab, rows_f) else ""),
+                                                stub_cols))
+  value_cols <- function(j) if (stats == "side") c(paste0("M_", j), paste0("SD_", j)) else paste0("V_", j)
+  if (stats == "side") {
+    for (j in seq_len(n_cols)) {
+      g <- gt::cols_label(g, .list = stats::setNames(list(gt::md("*M*"), gt::md("*SD*")), value_cols(j)))
+    }
+  } else {
+    hdr <- if (stats == "cell") gt::md("*M* (*SD*)") else gt::md("*M*<br>(*SD*)")
+    for (j in seq_len(n_cols)) g <- gt::cols_label(g, .list = stats::setNames(list(if (length(cols_f)) "" else hdr),
+                                                                              value_cols(j)))
+  }
+  # 列の見出し: 一番内側の要因から外側へ組み上げる
+  if (length(cols_f)) {
+    L <- length(cols_f)
+    prev_ids <- NULL
+    for (depth in L:1) {
+      fs <- cols_f[seq_len(depth)]
+      key <- do.call(paste, c(lapply(fs, function(f) cc[[f]]), sep = "\r"))
+      groups <- unique(key)
+      ids_here <- paste0("sp", depth, "_", seq_along(groups))
+      for (k in seq_along(groups)) {
+        js <- which(key == groups[k])
+        f <- cols_f[depth]
+        label <- .asn_lab_level(lab, f, cc[[f]][js[1]])
+        if (show_n && f %in% between && !any(rows_f %in% between)) {
+          nn <- n_of(fs, as.list(cc[js[1], fs, drop = FALSE]))
+          label <- paste0(label, "<br>(<i>n</i> = ", nn, ")")
+        }
+        if (depth == L) {
+          g <- gt::tab_spanner(g, label = gt::md(label), columns = unlist(lapply(js, value_cols)), id = ids_here[k])
+        } else {
+          child_key <- do.call(paste, c(lapply(cols_f[seq_len(depth + 1)], function(ff) cc[[ff]]), sep = "\r"))
+          child_groups <- unique(child_key)
+          kids <- prev_ids[match(unique(child_key[js]), child_groups)]
+          g <- gt::tab_spanner(g, label = gt::md(label), spanners = kids, id = ids_here[k])
+        }
+      }
+      prev_ids <- ids_here
+    }
+    g <- gt::tab_spanner(g, label = paste(.asn_lab_factor(lab, cols_f), collapse = " / "), spanners = prev_ids,
+                         id = "sp_top")
+  }
+  if (!spanner_lines) {
+    # 見出しの下の線は見出しのセルの中の要素に引かれるので，CSS で消す（HTML・PNG に効く）
+    tid <- paste0("asn", .asn_short_hash(paste(Sys.time(), stats::runif(1))))
+    g$`_options`$value[[which(g$`_options`$parameter == "table_id")]] <- tid
+    g <- gt::opt_css(g, css = paste0("#", tid, " .gt_column_spanner { border-bottom-style: none !important; }"))
+  }
+  if (!any(c(rows_f, cols_f) %in% between)) {
     g <- gt::tab_source_note(g, gt::md(paste0("*N* = ", r$n)))
   }
   g <- gt::tab_header(g, title = .asn_tr("desc", lang))
-  g <- gt::cols_align(g, align = "center", columns = -"row")
+  g <- gt::cols_align(g, align = "center", columns = -gt::all_of(stub_cols))
   .asn_gt_apa(g)
 }
 
@@ -109,11 +219,23 @@
 #'
 #' @inheritParams asn_stat
 #' @param show_n Show (n = ...) under between-subjects conditions in the descriptive table.
+#' @param table_rows,table_cols Factors for the rows and the columns of the descriptive table
+#'   (outer to inner; bare names or strings). By default between-subjects factors are rows and
+#'   within-subject factors are columns.
+#' @param stats Placement of M and SD: `"side"` (default), `"stack"` (SD in parentheses below) or
+#'   `"cell"` (`3.25 (0.84)` in one cell).
+#' @param spanner_lines Draw lines under grouped column headings.
 #' @param digits Number of decimals.
 #' @return A `gt_tbl` object.
 #' @export
 asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pair = NULL, show_n = TRUE,
-                      digits = 2) {
+                      digits = 2, table_rows = NULL, table_cols = NULL, stats = c("side", "stack", "cell"),
+                      spanner_lines = TRUE) {
+  stats <- match.arg(stats)
+  tr_q <- rlang::enquo(table_rows)
+  tc_q <- rlang::enquo(table_cols)
+  table_rows <- if (rlang::quo_is_null(tr_q)) NULL else .asn_names_of(tr_q, NULL)
+  table_cols <- if (rlang::quo_is_null(tc_q)) NULL else .asn_names_of(tc_q, NULL)
   stopifnot(inherits(res, "anovasan"))
   lang <- res$settings$lang
   if (id %in% c("desc", "anova") && length(res$results) > 1 && is.null(dv)) {
@@ -128,7 +250,8 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   r <- res$results[[row$dv]]
   lab <- res$labels
   if (row$kind == "desc") return(.asn_table_desc(r, res$design, show_n = show_n, digits = digits, lang = lang,
-                                                 lab = lab))
+                                                 lab = lab, table_rows = table_rows, table_cols = table_cols,
+                                                 stats = stats, spanner_lines = spanner_lines))
   a <- r$anova
   if (row$kind == "anova") {
     k <- if (is.na(row$ref)) which(a$type == "effect" & a$status == "tested") else row$ref

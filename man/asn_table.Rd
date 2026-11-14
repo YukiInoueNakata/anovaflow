@@ -12,7 +12,11 @@ asn_table(
   at = NULL,
   pair = NULL,
   show_n = TRUE,
-  digits = 2
+  digits = 2,
+  table_rows = NULL,
+  table_cols = NULL,
+  stats = c("side", "stack", "cell"),
+  spanner_lines = TRUE
 )
 }
 \arguments{
@@ -26,6 +30,15 @@ asn_table(
 \item{show_n}{Show (n = ...) under between-subjects conditions in the descriptive table.}
 
 \item{digits}{Number of decimals.}
+
+\item{table_rows, table_cols}{Factors for the rows and the columns of the descriptive table
+(outer to inner; bare names or strings). By default between-subjects factors are rows and
+within-subject factors are columns.}
+
+\item{stats}{Placement of M and SD: \code{"side"} (default), \code{"stack"} (SD in parentheses below) or
+\code{"cell"} (\code{3.25 (0.84)} in one cell).}
+
+\item{spanner_lines}{Draw lines under grouped column headings.}
 }
 \value{
 A \code{gt_tbl} object.

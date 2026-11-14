@@ -32,7 +32,7 @@ test_that("labels change display only: numbers and IDs stay", {
   expect_equal(asn_list(res)$id, asn_list(res0)$id)
   expect_equal(asn_stat(res, "anova/group:time"), asn_stat(res0, "anova/group:time"))
   d <- asn_table(res, "desc")[["_data"]]
-  expect_match(d$row[1], "^Control<br>")
+  expect_match(d$.r_group[1], "^Control<br>")
   g <- asn_table(res, "mc/time@group=exp")[["_data"]]
   expect_equal(g$at[1], "Group = Training")
   expect_equal(g$pair[1], "Before - Middle")
