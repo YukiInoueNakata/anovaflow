@@ -1,4 +1,4 @@
-# 分散分析の本体（タイプ III の平方和）
+# 分散分析の本体（タイプ III・タイプ II の平方和）
 #
 # 方法: 被験者ごとの被験者内のセルの値を行列 Y（被験者 × セル）にし，被験者内の効果ごとに
 # 正規直交の対比行列 C_W で Z = Y C_W に変換する．Z を被験者間の計画行列 X（和がゼロの対比）に
@@ -7,6 +7,12 @@
 # と誤差の積和行列 E = Z' (I - P_X) Z を求め，そのトレースを平方和とする．
 # 正規直交の対比を使うので，トレースは単変量の反復測定の分散分析（分割区画）の平方和に一致する．
 # 被験者間の項が切片のときは被験者内の効果 W の主効果，W が空（被験者の平均）のときは被験者間の効果になる．
+#
+# タイプ II の平方和: 被験者間の項 t について，t を含まない項（と切片）だけのモデルに t を足したときの
+# 残差の積和行列のトレースの減り方とする（周辺性の原則．Z の列ごとに回帰した残差の平方和の差）．
+# 被験者内の主効果（被験者間の項が切片だけ）は，何も入れないモデルに切片を足したときの減り方
+# （重みつきの総平均にもとづく形）になる．誤差の平方和はタイプ III と同じ（全部の項を入れたモデルの残差）．
+# 原版の type2 = TRUE と同じ定義であることを 11 の計画で確かめた（2026-11-14）．
 #
 # design.md 2.1: 原版のコードは使わず，この方法で書いた．数値は原版と afex に照らす（tests/testthat/）．
 #
@@ -128,10 +134,14 @@
 #' @param id,dv 被験者の ID と従属変数の列名
 #' @param between 被験者間の要因の列名（設計の順）
 #' @param within_levels 被験者内の要因の水準（名前つきのリスト．設計の順）
+#' @param type 平方和のタイプ（3 か 2．既定は 3）
 #' @return 分散分析の表（tibble）．効果の行と誤差の行を持つ．effect_id・error_id は中の識別子
 #'   （"b1.2|w1" のように被験者間と被験者内の要因の番号）で，effect は表示用の名前
 #' @noRd
-.asn_anova_core <- function(data, id, dv, between = character(0), within_levels = list()) {
+.asn_anova_core <- function(data, id, dv, between = character(0), within_levels = list(), type = 3) {
+  if (!(identical(type, 3) || identical(type, 2) || identical(type, 3L) || identical(type, 2L))) {
+    stop("'type' must be 2 or 3.", call. = FALSE)
+  }
   data <- as.data.frame(data)
   n_levels <- vapply(within_levels, length, 1L)
   one_level <- c(between[vapply(between, function(f) length(unique(data[[f]])) < 2, TRUE)],
@@ -157,6 +167,12 @@
   key <- function(b, w) paste0("b", paste(b, collapse = "."), "|w", paste(w, collapse = "."))
   label <- function(b, w) paste(c(between[b], names(within_levels)[w]), collapse = ":")
 
+  # 列 cols だけの被験者間のモデルで Z を回帰したときの残差の平方和（タイプ II で使う）
+  rss_of <- function(cols, Z) {
+    if (length(cols) == 0) return(sum(Z^2))
+    sum(qr.resid(qr(X[, cols, drop = FALSE]), Z)^2)
+  }
+
   rows <- list()
   for (w_set in .asn_subsets(length(within_levels))) {
     C <- .asn_within_contrast(n_levels, w_set)
@@ -169,8 +185,16 @@
       b_set <- des$terms[[k]]
       if (length(b_set) == 0 && length(w_set) == 0) next
       cols <- which(des$assign == k)
-      Bt <- B[cols, , drop = FALSE]
-      ss <- sum(Bt * solve(XtX_inv[cols, cols, drop = FALSE], Bt))
+      if (type == 3) {
+        Bt <- B[cols, , drop = FALSE]
+        ss <- sum(Bt * solve(XtX_inv[cols, cols, drop = FALSE], Bt))
+      } else {
+        # t を含まない項（t 自身を除く）．t が切片でなければ切片も入れる
+        keep <- which(vapply(des$terms, function(s) !all(b_set %in% s), TRUE))
+        if (length(b_set) > 0) keep <- union(1L, keep)
+        red <- which(des$assign %in% keep)
+        ss <- rss_of(red, Z) - rss_of(c(red, cols), Z)
+      }
       rows[[length(rows) + 1L]] <- data.frame(
         effect = label(b_set, w_set), effect_id = key(b_set, w_set), type = "effect",
         error_id = err_id, ss = ss, df = length(cols) * df_w, stringsAsFactors = FALSE

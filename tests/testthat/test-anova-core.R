@@ -11,20 +11,22 @@ error_row_of <- function(tab, i) {
   tab[j, ]
 }
 
-run_core <- function(case) {
+run_core <- function(case, type = 3) {
   d <- case$data
   within_levels <- lapply(stats::setNames(case$within, case$within), function(f) levels(d[[f]]))
-  anovasan:::.asn_anova_core(d, id = "s", dv = "y", between = case$between, within_levels = within_levels)
+  anovasan:::.asn_anova_core(d, id = "s", dv = "y", between = case$between, within_levels = within_levels,
+                             type = type)
 }
 
-for (case in ref) {
-  test_that(paste0("ANOVA table matches anovakun: ", case$name), {
-    got <- run_core(case)
+# タイプ III は原版の既定の表，タイプ II は原版の type2 = TRUE の表と照らす
+for (case in ref) for (ss_type in c(3, 2)) {
+  test_that(paste0("ANOVA table matches anovakun (type ", ss_type, "): ", case$name), {
+    got <- run_core(case, ss_type)
     expect_false(anyDuplicated(got$effect_id) > 0)
     got <- got[got$type == "effect", ]
     expect_false(anyDuplicated(got$effect) > 0)
 
-    tab <- case$table
+    tab <- if (ss_type == 3) case$table else case$table_type2
     eff_rows <- which(!is.na(tab$f))
     exp_eff <- tab[eff_rows, ]
     exp_eff$effect <- to_effect(exp_eff$source)
@@ -109,4 +111,9 @@ test_that("structural errors stop with a message", {
   one <- d
   expect_error(anovasan:::.asn_anova_core(one, "s", "y", character(0), list(B = c("b1", "b2"), C = "c1")),
                "at least two levels")
+})
+
+test_that("type other than 2 or 3 is rejected", {
+  expect_error(run_core(ref$AsB, 1), "'type' must be 2 or 3")
+  expect_error(run_core(ref$AsB, "II"), "'type' must be 2 or 3")
 })

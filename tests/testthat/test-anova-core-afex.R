@@ -2,20 +2,21 @@
 
 ref <- readRDS(test_path("fixtures", "ref_anovakun.rds"))
 
-for (nm in c("ABs", "AsB", "AsBC_unbal", "ABsC", "sAB")) {
-  test_that(paste0("ANOVA table matches afex type III: ", nm), {
+for (nm in c("ABs", "AsB", "AsBC_unbal", "ABsC", "sAB")) for (ss_type in c(3, 2)) {
+  test_that(paste0("ANOVA table matches afex type ", ss_type, ": ", nm), {
     skip_if_not_installed("afex")
     case <- ref[[nm]]
     d <- case$data
     within_levels <- lapply(stats::setNames(case$within, case$within), function(f) levels(d[[f]]))
-    got <- anovasan:::.asn_anova_core(d, id = "s", dv = "y", between = case$between, within_levels = within_levels)
+    got <- anovasan:::.asn_anova_core(d, id = "s", dv = "y", between = case$between, within_levels = within_levels,
+                                      type = ss_type)
     got <- got[got$type == "effect", ]
 
     a <- suppressMessages(afex::aov_ez(
       id = "s", dv = "y", data = d,
       between = if (length(case$between)) case$between else NULL,
       within = if (length(case$within)) case$within else NULL,
-      type = 3, anova_table = list(correction = "none", es = "pes")
+      type = ss_type, anova_table = list(correction = "none", es = "pes")
     ))
     at <- as.data.frame(a$anova_table)
     i <- match(rownames(at), got$effect)
