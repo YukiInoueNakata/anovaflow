@@ -41,9 +41,14 @@
 # 表を 1 つの文書に埋め込むので向きを変えられない）で，縦に収まらなければ警告する
 .asn_gtsave_docx <- function(g, file, page = c("auto", "portrait")) {
   page <- match.arg(page)
-  gt::gtsave(g, file)
-  .asn_docx_fix(file, .asn_table_style(g), .asn_table_spanner_lines(g), .asn_table_fonts(g), .asn_table_side_col(g),
+  .asn_need("zip", gettext("fix tables written to Word"))
+  # 一時のファイルに書いて直してから置き換える（途中で止まっても，前からある出力を直す前の表で上書きしない）
+  tmp <- tempfile(fileext = ".docx")
+  on.exit(unlink(tmp), add = TRUE)
+  gt::gtsave(g, tmp)
+  .asn_docx_fix(tmp, .asn_table_style(g), .asn_table_spanner_lines(g), .asn_table_fonts(g), .asn_table_side_col(g),
                 .asn_table_row_gap(g), page = page)
+  if (!file.copy(tmp, file, overwrite = TRUE)) stop(gettextf("Could not write '%s'.", file), call. = FALSE)
   invisible(file)
 }
 

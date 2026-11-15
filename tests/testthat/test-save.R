@@ -226,3 +226,17 @@ test_that("asn_save() takes a modified gt table or ggplot directly, keeping the 
   expect_true(file.exists(f2))
   expect_error(asn_save(p, file = tempfile(fileext = ".html")), "Figures can be saved")
 })
+
+test_that("files.csv keeps the rows of earlier runs into the same folder", {
+  skip_if_not_installed("svglite")
+  skip_if_not_installed("openxlsx2")
+  res <- make_res()
+  d <- tempfile("asn_map_")
+  m1 <- suppressMessages(asn_save_all(res, d, format = "svg"))
+  m2 <- suppressMessages(asn_save_all(res, d, format = "xlsx"))
+  map <- utils::read.csv(file.path(d, "files.csv"), colClasses = "character")
+  expect_setequal(map$format, c("svg", "xlsx"))
+  expect_equal(nrow(map), nrow(m1) + nrow(m2))
+  m3 <- suppressMessages(asn_save_all(res, d, format = "svg", overwrite = TRUE))   # 書き直した分は置き換わる
+  expect_equal(nrow(utils::read.csv(file.path(d, "files.csv"))), nrow(m1) + nrow(m2))
+})

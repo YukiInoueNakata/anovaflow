@@ -243,6 +243,9 @@
     on.exit(options(old), add = TRUE)
   }
   openxlsx2::wb_save(wb, file, overwrite = TRUE)
-  if (length(figs)) .asn_ooxml_add_svg(file, vapply(figs, `[[`, "", "png"), vapply(figs, `[[`, "", "svg"))
+  if (length(figs)) {
+    .asn_ooxml_add_svg(file, vapply(figs, `[[`, "", "png"), vapply(figs, `[[`, "", "svg"))
+    unlink(unlist(figs))
+  }
   invisible(file)
 }

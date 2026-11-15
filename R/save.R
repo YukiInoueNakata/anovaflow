@@ -96,6 +96,7 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
     if (ext == "docx") {
       .asn_need("officer", gettext("write Word files"))
       ff <- .asn_fig_files(x, width, height, dpi)   # PNG と SVG（R/svgblip.R．Word で「図形に変換」できる）
+      on.exit(unlink(unlist(ff)), add = TRUE)
       doc <- officer::body_add_img(officer::read_docx(), ff$png, width = width, height = height)
       print(doc, target = file)
       .asn_ooxml_add_svg(file, ff$png, ff$svg)
@@ -170,7 +171,7 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
         if (j$what == "table") {
           tmp <- tempfile(fileext = ".docx")
           .asn_gtsave_docx(asn_table(res, j$id), tmp, page = "portrait")   # 1 つの文書なので向きは変えない
-          doc <- officer::body_add_docx(doc, tmp)
+          doc <- officer::body_add_docx(doc, tmp)   # officer は文書を書くときに読むので，ここでは消さない
         } else {
           p <- asn_fig(res, j$id)
           for (pp in if (inherits(p, "ggplot")) list(p) else p) {
@@ -184,6 +185,7 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
       }
       print(doc, target = f)
       .asn_ooxml_add_svg(f, vapply(figs, `[[`, "", "png"), vapply(figs, `[[`, "", "svg"))
+      unlink(unlist(figs))
     }
     if ("xlsx" %in% format) {
       f <- file.path(dir, "anovasan_results.xlsx")
@@ -222,8 +224,17 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
   }, error = function(e) {
     stop(gettextf("Stopped after writing %d item(s): %s", done, conditionMessage(e)), call. = FALSE)
   })
-  map <- do.call(rbind, out)
-  utils::write.csv(map, file.path(dir, "files.csv"), row.names = FALSE, fileEncoding = "UTF-8")
+  map <- if (length(out)) do.call(rbind, out) else
+    data.frame(id = character(0), what = character(0), format = character(0), file = character(0))
+  # 対応表 files.csv: 前に書いた分は消さずに残し，今回書いたファイルの行だけを置き換える
+  # （同じフォルダに形式を足して書き出したとき，前の対応が消えないように）
+  csv <- file.path(dir, "files.csv")
+  all <- map
+  if (file.exists(csv)) {
+    old <- tryCatch(utils::read.csv(csv, colClasses = "character", fileEncoding = "UTF-8"), error = function(e) NULL)
+    if (!is.null(old) && identical(names(old), names(map))) all <- rbind(old[!old$file %in% map$file, , drop = FALSE], map)
+  }
+  utils::write.csv(all, csv, row.names = FALSE, fileEncoding = "UTF-8")
   invisible(map)
 }
 
