@@ -111,7 +111,7 @@
   on.exit(unlink(tmp), add = TRUE)
   zip::zip(tmp, files = list.files(dir, recursive = TRUE, all.files = TRUE, no.. = TRUE), root = dir, mode = "mirror")
   if (!file.copy(tmp, normalizePath(file, mustWork = TRUE), overwrite = TRUE)) {
-    stop(sprintf("Could not write '%s'.", file), call. = FALSE)
+    stop(gettextf("Could not write '%s'.", file), call. = FALSE)
   }
   invisible(n)
 }

@@ -84,7 +84,7 @@
     for (j in seq_along(wnames)) {
       bad <- setdiff(unique(as.character(data[[wnames[j]]])), within_levels[[j]])
       if (length(bad) > 0) {
-        stop(sprintf("Within-subject factor '%s' has levels not listed in the design: %s",
+        stop(gettextf("Within-subject factor '%s' has levels not listed in the design: %s",
           wnames[j], paste(bad, collapse = ", ")), call. = FALSE)
       }
     }
@@ -109,7 +109,7 @@
     per_id <- tapply(v, id_chr, function(x) length(unique(x)))
     if (any(per_id > 1)) {
       # 1 人の被験者に被験者間の条件が 2 つ以上ある
-      stop(sprintf("Between-subjects factor '%s' is not constant within participants.", f), call. = FALSE)
+      stop(gettextf("Between-subjects factor '%s' is not constant within participants.", f), call. = FALSE)
     }
     lv <- .asn_between_levels(data[[f]])
     factor(v[first], levels = lv[lv %in% v[first]])
@@ -175,7 +175,7 @@
   unknown <- setdiff(measured, c(between, names(within_levels)))
   if (length(unknown) > 0) {
     # 計画に無い要因を測定した要因に指定した（原版は黙って無視するが，取り違えに気づけるよう止める）
-    stop(sprintf("'measured' names factors not in the design: %s", paste(unknown, collapse = ", ")),
+    stop(gettextf("'measured' names factors not in the design: %s", paste(unknown, collapse = ", ")),
          call. = FALSE)
   }
   meas_b <- which(between %in% measured)
@@ -184,7 +184,7 @@
                  names(within_levels)[n_levels < 2])
   if (length(one_level) > 0) {
     # 1 水準の要因は検定できない
-    stop(sprintf("Factors must have at least two levels: %s", paste(one_level, collapse = ", ")), call. = FALSE)
+    stop(gettextf("Factors must have at least two levels: %s", paste(one_level, collapse = ", ")), call. = FALSE)
   }
 
   m <- .asn_long_to_matrix(data, id, dv, between, within_levels)

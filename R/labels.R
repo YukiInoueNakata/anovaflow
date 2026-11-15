@@ -8,7 +8,7 @@
 .asn_read_labels <- function(labels) {
   if (is.null(labels)) return(NULL)
   if (is.character(labels) && length(labels) == 1) {
-    if (!file.exists(labels)) stop(sprintf("The label file '%s' does not exist.", labels), call. = FALSE)
+    if (!file.exists(labels)) stop(gettextf("The label file '%s' does not exist.", labels), call. = FALSE)
     labels <- utils::read.csv(labels, stringsAsFactors = FALSE, check.names = FALSE, fileEncoding = "UTF-8-BOM",
                               colClasses = "character", na.strings = character(0))
   }

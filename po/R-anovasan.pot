@@ -1,0 +1,264 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: anovasan 0.0.0.9000\n"
+"Report-Msgid-Bugs-To: https://github.com/YukiInoueNakata/anovasan/issues\n"
+"POT-Creation-Date: 2026-11-15 22:03\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Within-subject factor '%s' has levels not listed in the design: %s"
+msgstr ""
+
+msgid "Some participants have more than one row for the same within-subject condition."
+msgstr ""
+
+msgid "Some participants have missing values in within-subject conditions."
+msgstr ""
+
+msgid "Between-subjects factor '%s' is not constant within participants."
+msgstr ""
+
+msgid "'type' must be 2 or 3."
+msgstr ""
+
+msgid "'measured' names factors not in the design: %s"
+msgstr ""
+
+msgid "Factors must have at least two levels: %s"
+msgstr ""
+
+msgid "The between-subjects design matrix is rank deficient (some cells may be empty)."
+msgstr ""
+
+msgid "Internal error: duplicated effect identifiers."
+msgstr ""
+
+msgid "Values that could not be read as numbers (stopped): %s. See asn_check() for details."
+msgstr ""
+
+msgid "Values that could not be read as numbers (treated as missing): %s. See asn_check() for details."
+msgstr ""
+
+msgid "Excluded participants with missing values: %s. See res$results$<dv>$excluded."
+msgstr ""
+
+msgid "'keep' names factors not in the design: %s"
+msgstr ""
+
+msgid "fix tables written to Word"
+msgstr ""
+
+msgid "Could not write '%s'."
+msgstr ""
+
+msgid "The table is about %s wide, wider than a portrait page (%s), so Word squeezes its columns. Save it alone with asn_save() (landscape page), put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows)."
+msgstr ""
+
+msgid "The table is about %s wide, wider than a landscape page (%s), so Word squeezes its columns. Put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows)."
+msgstr ""
+
+msgid "The table is about %s wide, so the Word page is set to landscape (A4)."
+msgstr ""
+
+msgid "The same factor is given to two roles."
+msgstr ""
+
+msgid "Roles name factors not in this result: %s"
+msgstr ""
+
+msgid "'%s' has no figure."
+msgstr ""
+
+msgid "%d figures were made."
+msgstr ""
+
+msgid "Internal error: unknown symbol."
+msgstr ""
+
+msgid "Could not tell the within-subject factors from the column names; give 'within_names' (or 'columns'). See asn_check()."
+msgstr ""
+
+msgid "Cannot select columns for '%s': %s"
+msgstr ""
+
+msgid "Names (of variables or factors) must be bare names, strings or all_of(<character vector>)."
+msgstr ""
+
+msgid "Use only one of 'names_pattern', 'columns' or 'within_levels'."
+msgstr ""
+
+msgid "'columns' must have the columns: %s"
+msgstr ""
+
+msgid "Columns not listed in 'columns': %s"
+msgstr ""
+
+msgid "'within_levels' must be a named list."
+msgstr ""
+
+msgid "%d columns were selected but 'within_levels' implies %d."
+msgstr ""
+
+msgid "'names_pattern' must match every column with %d groups; failed: %s"
+msgstr ""
+
+msgid "Splitting by '%s' must give %d parts; failed: %s"
+msgstr ""
+
+msgid "Some column names give empty factor levels."
+msgstr ""
+
+msgid "Column names give dependent variables not in 'dv': %s"
+msgstr ""
+
+msgid "Two or more columns give the same condition: %s"
+msgstr ""
+
+msgid "Some combinations of within-subject levels have no column."
+msgstr ""
+
+msgid "'id' must name one column."
+msgstr ""
+
+msgid "A column is used for two roles (between, within or id): %s"
+msgstr ""
+
+msgid "'id' is required for long data."
+msgstr ""
+
+msgid "'dv' is required."
+msgstr ""
+
+msgid "'id' has duplicated values in wide data (one row per participant): %s"
+msgstr ""
+
+msgid "'id' has duplicated values in wide data (one row per participant)."
+msgstr ""
+
+msgid "Some participants have more than one row for the same condition: %s"
+msgstr ""
+
+msgid "Between-subjects factor '%s' is not constant within participants (or IDs are shared): %s"
+msgstr ""
+
+msgid "No participants are left after removing missing values."
+msgstr ""
+
+msgid "Some between-subjects cells have no participants: %s"
+msgstr ""
+
+msgid "Some between-subjects cells have fewer than %d participants: %s"
+msgstr ""
+
+msgid "The label file '%s' does not exist."
+msgstr ""
+
+msgid "A label table needs the columns kind, factor, level and label."
+msgstr ""
+
+msgid "'kind' must be one of factor, level or dv."
+msgstr ""
+
+msgid "'labels' must be a CSV file, a data frame or a list."
+msgstr ""
+
+msgid "Give 'dv' (or a prefixed ID) when there are several dependent variables."
+msgstr ""
+
+msgid "Give an 'id' or an 'effect'."
+msgstr ""
+
+msgid "Give 'dv' when there are several dependent variables."
+msgstr ""
+
+msgid "No result with ID '%s'. See asn_list()."
+msgstr ""
+
+msgid "'%s' has no single statistic; use asn_table()."
+msgstr ""
+
+msgid "'%s' could not be tested (%s)."
+msgstr ""
+
+msgid "Simple effects report partial eta squared only."
+msgstr ""
+
+msgid "Internal error: Shaffer's method needs all pairwise comparisons among k means."
+msgstr ""
+
+msgid "'%s' is not a factor in the design."
+msgstr ""
+
+msgid "Package '%s' is needed to %s. Install it with install.packages(\"%s\")."
+msgstr ""
+
+msgid "'%s' exists. Use overwrite = TRUE."
+msgstr ""
+
+msgid "'%s' has no table."
+msgstr ""
+
+msgid "This ID gives several figures; save them with asn_save_all() or ggplot2::ggsave()."
+msgstr ""
+
+msgid "write Word files"
+msgstr ""
+
+msgid "write SVG files"
+msgstr ""
+
+msgid "Figures can be saved as png, svg, pdf, docx or xlsx."
+msgstr ""
+
+msgid "Tables can be saved as html, png, docx or xlsx."
+msgstr ""
+
+msgid "write tables as PNG"
+msgstr ""
+
+msgid "Stopped after writing %d item(s): %s"
+msgstr ""
+
+msgid "Level '%s' of factor '%s' has no data."
+msgstr ""
+
+msgid "'effect' must name two or more distinct factors in the design."
+msgstr ""
+
+msgid "Internal error: simple effect row not found."
+msgstr ""
+
+msgid "Cannot compare '%s' at %s = %s: %s."
+msgstr ""
+
+msgid "'gap' must be one or two non-negative numbers (mm), e.g. 2 or c(outer = 3, inner = 1.5)."
+msgstr ""
+
+msgid "Names of 'gap' must be 'outer' and 'inner'."
+msgstr ""
+
+msgid "'font' must be two font names: c(Latin, Japanese), or NULL."
+msgstr ""
+
+msgid "'number' must be TRUE, FALSE or one table number."
+msgstr ""
+
+msgid "Unknown factors in table_rows/table_cols: %s"
+msgstr ""
+
+msgid "A factor is given to both table_rows and table_cols."
+msgstr ""
+
+msgid "Factors not placed were added to the innermost columns: %s"
+msgstr ""
+
+msgid "Unknown dependent variables: %s"
+msgstr ""
+
+msgid "write Excel files"
+msgstr ""

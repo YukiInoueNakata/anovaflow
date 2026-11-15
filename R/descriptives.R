@@ -26,7 +26,7 @@
   all_f <- c(between, names(within_levels))
   if (is.null(keep)) keep <- all_f
   if (!all(keep %in% all_f)) {
-    stop(sprintf("'keep' names factors not in the design: %s", paste(setdiff(keep, all_f), collapse = ", ")),
+    stop(gettextf("'keep' names factors not in the design: %s", paste(setdiff(keep, all_f), collapse = ", ")),
          call. = FALSE)
   }
   m <- .asn_long_to_matrix(data, id, dv, between, within_levels)

@@ -83,9 +83,12 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
     bad <- cv[cv$kind %in% c("non_numeric", "comma_ambiguous"), ]
     if (nrow(bad)) {
       tab <- table(paste0(bad$dv, ": \"", bad$original, "\""))
-      msg <- sprintf("Values that could not be read as numbers (%s): %s. See asn_check() for details.",
-                     if (non_numeric == "stop") "stopped" else "treated as missing",
-                     paste0(names(tab), " (", as.integer(tab), ")", collapse = ", "))
+      vals <- paste0(names(tab), " (", as.integer(tab), ")", collapse = ", ")
+      msg <- if (non_numeric == "stop") {
+        gettextf("Values that could not be read as numbers (stopped): %s. See asn_check() for details.", vals)
+      } else {
+        gettextf("Values that could not be read as numbers (treated as missing): %s. See asn_check() for details.", vals)
+      }
       if (non_numeric == "stop") stop(msg, call. = FALSE) else warning(msg, call. = FALSE)
     }
   }
@@ -97,7 +100,7 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
   results <- lapply(stats::setNames(input$design$dv, input$design$dv), function(v) .asn_analyze_dv(input, v, settings))
   n_ex <- vapply(results, function(r) nrow(r$excluded), 1L)
   if (any(n_ex > 0)) {
-    message(sprintf("Excluded participants with missing values: %s. See res$results$<dv>$excluded.",
+    message(gettextf("Excluded participants with missing values: %s. See res$results$<dv>$excluded.",
                     paste0(names(n_ex)[n_ex > 0], " (", n_ex[n_ex > 0], ")", collapse = ", ")))
   }
   res <- structure(list(input = input, design = input$design, settings = settings, results = results, labels = NULL),

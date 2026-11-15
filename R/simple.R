@@ -56,7 +56,7 @@
   x <- data[[factor]]
   keep <- !is.na(x) & as.character(x) == level
   if (!any(keep)) {
-    stop(sprintf("Level '%s' of factor '%s' has no data.", level, factor), call. = FALSE)
+    stop(gettextf("Level '%s' of factor '%s' has no data.", level, factor), call. = FALSE)
   }
   list(data = data[keep, , drop = FALSE],
        between = setdiff(between, factor),
@@ -196,7 +196,7 @@
   sub <- .asn_subset_design(data, between, within_levels, at_factor, at_level)
   problem <- .asn_subset_problem(sub)
   if (!is.null(problem)) {
-    stop(sprintf("Cannot compare '%s' at %s = %s: %s.", target, at_factor, at_level, problem), call. = FALSE)
+    stop(gettextf("Cannot compare '%s' at %s = %s: %s.", target, at_factor, at_level, problem), call. = FALSE)
   }
   tab <- .asn_pairwise(sub$data, id, dv, sub$between, sub$within_levels, target,
                        method = method, welch = welch, pooled_error = pooled)

@@ -108,7 +108,7 @@
     cell_level <- vapply(idx, function(i) as.character(m$between[[j]][i[1]]), "")
     is_within <- FALSE
   } else {
-    stop(sprintf("'%s' is not a factor in the design.", factor), call. = FALSE)
+    stop(gettextf("'%s' is not a factor in the design.", factor), call. = FALSE)
   }
 
   # セルの平均の重みつきの和で推定値と SE と自由度を出す．

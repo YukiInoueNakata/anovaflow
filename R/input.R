@@ -15,7 +15,7 @@
   }
   pos <- tryCatch(tidyselect::eval_select(quo, data, allow_rename = FALSE),
                   error = function(e) {
-                    stop(sprintf("Cannot select columns for '%s': %s", arg, conditionMessage(e)), call. = FALSE)
+                    stop(gettextf("Cannot select columns for '%s': %s", arg, conditionMessage(e)), call. = FALSE)
                   })
   names(pos)
 }
@@ -119,11 +119,11 @@
     }
     need <- c("column", within_names, if (n_dv > 1) "dv")
     if (!all(need %in% names(tab))) {
-      stop(sprintf("'columns' must have the columns: %s", paste(need, collapse = ", ")), call. = FALSE)
+      stop(gettextf("'columns' must have the columns: %s", paste(need, collapse = ", ")), call. = FALSE)
     }
     tab <- tab[match(cols, tab$column), , drop = FALSE]
     if (anyNA(tab$column)) {
-      stop(sprintf("Columns not listed in 'columns': %s", paste(cols[is.na(tab$column)], collapse = ", ")),
+      stop(gettextf("Columns not listed in 'columns': %s", paste(cols[is.na(tab$column)], collapse = ", ")),
            call. = FALSE)
     }
     parts <- as.matrix(tab[, c(if (n_dv > 1) "dv", within_names), drop = FALSE])
@@ -135,7 +135,7 @@
     grid <- .asn_within_cells(within_levels)
     per_dv <- nrow(grid)
     if (length(cols) != per_dv * n_dv) {
-      stop(sprintf("%d columns were selected but 'within_levels' implies %d.", length(cols), per_dv * n_dv),
+      stop(gettextf("%d columns were selected but 'within_levels' implies %d.", length(cols), per_dv * n_dv),
            call. = FALSE)
     }
     parts <- as.matrix(grid[rep(seq_len(per_dv), n_dv), , drop = FALSE])
@@ -144,7 +144,7 @@
     mt <- regmatches(cols, regexec(names_pattern, cols))
     bad <- vapply(mt, length, 1L) != n_parts + 1L
     if (any(bad)) {
-      stop(sprintf("'names_pattern' must match every column with %d groups; failed: %s", n_parts,
+      stop(gettextf("'names_pattern' must match every column with %d groups; failed: %s", n_parts,
                    paste(cols[bad], collapse = ", ")), call. = FALSE)
     }
     parts <- do.call(rbind, lapply(mt, function(v) v[-1]))
@@ -154,7 +154,7 @@
     sp <- strsplit(cols, names_sep, fixed = TRUE)
     bad <- vapply(sp, length, 1L) != n_parts
     if (any(bad)) {
-      stop(sprintf("Splitting by '%s' must give %d parts; failed: %s", names_sep, n_parts,
+      stop(gettextf("Splitting by '%s' must give %d parts; failed: %s", names_sep, n_parts,
                    paste(cols[bad], collapse = ", ")), call. = FALSE)
     }
     parts <- do.call(rbind, sp)
@@ -170,12 +170,12 @@
   lv <- if (!is.null(within_levels)) within_levels else
     stats::setNames(lapply(within_names, function(f) unique(map[[f]])), within_names)
   if (n_dv > 1 && !all(map$dv %in% dv_names)) {
-    stop(sprintf("Column names give dependent variables not in 'dv': %s",
+    stop(gettextf("Column names give dependent variables not in 'dv': %s",
                  paste(setdiff(unique(map$dv), dv_names), collapse = ", ")), call. = FALSE)
   }
   key <- do.call(paste, c(map[c("dv", within_names)], sep = "\r"))
   if (anyDuplicated(key)) {
-    stop(sprintf("Two or more columns give the same condition: %s",
+    stop(gettextf("Two or more columns give the same condition: %s",
                  paste(map$column[duplicated(key) | duplicated(key, fromLast = TRUE)], collapse = ", ")), call. = FALSE)
   }
   full <- nrow(.asn_within_cells(lv)) * length(dv_names)
@@ -207,7 +207,7 @@
                stats::setNames(rep("id", length(id_n)), id_n))
     dup <- unique(names(roles)[duplicated(names(roles))])
     if (length(dup)) {
-      stop(sprintf("A column is used for two roles (between, within or id): %s", paste(dup, collapse = ", ")),
+      stop(gettextf("A column is used for two roles (between, within or id): %s", paste(dup, collapse = ", ")),
            call. = FALSE)
     }
   }
@@ -235,7 +235,7 @@
       if (length(dv_n) == 0) stop("'dv' is required.", call. = FALSE)
       ids <- if (length(id_n)) as.character(data[[id_n]]) else as.character(seq_len(nrow(data)))
       if (anyDuplicated(ids)) {
-        stop(sprintf("'id' has duplicated values in wide data (one row per participant): %s",
+        stop(gettextf("'id' has duplicated values in wide data (one row per participant): %s",
                      paste(utils::head(unique(ids[duplicated(ids)]), 10), collapse = ", ")), call. = FALSE)
       }
       long <- data.frame(.id = ids, stringsAsFactors = FALSE)
@@ -322,14 +322,14 @@
   key <- do.call(paste, c(list(long$.id), lapply(wn, function(f) as.character(long[[f]])), sep = "\r"))
   if (anyDuplicated(key)) {
     dup <- unique(long$.id[duplicated(key)])
-    stop(sprintf("Some participants have more than one row for the same condition: %s",
+    stop(gettextf("Some participants have more than one row for the same condition: %s",
                  paste(utils::head(dup, 10), collapse = ", ")), call. = FALSE)
   }
   # 被験者間の条件が被験者の中で一つに決まる（ID の重複を含む）
   for (f in between) {
     per <- tapply(as.character(long[[f]]), long$.id, function(x) length(unique(x[!is.na(x)])))
     if (any(per > 1)) {
-      stop(sprintf("Between-subjects factor '%s' is not constant within participants (or IDs are shared): %s", f,
+      stop(gettextf("Between-subjects factor '%s' is not constant within participants (or IDs are shared): %s", f,
                    paste(utils::head(names(per)[per > 1], 10), collapse = ", ")), call. = FALSE)
     }
   }
@@ -364,12 +364,12 @@
     cell_n <- tibble::as_tibble(cbind(grid, n = cnt))
     zero <- cell_n[cell_n$n == 0, ]
     if (nrow(zero) > 0) {
-      stop(sprintf("Some between-subjects cells have no participants: %s",
+      stop(gettextf("Some between-subjects cells have no participants: %s",
                    paste(apply(zero[between], 1, paste, collapse = " x "), collapse = "; ")), call. = FALSE)
     }
     small <- cell_n[cell_n$n < min_n, ]
     if (nrow(small) > 0) {
-      msg <- sprintf("Some between-subjects cells have fewer than %d participants: %s", min_n,
+      msg <- gettextf("Some between-subjects cells have fewer than %d participants: %s", min_n,
                      paste(apply(small, 1, function(r) paste0(paste(r[between], collapse = " x "), " (n = ",
                                                                trimws(r[["n"]]), ")")), collapse = "; "))
       if (small_cell == "stop") stop(msg, call. = FALSE) else warning(msg, call. = FALSE)

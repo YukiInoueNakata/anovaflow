@@ -207,7 +207,7 @@
 .asn_docx_fix <- function(file, style = "jpa", spanner_lines = TRUE, fonts = NULL, side_col = NA_integer_,
                          row_gap = integer(0), page = c("auto", "portrait")) {
   page <- match.arg(page)
-  .asn_need("zip", "fix tables written to Word")
+  .asn_need("zip", gettext("fix tables written to Word"))
   dir <- tempfile("asn_docx_")
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   utils::unzip(file, exdir = dir)
@@ -225,7 +225,7 @@
   tmp <- tempfile(fileext = ".docx")
   on.exit(unlink(tmp), add = TRUE)
   zip::zip(tmp, files = files, root = dir, mode = "mirror")
-  if (!file.copy(tmp, out, overwrite = TRUE)) stop(sprintf("Could not write '%s'.", file), call. = FALSE)
+  if (!file.copy(tmp, out, overwrite = TRUE)) stop(gettextf("Could not write '%s'.", file), call. = FALSE)
   invisible(file)
 }
 
@@ -299,18 +299,16 @@
   if (w <= .asn_twips_portrait) {
     # 縦に収まる
   } else if (page == "portrait") {
-    warning(sprintf(paste0("The table is about %s wide, wider than a portrait page (%s), so Word squeezes its ",
-                           "columns. Save it alone with asn_save() (landscape page), put SD under M ",
-                           "(stats = \"stack\"), or put some factors in the rows (table_rows)."),
-                    cm(w), cm(.asn_twips_portrait)), call. = FALSE)
+    # 訳（po/）は文字列 1 つごとに当てるので，文を分けずに 1 つの文字列で書く
+    warning(gettextf("The table is about %s wide, wider than a portrait page (%s), so Word squeezes its columns. Save it alone with asn_save() (landscape page), put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows).",
+                     cm(w), cm(.asn_twips_portrait)), call. = FALSE)
   } else if (w > .asn_twips_landscape) {
     landscape <- TRUE
-    warning(sprintf(paste0("The table is about %s wide, wider than a landscape page (%s), so Word squeezes its ",
-                           "columns. Put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows)."),
-                    cm(w), cm(.asn_twips_landscape)), call. = FALSE)
+    warning(gettextf("The table is about %s wide, wider than a landscape page (%s), so Word squeezes its columns. Put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows).",
+                     cm(w), cm(.asn_twips_landscape)), call. = FALSE)
   } else {
     landscape <- TRUE
-    message(sprintf("The table is about %s wide, so the Word page is set to landscape (A4).", cm(w)))
+    message(gettextf("The table is about %s wide, so the Word page is set to landscape (A4).", cm(w)))
   }
   # ページはいつも A4・余白 2.54 cm で書く（書かないと Word の既定になり，上の判定の前提とずれる）
   pg <- if (landscape) "<w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>" else

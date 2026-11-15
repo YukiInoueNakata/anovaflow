@@ -43,6 +43,8 @@ res
 
 Main options: `type` (3 or 2), `post_alpha` (threshold for follow-up tests, default .05; ANOVA-kun uses .10), `posthoc` (`"shaffer"`, `"holm"`, `"bonferroni"`, `"none"`), `sphericity` (default `"gg"`: every within-subject effect is corrected by Greenhouse-Geisser; `"none"`, `"auto_gg"` for correction only when the test has p < .05, `"hf"` and others), `sph_test` (default `"mauchly"`; `"mendoza"` for Mendoza's multisample test), `check = TRUE` (shows assumption checks and uses Welch-type comparisons when the Brown-Forsythe test has p < .05), `measured` (measured factors for generalized eta squared).
 
+Tables, figures and reports follow `lang` (or `options(anovasan.lang = )`). Errors and warnings follow R's language setting, like R's own messages; they have Japanese translations, so use `Sys.setenv(LANGUAGE = "en")` or `"ja"` to choose.
+
 ## Extract results
 
 ```{r}

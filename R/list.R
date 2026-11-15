@@ -116,7 +116,7 @@ asn_list <- function(res) {
   if (length(res$results) > 1) id <- .asn_split_dv(res, id, dv)$full
   k <- match(id, ix$id)
   if (is.na(k)) {
-    stop(sprintf("No result with ID '%s'. See asn_list().", id), call. = FALSE)
+    stop(gettextf("No result with ID '%s'. See asn_list().", id), call. = FALSE)
   }
   ix[k, ]
 }
@@ -147,23 +147,23 @@ asn_stat <- function(res, id = NULL, dv = NULL, effect = NULL, at = NULL, pair =
   style <- match.arg(style)
   row <- .asn_locate(res, id, dv, effect = effect, at = at, pair = pair)
   if (!grepl("stat", row$forms)) {
-    stop(sprintf("'%s' has no single statistic; use asn_table().", row$id), call. = FALSE)
+    stop(gettextf("'%s' has no single statistic; use asn_table().", row$id), call. = FALSE)
   }
   r <- res$results[[row$dv]]
   if (row$part == "anova") {
     a <- r$anova[row$ref, ]
-    if (a$status != "tested") stop(sprintf("'%s' could not be tested (%s).", row$id, a$status), call. = FALSE)
+    if (a$status != "tested") stop(gettextf("'%s' could not be tested (%s).", row$id, a$status), call. = FALSE)
     esv <- if (es == "none") NULL else a[[es]]
     return(.asn_fmt_f(a$f, a$df_corr, a$df_error_corr, a$p_corr, esv, es, style))
   }
   if (row$part == "simple") {
     s <- r$simple[row$ref, ]
-    if (s$status != "tested") stop(sprintf("'%s' could not be tested (%s).", row$id, s$status), call. = FALSE)
+    if (s$status != "tested") stop(gettextf("'%s' could not be tested (%s).", row$id, s$status), call. = FALSE)
     if (es %in% c("geta2", "eta2")) stop("Simple effects report partial eta squared only.", call. = FALSE)
     esv <- if (es == "none") NULL else s$peta2
     return(.asn_fmt_f(s$f, s$df_corr, s$df_error_corr, s$p_corr, esv, "peta2", style))
   }
   m <- r$mc[row$ref, ]
-  if (m$status != "tested") stop(sprintf("'%s' could not be tested (%s).", row$id, m$status), call. = FALSE)
+  if (m$status != "tested") stop(gettextf("'%s' could not be tested (%s).", row$id, m$status), call. = FALSE)
   .asn_fmt_t(m$t, m$df, m$p_adj, style)
 }

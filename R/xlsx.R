@@ -213,7 +213,7 @@
 
 # 表（gt）と図（ggplot）を 1 つの xlsx に書く．items は名前つきのリスト（名前がシート名）
 .asn_write_xlsx <- function(items, file, width = 5, height = 3.5, dpi = 300) {
-  .asn_need("openxlsx2", "write Excel files")
+  .asn_need("openxlsx2", gettext("write Excel files"))
   wb <- openxlsx2::wb_workbook()
   sheets <- .asn_sheet_names(names(items))
   figs <- list()

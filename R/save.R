@@ -10,7 +10,7 @@
 
 .asn_need <- function(pkg, why) {
   if (!requireNamespace(pkg, quietly = TRUE)) {
-    stop(sprintf("Package '%s' is needed to %s. Install it with install.packages(\"%s\").", pkg, why, pkg),
+    stop(gettextf("Package '%s' is needed to %s. Install it with install.packages(\"%s\").", pkg, why, pkg),
          call. = FALSE)
   }
 }
@@ -52,7 +52,7 @@
 #' @export
 asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 300, overwrite = FALSE, ...) {
   if (file.exists(file) && !overwrite) {
-    stop(sprintf("'%s' exists. Use overwrite = TRUE.", file), call. = FALSE)
+    stop(gettextf("'%s' exists. Use overwrite = TRUE.", file), call. = FALSE)
   }
   ext <- tolower(tools::file_ext(file))
   # 手を加えた表（gt）や図（ggplot）をそのまま渡したとき（2026-11-15．微調整の後も Word の体裁を保つため）
@@ -71,7 +71,10 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
     what <- if (ext %in% c("png", "svg", "pdf") && grepl("fig", forms)) "fig" else "table"
   }
   what <- match.arg(what, c("table", "fig"))
-  if (!grepl(what, forms)) stop(sprintf("'%s' has no %s.", id, what), call. = FALSE)
+  if (!grepl(what, forms)) {
+    msg <- if (what == "fig") gettextf("'%s' has no figure.", id) else gettextf("'%s' has no table.", id)
+    stop(msg, call. = FALSE)
+  }
   if (what == "fig") {
     p <- asn_fig(res, id, ...)
     if (!inherits(p, "ggplot")) {
@@ -91,20 +94,20 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
   }
   if (inherits(x, "ggplot")) {
     if (ext == "docx") {
-      .asn_need("officer", "write Word files")
+      .asn_need("officer", gettext("write Word files"))
       ff <- .asn_fig_files(x, width, height, dpi)   # PNG と SVG（R/svgblip.R．Word で「図形に変換」できる）
       doc <- officer::body_add_img(officer::read_docx(), ff$png, width = width, height = height)
       print(doc, target = file)
       .asn_ooxml_add_svg(file, ff$png, ff$svg)
     } else if (ext %in% c("png", "svg", "pdf")) {
-      if (ext == "svg") .asn_need("svglite", "write SVG files")
+      if (ext == "svg") .asn_need("svglite", gettext("write SVG files"))
       ggplot2::ggsave(file, x, width = width, height = height, dpi = dpi, bg = "white")
     } else {
       stop("Figures can be saved as png, svg, pdf, docx or xlsx.", call. = FALSE)
     }
   } else {
     if (!ext %in% c("html", "png", "docx")) stop("Tables can be saved as html, png, docx or xlsx.", call. = FALSE)
-    if (ext == "png") .asn_need("webshot2", "write tables as PNG")
+    if (ext == "png") .asn_need("webshot2", gettext("write tables as PNG"))
     if (ext == "docx") .asn_gtsave_docx(x, file) else if (ext == "png") .asn_gtsave_png(x, file) else gt::gtsave(x, file)
   }
   invisible(file)
@@ -157,9 +160,9 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
   done <- 0L
   tryCatch({
     if ("docx" %in% format) {
-      .asn_need("officer", "write Word files")
+      .asn_need("officer", gettext("write Word files"))
       f <- file.path(dir, "anovasan_results.docx")
-      if (file.exists(f) && !overwrite) stop(sprintf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
+      if (file.exists(f) && !overwrite) stop(gettextf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
       doc <- officer::read_docx()
       figs <- list()
       for (j in jobs) {
@@ -184,7 +187,7 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
     }
     if ("xlsx" %in% format) {
       f <- file.path(dir, "anovasan_results.xlsx")
-      if (file.exists(f) && !overwrite) stop(sprintf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
+      if (file.exists(f) && !overwrite) stop(gettextf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
       items <- lapply(jobs, function(j) if (j$what == "table") asn_table(res, j$id) else asn_fig(res, j$id))
       names(items) <- vapply(seq_along(jobs), function(k) sprintf("%02d_%s", k, jobs[[k]]$id), "")
       .asn_write_xlsx(items, f, width, height, dpi)
@@ -202,14 +205,14 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
           plots <- if (inherits(p, "ggplot")) list(p) else p
           for (m in seq_along(plots)) {
             fm <- if (length(plots) > 1) sub(paste0("\\.", fmt, "$"), sprintf("_%02d.%s", m, fmt), f) else f
-            if (file.exists(fm) && !overwrite) stop(sprintf("'%s' exists. Use overwrite = TRUE.", fm), call. = FALSE)
-            if (fmt == "svg") .asn_need("svglite", "write SVG files")
+            if (file.exists(fm) && !overwrite) stop(gettextf("'%s' exists. Use overwrite = TRUE.", fm), call. = FALSE)
+            if (fmt == "svg") .asn_need("svglite", gettext("write SVG files"))
             ggplot2::ggsave(fm, plots[[m]], width = width, height = height, dpi = dpi, bg = "white")
             out[[length(out) + 1L]] <- data.frame(id = j$id, what = j$what, format = fmt, file = fm)
           }
         } else {
-          .asn_need("webshot2", "write tables as PNG")
-          if (file.exists(f) && !overwrite) stop(sprintf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
+          .asn_need("webshot2", gettext("write tables as PNG"))
+          if (file.exists(f) && !overwrite) stop(gettextf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
           .asn_gtsave_png(asn_table(res, j$id), f)
           out[[length(out) + 1L]] <- data.frame(id = j$id, what = j$what, format = fmt, file = f)
         }
@@ -217,7 +220,7 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
       }
     }
   }, error = function(e) {
-    stop(sprintf("Stopped after writing %d item(s): %s", done, conditionMessage(e)), call. = FALSE)
+    stop(gettextf("Stopped after writing %d item(s): %s", done, conditionMessage(e)), call. = FALSE)
   })
   map <- do.call(rbind, out)
   utils::write.csv(map, file.path(dir, "files.csv"), row.names = FALSE, fileEncoding = "UTF-8")

@@ -153,7 +153,7 @@
   wn <- names(design$within_levels)
   all_f <- c(between, wn)
   bad <- setdiff(c(table_rows, table_cols), all_f)
-  if (length(bad)) stop(sprintf("Unknown factors in table_rows/table_cols: %s", paste(bad, collapse = ", ")), call. = FALSE)
+  if (length(bad)) stop(gettextf("Unknown factors in table_rows/table_cols: %s", paste(bad, collapse = ", ")), call. = FALSE)
   if (length(intersect(table_rows, table_cols))) stop("A factor is given to both table_rows and table_cols.", call. = FALSE)
   if (is.null(table_rows) && is.null(table_cols)) {
     rows_f <- between
@@ -169,7 +169,7 @@
     cols_f <- table_cols
     left <- setdiff(all_f, c(rows_f, cols_f))
     if (length(left)) {
-      message(sprintf("Factors not placed were added to the innermost columns: %s", paste(left, collapse = ", ")))
+      message(gettextf("Factors not placed were added to the innermost columns: %s", paste(left, collapse = ", ")))
       cols_f <- c(cols_f, left)
     }
   }
@@ -577,7 +577,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   if (is.null(dv)) return(dvs)
   if (length(dv) < 2) return(NULL)
   bad <- setdiff(dv, dvs)
-  if (length(bad)) stop(sprintf("Unknown dependent variables: %s", paste(bad, collapse = ", ")), call. = FALSE)
+  if (length(bad)) stop(gettextf("Unknown dependent variables: %s", paste(bad, collapse = ", ")), call. = FALSE)
   dv
 }
 

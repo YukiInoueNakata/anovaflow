@@ -17,8 +17,8 @@
   }
   one_factor <- function() {
     if (n_dv > 1) {
-      stop("Could not tell the within-subject factors from the column names; give 'within_names' ",
-           "(or 'columns'). See asn_check().", call. = FALSE)
+      stop("Could not tell the within-subject factors from the column names; give 'within_names' (or 'columns'). See asn_check().",
+           call. = FALSE)
     }
     list(within_names = "within1",
          columns = data.frame(column = cols, within1 = cols, stringsAsFactors = FALSE, check.names = FALSE))

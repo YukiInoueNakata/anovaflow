@@ -1,0 +1,298 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: anovasan 0.0.0.9000\n"
+"Report-Msgid-Bugs-To: https://github.com/YukiInoueNakata/anovasan/issues\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Within-subject factor '%s' has levels not listed in the design: %s"
+msgstr "被験者内要因 '%s' に，計画にない水準があります: %s"
+
+msgid ""
+"Some participants have more than one row for the same within-subject "
+"condition."
+msgstr "同じ被験者内の条件に 2 行以上ある参加者がいます．"
+
+msgid "Some participants have missing values in within-subject conditions."
+msgstr "被験者内の条件に欠損値のある参加者がいます．"
+
+msgid "Between-subjects factor '%s' is not constant within participants."
+msgstr "被験者間要因 '%s' の値が，同じ参加者の中でそろっていません．"
+
+msgid "'type' must be 2 or 3."
+msgstr "'type' は 2 か 3 にしてください．"
+
+msgid "'measured' names factors not in the design: %s"
+msgstr "'measured' に計画にない要因があります: %s"
+
+msgid "Factors must have at least two levels: %s"
+msgstr "要因には 2 つ以上の水準が要ります: %s"
+
+msgid ""
+"The between-subjects design matrix is rank deficient (some cells may be "
+"empty)."
+msgstr "被験者間の計画行列のランクが足りません（空のセルがあるかもしれません）．"
+
+msgid "Internal error: duplicated effect identifiers."
+msgstr "内部エラー: 効果の識別子が重複しています．"
+
+msgid ""
+"Values that could not be read as numbers (stopped): %s. See asn_check() for "
+"details."
+msgstr "数値として読めない値があったので止めました: %s．詳しくは asn_check() で確かめてください．"
+
+msgid ""
+"Values that could not be read as numbers (treated as missing): %s. See "
+"asn_check() for details."
+msgstr "数値として読めない値を欠損値として扱いました: %s．詳しくは asn_check() で確かめてください．"
+
+msgid ""
+"Excluded participants with missing values: %s. See "
+"res$results$<dv>$excluded."
+msgstr "欠損値のある参加者を除きました: %s．除いた参加者は res$results$<dv>$excluded にあります．"
+
+msgid "'keep' names factors not in the design: %s"
+msgstr "'keep' に計画にない要因があります: %s"
+
+msgid "fix tables written to Word"
+msgstr "Word に書いた表を整える"
+
+msgid "Could not write '%s'."
+msgstr "'%s' に書けませんでした．"
+
+msgid ""
+"The table is about %s wide, wider than a portrait page (%s), so Word "
+"squeezes its columns. Save it alone with asn_save() (landscape page), put SD"
+" under M (stats = \"stack\"), or put some factors in the rows (table_rows)."
+msgstr ""
+"表の幅がおよそ %s あり，縦のページ（%s）より広いので，Word が列を詰めます．asn_save() "
+"で表だけを書き出す（横のページになる）か，SD を M の下に置く（stats = "
+"\"stack\"）か，いくつかの要因を行に置いて（table_rows）ください．"
+
+msgid ""
+"The table is about %s wide, wider than a landscape page (%s), so Word "
+"squeezes its columns. Put SD under M (stats = \"stack\"), or put some "
+"factors in the rows (table_rows)."
+msgstr ""
+"表の幅がおよそ %s あり，横のページ（%s）より広いので，Word が列を詰めます．SD を M の下に置く（stats = "
+"\"stack\"）か，いくつかの要因を行に置いて（table_rows）ください．"
+
+msgid "The table is about %s wide, so the Word page is set to landscape (A4)."
+msgstr "表の幅がおよそ %s あるので，Word のページを横向き（A4）にしました．"
+
+msgid "The same factor is given to two roles."
+msgstr "同じ要因が 2 つの役割に指定されています．"
+
+msgid "Roles name factors not in this result: %s"
+msgstr "役割に，この結果にない要因が指定されています: %s"
+
+msgid "'%s' has no figure."
+msgstr "'%s' には図がありません．"
+
+msgid "%d figures were made."
+msgstr "図を %d 枚作りました．"
+
+msgid "Internal error: unknown symbol."
+msgstr "内部エラー: 知らない記号です．"
+
+msgid ""
+"Could not tell the within-subject factors from the column names; give "
+"'within_names' (or 'columns'). See asn_check()."
+msgstr ""
+"列名から被験者内要因を読み取れませんでした．'within_names'（か 'columns'）を指定してください．asn_check() "
+"も参考にしてください．"
+
+msgid "Cannot select columns for '%s': %s"
+msgstr "'%s' の列を選べません: %s"
+
+msgid ""
+"Names (of variables or factors) must be bare names, strings or "
+"all_of(<character vector>)."
+msgstr "変数名や要因名は，名前をそのまま書くか，文字列か，all_of(<文字のベクトル>) で指定してください．"
+
+msgid "Use only one of 'names_pattern', 'columns' or 'within_levels'."
+msgstr "'names_pattern'・'columns'・'within_levels' は，どれか 1 つだけを使ってください．"
+
+msgid "'columns' must have the columns: %s"
+msgstr "'columns' には次の列が要ります: %s"
+
+msgid "Columns not listed in 'columns': %s"
+msgstr "'columns' に載っていない列があります: %s"
+
+msgid "'within_levels' must be a named list."
+msgstr "'within_levels' は名前つきのリストにしてください．"
+
+msgid "%d columns were selected but 'within_levels' implies %d."
+msgstr "選んだ列は %d 個ですが，'within_levels' からは %d 個になるはずです．"
+
+msgid "'names_pattern' must match every column with %d groups; failed: %s"
+msgstr "'names_pattern' は，すべての列に %d 個のグループで当てはまる必要があります．当てはまらない列: %s"
+
+msgid "Splitting by '%s' must give %d parts; failed: %s"
+msgstr "'%s' で分けると %d 個に分かれる必要があります．分かれない列: %s"
+
+msgid "Some column names give empty factor levels."
+msgstr "空の水準になる列名があります．"
+
+msgid "Column names give dependent variables not in 'dv': %s"
+msgstr "列名から，'dv' にない従属変数が読み取れました: %s"
+
+msgid "Two or more columns give the same condition: %s"
+msgstr "2 つ以上の列が同じ条件になります: %s"
+
+msgid "Some combinations of within-subject levels have no column."
+msgstr "列のない被験者内の水準の組み合わせがあります．"
+
+msgid "'id' must name one column."
+msgstr "'id' には列を 1 つだけ指定してください．"
+
+msgid "A column is used for two roles (between, within or id): %s"
+msgstr "1 つの列が 2 つの役割（between・within・id）に使われています: %s"
+
+msgid "'id' is required for long data."
+msgstr "long 形式のデータには 'id' が要ります．"
+
+msgid "'dv' is required."
+msgstr "'dv' が要ります．"
+
+msgid "'id' has duplicated values in wide data (one row per participant): %s"
+msgstr "wide 形式のデータ（1 人 1 行）で，'id' に重複があります: %s"
+
+msgid "'id' has duplicated values in wide data (one row per participant)."
+msgstr "wide 形式のデータ（1 人 1 行）で，'id' に重複があります．"
+
+msgid "Some participants have more than one row for the same condition: %s"
+msgstr "同じ条件に 2 行以上ある参加者がいます: %s"
+
+msgid ""
+"Between-subjects factor '%s' is not constant within participants (or IDs are"
+" shared): %s"
+msgstr "被験者間要因 '%s' の値が，同じ参加者の中でそろっていません（ID が重なっているかもしれません）: %s"
+
+msgid "No participants are left after removing missing values."
+msgstr "欠損値のある参加者を除くと，参加者が残りません．"
+
+msgid "Some between-subjects cells have no participants: %s"
+msgstr "参加者のいない被験者間のセルがあります: %s"
+
+msgid "Some between-subjects cells have fewer than %d participants: %s"
+msgstr "参加者が %d 人に満たない被験者間のセルがあります: %s"
+
+msgid "The label file '%s' does not exist."
+msgstr "ラベルのファイル '%s' がありません．"
+
+msgid "A label table needs the columns kind, factor, level and label."
+msgstr "ラベルの表には kind・factor・level・label の列が要ります．"
+
+msgid "'kind' must be one of factor, level or dv."
+msgstr "'kind' は factor・level・dv のどれかにしてください．"
+
+msgid "'labels' must be a CSV file, a data frame or a list."
+msgstr "'labels' には CSV のファイル，データフレーム，リストのどれかを指定してください．"
+
+msgid ""
+"Give 'dv' (or a prefixed ID) when there are several dependent variables."
+msgstr "従属変数が複数あるときは，'dv'（か従属変数名を頭に付けた ID）を指定してください．"
+
+msgid "Give an 'id' or an 'effect'."
+msgstr "'id' か 'effect' を指定してください．"
+
+msgid "Give 'dv' when there are several dependent variables."
+msgstr "従属変数が複数あるときは，'dv' を指定してください．"
+
+msgid "No result with ID '%s'. See asn_list()."
+msgstr "ID が '%s' の結果はありません．asn_list() で一覧を確かめてください．"
+
+msgid "'%s' has no single statistic; use asn_table()."
+msgstr "'%s' には 1 行にまとまる統計量がありません．asn_table() を使ってください．"
+
+msgid "'%s' could not be tested (%s)."
+msgstr "'%s' は検定できませんでした（%s）．"
+
+msgid "Simple effects report partial eta squared only."
+msgstr "単純主効果の効果量は，偏イータ二乗だけを出します．"
+
+msgid ""
+"Internal error: Shaffer's method needs all pairwise comparisons among k "
+"means."
+msgstr "内部エラー: Shaffer の方法には，k 個の平均のすべての対の比較が要ります．"
+
+msgid "'%s' is not a factor in the design."
+msgstr "'%s' は計画の要因ではありません．"
+
+msgid "Package '%s' is needed to %s. Install it with install.packages(\"%s\")."
+msgstr "%2$sには，パッケージ '%1$s' が要ります．install.packages(\"%3$s\") で入れてください．"
+
+msgid "'%s' exists. Use overwrite = TRUE."
+msgstr "'%s' はすでにあります．上書きするなら overwrite = TRUE にしてください．"
+
+msgid "'%s' has no table."
+msgstr "'%s' には表がありません．"
+
+msgid ""
+"This ID gives several figures; save them with asn_save_all() or "
+"ggplot2::ggsave()."
+msgstr "この ID からは図が複数できます．asn_save_all() か ggplot2::ggsave() で書き出してください．"
+
+msgid "write Word files"
+msgstr "Word のファイルを書く"
+
+msgid "write SVG files"
+msgstr "SVG のファイルを書く"
+
+msgid "Figures can be saved as png, svg, pdf, docx or xlsx."
+msgstr "図は png・svg・pdf・docx・xlsx で書き出せます．"
+
+msgid "Tables can be saved as html, png, docx or xlsx."
+msgstr "表は html・png・docx・xlsx で書き出せます．"
+
+msgid "write tables as PNG"
+msgstr "表を PNG で書く"
+
+msgid "Stopped after writing %d item(s): %s"
+msgstr "%d 件を書いたところで止まりました: %s"
+
+msgid "Level '%s' of factor '%s' has no data."
+msgstr "要因 '%2$s' の水準 '%1$s' にデータがありません．"
+
+msgid "'effect' must name two or more distinct factors in the design."
+msgstr "'effect' には，計画にある別々の要因を 2 つ以上指定してください．"
+
+msgid "Internal error: simple effect row not found."
+msgstr "内部エラー: 単純主効果の行が見つかりません．"
+
+msgid "Cannot compare '%s' at %s = %s: %s."
+msgstr "%2$s = %3$s での '%1$s' の比較ができません: %4$s．"
+
+msgid ""
+"'gap' must be one or two non-negative numbers (mm), e.g. 2 or c(outer = 3, "
+"inner = 1.5)."
+msgstr "'gap' は 0 以上の数を 1 つか 2 つ（mm）で指定してください．例: 2，c(outer = 3, inner = 1.5)．"
+
+msgid "Names of 'gap' must be 'outer' and 'inner'."
+msgstr "'gap' の名前は 'outer' と 'inner' にしてください．"
+
+msgid "'font' must be two font names: c(Latin, Japanese), or NULL."
+msgstr "'font' はフォント名 2 つ c(欧文, 和文) か NULL にしてください．"
+
+msgid "'number' must be TRUE, FALSE or one table number."
+msgstr "'number' は TRUE・FALSE か，表の番号 1 つにしてください．"
+
+msgid "Unknown factors in table_rows/table_cols: %s"
+msgstr "table_rows・table_cols に知らない要因があります: %s"
+
+msgid "A factor is given to both table_rows and table_cols."
+msgstr "同じ要因が table_rows と table_cols の両方に指定されています．"
+
+msgid "Factors not placed were added to the innermost columns: %s"
+msgstr "置き場所を指定していない要因を，いちばん内側の列に置きました: %s"
+
+msgid "Unknown dependent variables: %s"
+msgstr "知らない従属変数です: %s"
+
+msgid "write Excel files"
+msgstr "Excel のファイルを書く"

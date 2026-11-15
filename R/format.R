@@ -29,7 +29,7 @@
          peta2 = if (md) "*\u03b7*~p~^2^" else "\u03b7p\u00b2",
          geta2 = if (md) "*\u03b7*~G~^2^" else "\u03b7G\u00b2",
          eta2 = if (md) "*\u03b7*^2^" else "\u03b7\u00b2",
-         stop("unknown symbol"))
+         stop("Internal error: unknown symbol."))
 }
 
 # F 検定の 1 行

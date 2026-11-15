@@ -6,7 +6,7 @@
   given <- c(x = fig_x, trace = fig_trace, panel = fig_panel)
   if (anyDuplicated(given)) stop("The same factor is given to two roles.", call. = FALSE)
   if (!all(given %in% factors)) {
-    stop(sprintf("Roles name factors not in this result: %s", paste(setdiff(given, factors), collapse = ", ")),
+    stop(gettextf("Roles name factors not in this result: %s", paste(setdiff(given, factors), collapse = ", ")),
          call. = FALSE)
   }
   order <- c(factors[factors %in% within_names], factors[!factors %in% within_names])
@@ -218,7 +218,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   wn <- names(res$design$within_levels)
   multi <- .asn_multi_dvs(res, id, dv)
   if (!is.null(multi)) {
-    if (id != "desc") stop(sprintf("'%s' has no figure.", id), call. = FALSE)
+    if (id != "desc") stop(gettextf("'%s' has no figure.", id), call. = FALSE)
     return(.asn_fig_multi(res, multi, error = error, type = type, fig_x = fig_x, fig_trace = fig_trace,
                           fig_panel = fig_panel, show_n = show_n, points = points))
   }
@@ -228,7 +228,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     row <- list(dv = v, kind = "desc", effect = paste(c(between, wn), collapse = ":"), at = "")
   } else {
     row <- .asn_locate(res, id, dv, effect = effect, at = at)
-    if (!grepl("fig", row$forms)) stop(sprintf("'%s' has no figure.", row$id), call. = FALSE)
+    if (!grepl("fig", row$forms)) stop(gettextf("'%s' has no figure.", row$id), call. = FALSE)
   }
   r <- res$results[[row$dv]]
   d <- r$data
@@ -268,7 +268,8 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   # 被験者内の要因があるのに SD か SE なら，cind が向いていると 1 度だけ案内する（design.md 4.2）
   if (error %in% c("sd", "se") && length(wn) && !isTRUE(getOption("anovasan.hint_cind_shown"))) {
     options(anovasan.hint_cind_shown = TRUE)
-    message(.asn_tr("hint_cind", lang))
+    hint <- .asn_tr("hint_cind", lang)   # 日英の文は messages.csv から引く（po/ の訳の対象ではない）
+    message(hint)
   }
   lab <- res$labels
   caption <- .asn_wrap(.asn_tr(note_key, lang))
@@ -312,7 +313,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     .asn_plot_one(desc[split_key == k, ], roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, rk) +
       ggplot2::ggtitle(paste(c(title_at, k), collapse = ", "))
   })
-  if (length(out) > 20) message(sprintf("%d figures were made.", length(out)))
+  if (length(out) > 20) message(gettextf("%d figures were made.", length(out)))
   stats::setNames(out, unique(split_key))
 }
 
@@ -359,7 +360,8 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   }
   if (error %in% c("sd", "se") && length(wn) && !isTRUE(getOption("anovasan.hint_cind_shown"))) {
     options(anovasan.hint_cind_shown = TRUE)
-    message(.asn_tr("hint_cind", lang))
+    hint <- .asn_tr("hint_cind", lang)   # 日英の文は messages.csv から引く（po/ の訳の対象ではない）
+    message(hint)
   }
   cols <- Reduce(intersect, lapply(descs, names))
   desc <- do.call(rbind, lapply(descs, function(x) x[, cols, drop = FALSE]))
