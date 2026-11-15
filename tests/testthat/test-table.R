@@ -87,20 +87,20 @@ test_that("gap inserts empty columns between column groups without splitting out
 test_that("titles are made from the dependent variable and factors, with N in italics", {
   res <- make_res()
   g <- asn_table(res, "desc")
-  ttl <- as.character(g[["_heading"]]$title)
+  ttl <- tbl_title(g)
   expect_match(ttl, "Means and Standard Deviations of score by group and time", fixed = TRUE)
   expect_match(ttl, "(N = 12)*", fixed = TRUE)
   expect_length(g[["_source_notes"]], 0)
   # N を付けない・タイトルを替える・付けない
-  expect_false(grepl("N =", as.character(asn_table(res, "desc", title_n = FALSE)[["_heading"]]$title)))
-  expect_match(as.character(asn_table(res, "desc", title = "Table A")[["_heading"]]$title), "Table A", fixed = TRUE)
-  expect_null(asn_table(res, "desc", title = FALSE)[["_heading"]]$title)
-  expect_match(as.character(asn_table(res, "anova")[["_heading"]]$title), "Analysis of Variance for score (N = 12)",
+  expect_false(grepl("N =", tbl_title(asn_table(res, "desc", title_n = FALSE))))
+  expect_match(tbl_title(asn_table(res, "desc", title = "Table A")), "Table A", fixed = TRUE)
+  expect_null(tbl_title(asn_table(res, "desc", title = FALSE)))
+  expect_match(tbl_title(asn_table(res, "anova")), "Analysis of Variance for score (N = 12)",
                fixed = TRUE)
-  expect_match(as.character(asn_table(res, "mc/time@group=exp")[["_heading"]]$title),
+  expect_match(tbl_title(asn_table(res, "mc/time@group=exp")),
                "Multiple Comparisons of time (group = exp) for score", fixed = TRUE)
   # 日本語はタイトルを斜体にせず，N だけを斜体に
-  ttl_ja <- as.character(asn_table(make_res("ja"), "desc")[["_heading"]]$title)
+  ttl_ja <- tbl_title(asn_table(make_res("ja"), "desc"))
   expect_match(ttl_ja, "*N* = 12", fixed = TRUE)
   expect_false(startsWith(ttl_ja, "*"))
 })
@@ -190,7 +190,8 @@ test_that("style switches the rules and number adds a table number line", {
   expect_match(as.character(h$subtitle), "Analysis of Variance for score", fixed = TRUE)
   h_j <- asn_table(res, "anova", number = 2)[["_heading"]]
   expect_equal(as.character(h_j$title), "Table 2")
-  expect_null(asn_table(res, "anova")[["_heading"]]$subtitle)
+  expect_null(asn_table(res, "anova", number = FALSE)[["_heading"]]$subtitle)
+  expect_equal(as.character(asn_table(res, "anova")[["_heading"]]$title), "Table")
   expect_equal(as.character(asn_table(res, "anova", title = FALSE, number = 4)[["_heading"]]$title), "Table 4")
 })
 

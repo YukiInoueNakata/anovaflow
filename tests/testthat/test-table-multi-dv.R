@@ -23,7 +23,7 @@ test_that("without dv, the descriptive table puts the dependent variables as the
   r <- res$results$dep$desc
   k <- which(r$g == "exp" & r$time == "post")
   expect_equal(d$M_4[2], sprintf("%.2f", r$mean[k]))
-  ttl <- as.character(g[["_heading"]]$title)
+  ttl <- tbl_title(g)
   expect_match(ttl, "anx and dep by g and time (N = 12)", fixed = TRUE)
   expect_match(d$.r_g[1], "(<i>n</i> = 6)", fixed = TRUE)   # 人数がそろえば行に n
   # dv を 1 つ指定すれば今までどおり．2 つ以上の指定はまとめる．知らない名前はエラー
@@ -41,7 +41,7 @@ test_that("when N differs between dependent variables, n moves to the notes", {
   notes <- vapply(g[["_source_notes"]], as.character, "")
   expect_true(any(grepl("*N* = anx: 12, dep: 11", notes, fixed = TRUE)))
   expect_true(any(grepl("*n* = anx: ctrl 6, exp 6; dep: ctrl 5, exp 6", notes, fixed = TRUE)))
-  expect_false(grepl("N =", as.character(g[["_heading"]]$title), fixed = TRUE))
+  expect_false(grepl("N =", tbl_title(g), fixed = TRUE))
 })
 
 test_that("without dv, the ANOVA table groups the effects by dependent variable", {
@@ -60,7 +60,7 @@ test_that("without dv, the ANOVA table groups the effects by dependent variable"
   expect_equal(d$F[5], sprintf("%.2f", a$f[k]))
   # 人数がそろえば N はタイトルに
   g2 <- asn_table(multi_res(drop = FALSE, lang = "ja"), "anova")
-  expect_match(as.character(g2[["_heading"]]$title), "（*N* = 12）", fixed = TRUE)
+  expect_match(tbl_title(g2), "（*N* = 12）", fixed = TRUE)
 })
 
 test_that("Word: grouped ANOVA tables open, and effect rows get a paragraph indent", {

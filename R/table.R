@@ -65,7 +65,9 @@
 # 仕上げ（design.md 13 節）:
 # - style = "jpa": 日本心理学会の手びき（2022）の見本どおり，いちばん上の線だけ太く．
 #   style = "apa": APA Style の見本どおり，線はすべて同じ細さ．
-# - number: 表の番号の行（"Table 1"）をタイトルの上に出す．APA は太字，jpa は細字．タイトルはその下の行
+# - number: 表の番号の行をタイトルの上に出す（APA と日本心理学会の手びきの形．タイトルはその下の行）．APA は太字，jpa は細字．
+#   TRUE（既定）は番号を空けた "Table"（文書の側で番号を入れる），数か文字は "Table 1"，FALSE か NULL は出さない．
+#   既定は options(anovasan.number = FALSE) で変えられる（2026-11-15 ユーザー決定）
 # - font: c(英数字の字体, 日本語の字体)．HTML では後ろに Mac の明朝体と serif を足す．Word では R/docx.R が
 #   前の 2 つを rFonts（ascii・hAnsi と eastAsia）に書く
 .asn_finish_table <- function(g, style = "jpa", number = NULL, stub_label = NULL, font = NULL) {
@@ -84,8 +86,9 @@
     g <- gt::cols_label(g, .list = stats::setNames(list(stub_label), first))
   }
   if (style == "apa") g <- gt::tab_options(g, column_labels.border.top.width = gt::px(1))
-  if (!is.null(number)) {
-    num <- paste0("Table ", number)
+  if (!is.null(number) && !isFALSE(number)) {
+    if (length(number) != 1 || is.na(number)) stop("'number' must be TRUE, FALSE or one table number.", call. = FALSE)
+    num <- if (isTRUE(number)) "Table" else paste0("Table ", number)
     num <- if (style == "apa") gt::md(paste0("**", num, "**")) else num
     ttl <- g[["_heading"]]$title
     g <- if (is.null(ttl)) gt::tab_header(g, title = num) else gt::tab_header(g, title = num, subtitle = ttl)
@@ -439,7 +442,10 @@
 #' @param style Rules of the table: `"jpa"` (default; the samples of the Japanese Psychological
 #'   Association's manual, 2022: a thick rule at the top and thin rules elsewhere) or `"apa"` (the
 #'   APA Style samples: all rules equally thin).
-#' @param number Table number. When given, a line "Table 1" (bold in `"apa"`) is put above the title.
+#' @param number Table number line above the title (bold in `"apa"`), as in APA Style and the
+#'   Japanese Psychological Association's manual. `TRUE` (default) gives "Table" without a number
+#'   (to be numbered in the document), a number gives "Table 1", and `FALSE` gives no line. The
+#'   default can be changed with `options(anovasan.number = FALSE)`.
 #' @param stub_label Heading of the effect or pair column (the leftmost column of descriptive tables), replacing the default (`"Source"` in ANOVA and
 #'   simple-effect tables, `"Pair"` in multiple comparisons, the factor name in descriptive tables).
 #' @param font Fonts: `c(latin, ja)`, the font for Latin letters and numbers and the font for Japanese.
@@ -457,7 +463,7 @@
 asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pair = NULL, show_n = TRUE,
                       digits = 2, table_rows = NULL, table_cols = NULL, stats = c("side", "stack", "cell"),
                       spanner_lines = TRUE, gap = 2, factor_heads = c("side", "combined", "each"), title = NULL,
-                      title_n = TRUE, style = c("jpa", "apa"), number = NULL,
+                      title_n = TRUE, style = c("jpa", "apa"), number = getOption("anovasan.number", TRUE),
                       stub_label = NULL, font = c("Times New Roman", "\u6e38\u660e\u671d")) {
   stats <- match.arg(stats)
   factor_heads <- match.arg(factor_heads)

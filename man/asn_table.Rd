@@ -22,7 +22,7 @@ asn_table(
   title = NULL,
   title_n = TRUE,
   style = c("jpa", "apa"),
-  number = NULL,
+  number = getOption("anovasan.number", TRUE),
   stub_label = NULL,
   font = c("Times New Roman", "游明朝")
 )
@@ -66,7 +66,10 @@ factors and the kind of table; a string replaces it; \code{FALSE} gives no title
 Association's manual, 2022: a thick rule at the top and thin rules elsewhere) or \code{"apa"} (the
 APA Style samples: all rules equally thin).}
 
-\item{number}{Table number. When given, a line "Table 1" (bold in \code{"apa"}) is put above the title.}
+\item{number}{Table number line above the title (bold in \code{"apa"}), as in APA Style and the
+Japanese Psychological Association's manual. \code{TRUE} (default) gives "Table" without a number
+(to be numbered in the document), a number gives "Table 1", and \code{FALSE} gives no line. The
+default can be changed with \code{options(anovasan.number = FALSE)}.}
 
 \item{stub_label}{Heading of the effect or pair column (the leftmost column of descriptive tables), replacing the default (\code{"Source"} in ANOVA and
 simple-effect tables, \code{"Pair"} in multiple comparisons, the factor name in descriptive tables).}
