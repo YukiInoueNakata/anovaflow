@@ -78,7 +78,7 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
     g <- asn_table(res, id, ...)
     if (!ext %in% c("html", "png", "docx")) stop("Tables can be saved as html, png or docx.", call. = FALSE)
     if (ext == "png") .asn_need("webshot2", "write tables as PNG")
-    if (ext == "docx") .asn_gtsave_docx(g, file) else gt::gtsave(g, file)
+    if (ext == "docx") .asn_gtsave_docx(g, file) else if (ext == "png") .asn_gtsave_png(g, file) else gt::gtsave(g, file)
   }
   invisible(file)
 }
@@ -169,7 +169,7 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
         } else {
           .asn_need("webshot2", "write tables as PNG")
           if (file.exists(f) && !overwrite) stop(sprintf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
-          gt::gtsave(asn_table(res, j$id), f)
+          .asn_gtsave_png(asn_table(res, j$id), f)
           out[[length(out) + 1L]] <- data.frame(id = j$id, what = j$what, format = fmt, file = f)
         }
         done <- done + 1L
@@ -181,4 +181,11 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
   map <- do.call(rbind, out)
   utils::write.csv(map, file.path(dir, "files.csv"), row.names = FALSE, fileEncoding = "UTF-8")
   invisible(map)
+}
+
+# 表を PNG にする．ブラウザの画面の幅（webshot2 の既定 992 px）より広い表は右が切れるので，画面を広くして撮る
+# （撮るのは表の範囲だけなので，余白は増えない）
+.asn_gtsave_png <- function(g, file) {
+  gt::gtsave(g, file, vwidth = 3000)
+  invisible(file)
 }

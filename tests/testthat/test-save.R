@@ -169,3 +169,19 @@ test_that("fonts are written to Word (Latin and Japanese) and can be left to gt"
   o <- asn_table(res, "anova")[["_options"]]
   expect_equal(unlist(o$value[[which(o$parameter == "table_font_names")]])[1:2], c("Times New Roman", "游明朝"))
 })
+
+test_that("wide tables are not cut off at the right edge of PNG files", {
+  skip_on_cran()
+  skip_if_not_installed("webshot2")
+  set.seed(2)
+  long <- expand.grid(s = paste0("p", 1:4), time = c("t1", "t2"), task = c("k1", "k2"), cue = c("c1", "c2", "c3"),
+                      stringsAsFactors = FALSE)
+  long$y <- stats::rnorm(nrow(long), 10)
+  res <- anovasan(long, dv = y, within = c(time, task, cue), id = s, format = "long", lang = "en")
+  f <- tempfile(fileext = ".png")
+  asn_save(res, "desc", f, what = "table")
+  # PNG の幅は 17〜20 バイト目（ビッグエンディアン）．gtsave は 2 倍で撮るので，既定の画面（992 px）なら 1984 以下
+  b <- readBin(f, "raw", 24)
+  w <- sum(as.integer(b[17:20]) * 256^(3:0))
+  expect_gt(w, 2 * 992)
+})
