@@ -76,3 +76,13 @@ test_that("print() uses the labels", {
   expect_match(out, "Before-After", fixed = TRUE)
   expect_match(out, "Dependent variable: Score", fixed = TRUE)
 })
+
+test_that("label lists in the wrong shape give clear errors, and CSV column maps keep level names as text", {
+  expect_error(.asn_read_labels(list(g = list(levels = c("A", "B")))), "must be named")
+  expect_error(.asn_read_labels(list(g = c("A", "B"))), "Each entry of 'labels'")
+  d <- data.frame(id = 1:4, c1 = c(1, 2, 3, 4), c2 = c(2, 4, 3, 6))
+  f <- tempfile(fileext = ".csv")
+  writeLines(c("column,time", "c1,01", "c2,NA"), f)
+  res <- anovasan(d, within = c1:c2, id = id, within_names = "time", columns = f)
+  expect_equal(res$design$within_levels$time, c("01", "NA"))
+})

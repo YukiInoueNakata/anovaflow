@@ -31,6 +31,13 @@
         rows[[length(rows) + 1L]] <- data.frame(kind = "factor", factor = f, level = "", label = x)
         next
       }
+      if (!is.list(x)) {
+        stop(gettextf("Each entry of 'labels' must be one label or list(name = , levels = , dv = ); check '%s'.", f),
+             call. = FALSE)
+      }
+      if (!is.null(x$levels) && (is.null(names(x$levels)) || any(!nzchar(names(x$levels))))) {
+        stop(gettextf("'levels' for '%s' must be named, e.g. c(old = \"new\").", f), call. = FALSE)
+      }
       if (!is.null(x$name)) rows[[length(rows) + 1L]] <- data.frame(kind = "factor", factor = f, level = "", label = x$name)
       if (!is.null(x$dv)) rows[[length(rows) + 1L]] <- data.frame(kind = "dv", factor = f, level = "", label = x$dv)
       if (!is.null(x$levels)) {
