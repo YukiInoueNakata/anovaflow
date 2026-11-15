@@ -561,7 +561,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   }
   m <- r$mc
   k <- if (row$kind == "pair") row$ref else if (row$at == "*") which(m$effect == row$effect & lengths(m$at) > 0)
-       else which(m$group_id == sub(paste0("^", .asn_id_escape(row$dv), "/"), "", row$id))
+       else which(m$group_id == .asn_strip_dv(row$id, row$dv))
   eff <- .asn_lab_effect(lab, row$effect)
   ats <- unique(vapply(m$at[k], function(a) .asn_lab_at(lab, a), ""))
   if (length(ats) == 1 && nzchar(ats)) eff <- paste0(eff, " (", ats, ")")

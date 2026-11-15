@@ -137,3 +137,18 @@ test_that("(n = ...) labels put n in italics with plotmath (one line in legends 
   expect_identical(e2[[1]][[2]], "a+b*c")            # 記号を含む水準名も文字のまま
   expect_identical(.asn_n_exprs(c("x", "y")), c("x", "y"))
 })
+
+test_that("figures work for dependent variables with regex characters and split titles use labels", {
+  set.seed(4)
+  d <- data.frame(id = 1:12, g = rep(c("a", "b"), 6), t1 = stats::rnorm(12), t2 = stats::rnorm(12),
+                  t3 = stats::rnorm(12), u1 = stats::rnorm(12), u2 = stats::rnorm(12), u3 = stats::rnorm(12))
+  names(d)[3:8] <- c("s[1]_1", "s[1]_2", "s[1]_3", "v_1", "v_2", "v_3")
+  res <- suppressMessages(anovasan(d, between = g, within = 3:8, id = id, dv = c("s[1]", "v"), within_names = "time",
+                                   post_alpha = 1))
+  expect_equal(.asn_strip_dv("s[1]/mc/time", "s[1]"), "mc/time")
+  ids <- asn_list(res)$id
+  mc <- ids[startsWith(ids, "s[1]/mc/")]
+  if (length(mc)) expect_s3_class(suppressMessages(asn_fig(res, mc[1])), "ggplot")
+  lab <- data.frame(kind = c("factor", "level"), factor = c("g", "g"), level = c("", "a"), label = c("Group", "Alpha"))
+  expect_equal(.asn_split_key(data.frame(g = c("a", "b")), "g", lab), c("Group = Alpha", "Group = b"))
+})

@@ -241,7 +241,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   w_cur <- res$design$within_levels
   if (nzchar(at_txt) && at_txt != "*") {
     at_vals <- if (row$kind == "simple") r$simple$at[[row$ref]] else
-      r$mc$at[[match(sub(paste0("^", .asn_id_escape(row$dv), "/"), "", row$id), r$mc$group_id)]]
+      r$mc$at[[match(.asn_strip_dv(row$id, row$dv), r$mc$group_id)]]
     for (f in names(at_vals)) {
       sub <- .asn_subset_design(d, b_cur, w_cur, f, at_vals[[f]])
       d <- sub$data
@@ -299,15 +299,15 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     p <- .asn_plot_one(desc, roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, raw)
     # 多重比較の図: 1 つの要因の平均に，有意なペアの線と * を描く
     if (row$kind == "mc" && sig_lines && at_txt != "*" && is.null(roles$trace) && is.null(roles$panel)) {
-      gid <- sub(paste0("^", .asn_id_escape(row$dv), "/"), "", row$id)
+      gid <- .asn_strip_dv(row$id, row$dv)
       p <- .asn_add_sig_lines(p, desc, r$mc[r$mc$group_id == gid, ], roles$x, lab, lang)
     }
     return(if (is.null(title_at)) p else p + ggplot2::ggtitle(title_at))
   }
-  split_key <- do.call(paste, c(lapply(roles$split, function(f) paste0(f, " = ", desc[[f]])), sep = ", "))
+  split_key <- .asn_split_key(desc, roles$split, lab)   # タイトルの要因名・水準名もラベル辞書で表示する
   out <- lapply(unique(split_key), function(k) {
     rk <- if (is.null(raw)) NULL else {
-      sk <- do.call(paste, c(lapply(roles$split, function(f) paste0(f, " = ", raw[[f]])), sep = ", "))
+      sk <- .asn_split_key(raw, roles$split, lab)
       structure(raw[sk == k, , drop = FALSE], points = points)
     }
     .asn_plot_one(desc[split_key == k, ], roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, rk) +
@@ -389,10 +389,10 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   roles <- .asn_fig_roles(keep, wn, fig_x, fig_trace, fig_panel)
   ylab <- .asn_tr("fig_mean", lang)
   if (length(roles$split) == 0) return(.asn_plot_one(desc, roles, ylab, error, type, caption, n_lab, lab, raw))
-  split_key <- do.call(paste, c(lapply(roles$split, function(f) paste0(f, " = ", desc[[f]])), sep = ", "))
+  split_key <- .asn_split_key(desc, roles$split, lab)   # タイトルの要因名・水準名もラベル辞書で表示する
   out <- lapply(unique(split_key), function(k) {
     rk <- if (is.null(raw)) NULL else {
-      sk <- do.call(paste, c(lapply(roles$split, function(f) paste0(f, " = ", raw[[f]])), sep = ", "))
+      sk <- .asn_split_key(raw, roles$split, lab)
       structure(raw[sk == k, , drop = FALSE], points = points, caption = attr(raw, "caption"))
     }
     .asn_plot_one(desc[split_key == k, ], roles, ylab, error, type, caption, n_lab, lab, rk) + ggplot2::ggtitle(k)
@@ -414,4 +414,17 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     if (two_lines) bquote(atop(.(lev), "(" * italic(n) ~ "=" ~ .(k) * ")")) else
       bquote(.(lev) ~ "(" * italic(n) ~ "=" ~ .(k) * ")")
   }))
+}
+
+# ID の頭の従属変数の名前（"score/"）を外す．名前を正規表現に埋め込まない（"s[1]" のような名前でも誤らない）
+.asn_strip_dv <- function(id, dv) {
+  pre <- paste0(.asn_id_escape(dv), "/")
+  if (startsWith(id, pre)) substring(id, nchar(pre) + 1) else id
+}
+
+# 図を分けるときの見出し（"群 = 統制, 時期 = 事前"）．要因名・水準名はラベル辞書で表示する
+.asn_split_key <- function(x, split, lab) {
+  do.call(paste, c(lapply(split, function(f) {
+    paste0(.asn_lab_factor(lab, f), " = ", .asn_lab_level(lab, f, as.character(x[[f]])))
+  }), sep = ", "))
 }
