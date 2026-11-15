@@ -37,6 +37,7 @@ Suggests:
     svglite,
     testthat (>= 3.0.0),
     webshot2,
+    xml2,
     zip
 LazyData: true
 VignetteBuilder: knitr
