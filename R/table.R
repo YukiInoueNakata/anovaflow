@@ -78,10 +78,12 @@
   paste(words, collapse = " ")
 }
 
-# タイトルに入れる名前（要因名・従属変数名・水準名）の各語に印を付ける（英語のときだけ．印の付いた文字には付け直さない）
+# タイトルに入れる名前（要因名・従属変数名・水準名）の最初の語に印を付ける（英語のときだけ．印の付いた文字には
+# 付け直さない）．印の語は小さい語でも頭を大文字にする（要因名 "a" を冠詞と取り違えない）．2 語目より後は
+# 小さい語の規則に従う（"number of errors" → "Number of Errors"）
 .asn_tn <- function(x, lang = "en") {
   if (lang != "en") return(x)
-  ifelse(grepl("\001", x, fixed = TRUE), x, gsub("(^|\\s)(?=\\S)", "\\1\001", x, perl = TRUE))
+  ifelse(grepl("\001", x, fixed = TRUE), x, sub("^(\\s*)(?=\\S)", "\\1\001", x, perl = TRUE))
 }
 
 # 要因名などを並べる（英語は "A and B"・"A, B, and C"，日本語は中黒）

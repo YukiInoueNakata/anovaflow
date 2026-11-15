@@ -237,3 +237,8 @@ test_that("names in English titles are capitalized even when they look like mino
   expect_match(tbl_title(asn_table(r, "desc")), "of Score by A and Time", fixed = TRUE)
   expect_false(grepl("\001", tbl_title(asn_table(r, "anova")), fixed = TRUE))
 })
+
+test_that("Title Case keeps small words in multi-word names lower case", {
+  expect_equal(.asn_title_case(paste("Means of", .asn_tn("number of errors"), "by", .asn_tn("a")), "en"),
+               "Means of Number of Errors by A")
+})
