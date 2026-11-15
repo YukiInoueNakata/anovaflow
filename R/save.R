@@ -166,6 +166,7 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
       if (file.exists(f) && !overwrite) stop(gettextf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
       doc <- officer::read_docx()
       figs <- list()
+      on.exit(unlink(unlist(figs)), add = TRUE)   # 途中で止まっても一時ファイルを消す
       for (j in jobs) {
         doc <- officer::body_add_par(doc, j$id, style = "heading 2")
         if (j$what == "table") {
@@ -185,7 +186,6 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
       }
       print(doc, target = f)
       .asn_ooxml_add_svg(f, vapply(figs, `[[`, "", "png"), vapply(figs, `[[`, "", "svg"))
-      unlink(unlist(figs))
     }
     if ("xlsx" %in% format) {
       f <- file.path(dir, "anovasan_results.xlsx")

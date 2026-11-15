@@ -261,6 +261,12 @@ msgstr "'%s' は検定できませんでした（%s）．"
 msgid "Simple effects report partial eta squared only."
 msgstr "単純主効果の効果量は，偏イータ二乗だけを出します．"
 
+msgid "'%s' could not be analysed: %s"
+msgstr "'%s' は分析できませんでした: %s"
+
+msgid "Unknown dependent variables: %s"
+msgstr "知らない従属変数です: %s"
+
 msgid ""
 "Internal error: Shaffer's method needs all pairwise comparisons among k "
 "means."
@@ -335,9 +341,6 @@ msgstr "同じ要因が table_rows と table_cols の両方に指定されてい
 
 msgid "Factors not placed were added to the innermost columns: %s"
 msgstr "置き場所を指定していない要因を，いちばん内側の列に置きました: %s"
-
-msgid "Unknown dependent variables: %s"
-msgstr "知らない従属変数です: %s"
 
 msgid "write Excel files"
 msgstr "Excel のファイルを書く"

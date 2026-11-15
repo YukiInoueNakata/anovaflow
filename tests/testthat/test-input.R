@@ -185,3 +185,19 @@ test_that("the call shown by asn_check() after guessing gives the same condition
   expect_equal(unname(g$design$within_levels), unname(e$design$within_levels))
   expect_message(anovasan(d, within = score_pre:score_post, id = id, names_pattern = "^score_(pr.)$"), "did not match")
 })
+
+test_that("asking for a dependent variable that could not be analysed gives its reason", {
+  d <- data.frame(id = 1:6, g = rep(c("a", "b"), each = 3), y = c(1, 2, 4, 3, 5, 6), z = c(1, 2, 3, NA, NA, NA))
+  r <- suppressWarnings(suppressMessages(anovasan(d, between = g, dv = c(y, z), id = id)))
+  expect_error(asn_stat(r, "anova/g", dv = "z"), "could not be analysed")
+  expect_error(asn_table(r, "anova", dv = "z"), "could not be analysed")
+  expect_error(asn_stat(r, "anova/g", dv = "w"), "Unknown dependent")
+  expect_match(asn_stat(r, "anova/g", dv = "y"), "F")
+})
+
+test_that("the call shown by asn_check() also works with names_pattern", {
+  d <- data.frame(id = 1:4, score_pre = c(1, 2, 3, 4), score_post = c(2, 4, 3, 6))
+  e <- anovasan(d, within = score_pre:score_post, id = id, names_pattern = "^(score)_(.*)$", within_names = "within1")
+  expect_equal(e$design$within_levels$within1, c("pre", "post"))
+  expect_false(any(grepl("^'|'$", .asn_sheet_names(paste0(strrep("a", 25), "'suffix")))))
+})

@@ -111,7 +111,7 @@ cases$AsBC <- run_case("AsBC", w, "AsBC", list(2, 2, 2), "A", c("B", "C"))
 
 # 8. ABsC: 被験者間 2 × 3（人数がそろわない．各セル 2 人以上）× 被験者内 2
 # 原版の説明にある ABsC の例（1 人だけのセルがある）は，原版 4.9.0 で警告が出て F が計算されない
-# （8.）ので参照に使わない．
+# ので参照に使わない．
 cells <- expand.grid(B = c("b1", "b2", "b3"), A = c("a1", "a2"), stringsAsFactors = FALSE)[, c("A", "B")]
 ns <- c(3, 2, 4, 3, 5, 2)
 w <- cells[rep(seq_len(nrow(cells)), ns), ]

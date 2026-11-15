@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: anovasan 0.0.0.9000\n"
 "Report-Msgid-Bugs-To: https://github.com/YukiInoueNakata/anovasan/issues\n"
-"POT-Creation-Date: 2026-11-15 23:17\n"
+"POT-Creation-Date: 2026-11-15 23:39\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -227,6 +227,12 @@ msgstr ""
 msgid "Simple effects report partial eta squared only."
 msgstr ""
 
+msgid "'%s' could not be analysed: %s"
+msgstr ""
+
+msgid "Unknown dependent variables: %s"
+msgstr ""
+
 msgid "Internal error: Shaffer's method needs all pairwise comparisons among k means."
 msgstr ""
 
@@ -294,9 +300,6 @@ msgid "A factor is given to both table_rows and table_cols."
 msgstr ""
 
 msgid "Factors not placed were added to the innermost columns: %s"
-msgstr ""
-
-msgid "Unknown dependent variables: %s"
 msgstr ""
 
 msgid "write Excel files"

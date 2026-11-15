@@ -85,6 +85,7 @@ asn_list <- function(res) {
 # 従属変数が複数のとき，ID の頭の従属変数名を分ける．頭に無ければ dv（指定があれば）を使う．
 # 戻り値 list(dv, bare（頭の無い ID）, full（頭つきの ID）)
 .asn_split_dv <- function(res, id, dv = NULL) {
+  .asn_check_dv(res, dv)
   dvs <- names(res$results)
   if (length(dvs) == 1) return(list(dv = dvs, bare = id, full = id))
   for (v in dvs) {
@@ -97,6 +98,7 @@ asn_list <- function(res) {
 
 # ID（文字列）か構造（dv・kind・effect・at・pair）から，一覧の行を 1 つ決める
 .asn_locate <- function(res, id = NULL, dv = NULL, kind = NULL, effect = NULL, at = NULL, pair = NULL) {
+  .asn_check_dv(res, dv)
   ix <- .asn_index(res)
   if (is.null(id)) {
     if (is.null(effect)) stop("Give an 'id' or an 'effect'.", call. = FALSE)
@@ -166,4 +168,16 @@ asn_stat <- function(res, id = NULL, dv = NULL, effect = NULL, at = NULL, pair =
   m <- r$mc[row$ref, ]
   if (m$status != "tested") stop(gettextf("'%s' could not be tested (%s).", row$id, m$status), call. = FALSE)
   .asn_fmt_t(m$t, m$df, m$p_adj, style)
+}
+
+# 指定した従属変数が結果にあるか（結果が 1 つでも確かめる．分析できなかった従属変数は理由を添えて止める）
+.asn_check_dv <- function(res, dv) {
+  if (is.null(dv)) return(invisible(NULL))
+  bad <- setdiff(as.character(dv), names(res$results))
+  if (!length(bad)) return(invisible(NULL))
+  f <- res$failed
+  if (!is.null(f) && bad[1] %in% f$dv) {
+    stop(gettextf("'%s' could not be analysed: %s", bad[1], f$reason[match(bad[1], f$dv)]), call. = FALSE)
+  }
+  stop(gettextf("Unknown dependent variables: %s", paste(bad, collapse = ", ")), call. = FALSE)
 }

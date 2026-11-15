@@ -208,8 +208,8 @@
 # Excel のシート名: 31 字まで．使えない字（[]:*?/\）は "_" に替え，重ならないようにする
 .asn_sheet_names <- function(x) {
   x <- gsub("[\\[\\]:*?/\\\\]", "_", x, perl = TRUE)
-  x <- gsub("^'+|'+$", "_", x)   # 頭と終わりの ' は Excel で使えない
   x <- substr(x, 1, 26)
+  x <- gsub("^'+|'+$", "_", x)   # 頭と終わりの ' は Excel で使えない（切った後に終わりに来ることもある）
   out <- x
   seen <- character(0)
   for (k in seq_along(x)) {   # Excel は大文字と小文字を区別しないので，小文字にして重なりを見る
@@ -217,7 +217,7 @@
     i <- 0L
     while (tolower(cand) %in% seen) {
       i <- i + 1L
-      cand <- paste0(substr(x[k], 1, 31 - nchar(i) - 1L), "_", i)
+      cand <- paste0(sub("'+$", "", substr(x[k], 1, 31 - nchar(i) - 1L)), "_", i)
     }
     out[k] <- cand
     seen <- c(seen, tolower(cand))
@@ -231,6 +231,7 @@
   wb <- openxlsx2::wb_workbook()
   sheets <- .asn_sheet_names(names(items))
   figs <- list()
+  on.exit(unlink(unlist(figs)), add = TRUE)   # 途中で止まっても一時ファイルを消す
   for (k in seq_along(items)) {
     x <- items[[k]]
     if (inherits(x, "gt_tbl")) {
@@ -259,7 +260,6 @@
   openxlsx2::wb_save(wb, file, overwrite = TRUE)
   if (length(figs)) {
     .asn_ooxml_add_svg(file, vapply(figs, `[[`, "", "png"), vapply(figs, `[[`, "", "svg"))
-    unlink(unlist(figs))
   }
   invisible(file)
 }
