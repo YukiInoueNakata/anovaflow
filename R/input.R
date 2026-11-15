@@ -211,6 +211,17 @@
            call. = FALSE)
     }
   }
+  # 従属変数と要因の名前: 内部の列 .id と重ならず，従属変数が要因と同じ名前でない（重なると列を上書きし，
+  # 対応の違う分析を黙って返す）
+  check_names <- function(dv_names, factor_names) {
+    bad <- intersect(c(dv_names, factor_names), ".id")
+    if (length(bad)) stop("'.id' is used inside anovasan; rename the variable or factor.", call. = FALSE)
+    both <- intersect(dv_names, c(factor_names, id_n))
+    if (length(both)) {
+      stop(gettextf("A dependent variable has the same name as a factor or the id: %s", paste(both, collapse = ", ")),
+           call. = FALSE)
+    }
+  }
 
   if (format == "long") {
     within_n <- .asn_select(within, data, "within")
@@ -218,6 +229,7 @@
     if (length(id_n) == 0) stop("'id' is required for long data.", call. = FALSE)
     used_twice(within_n)
     if (length(dv_n) == 0) stop("'dv' is required.", call. = FALSE)
+    check_names(dv_n, c(between_n, within_n))
     long <- data.frame(.id = as.character(data[[id_n]]), stringsAsFactors = FALSE)
     for (f in c(between_n, within_n)) long[[f]] <- data[[f]]
     for (v in dv_n) long[[v]] <- data[[v]]
@@ -233,6 +245,7 @@
       # 被験者間だけ: 従属変数は列
       dv_n <- .asn_select(dv, data, "dv")
       if (length(dv_n) == 0) stop("'dv' is required.", call. = FALSE)
+      check_names(dv_n, between_n)
       ids <- if (length(id_n)) as.character(data[[id_n]]) else as.character(seq_len(nrow(data)))
       if (anyDuplicated(ids)) {
         stop(gettextf("'id' has duplicated values in wide data (one row per participant): %s",
@@ -258,6 +271,7 @@
                           within_levels)
       map <- wm$map
       wl <- wm$within_levels
+      check_names(dv_n, c(between_n, names(wl)))
       ids <- if (length(id_n)) as.character(data[[id_n]]) else as.character(seq_len(nrow(data)))
       if (anyDuplicated(ids)) stop("'id' has duplicated values in wide data (one row per participant).", call. = FALSE)
       cells <- .asn_within_cells(wl)

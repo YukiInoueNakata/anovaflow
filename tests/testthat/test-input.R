@@ -144,3 +144,14 @@ test_that("dependent-variable names in wide data are read as written, or from al
   x <- prep(w, dv = c("s1", "s2"), between = g, within = s1_pre:s2_post, id = id, within_names = "time")
   expect_equal(x$design$dv, c("s1", "s2"))
 })
+
+test_that("names that clash with the internal id or with factors are stopped", {
+  d <- data.frame(id = 1:6, pre = 1:6, post = c(2, 3, 1, 5, 6, 4))
+  expect_error(anovasan(d, dv = ".id", within = pre:post, id = id, within_names = "time"), "'.id' is used inside", fixed = TRUE)
+  expect_error(anovasan(d, dv = "y", within = pre:post, id = id, within_names = ".id"), "'.id' is used inside", fixed = TRUE)
+  expect_error(anovasan(d, dv = "time", within = pre:post, id = id, within_names = "time"), "same name as a factor")
+  b <- data.frame(id = 1:6, g = rep(c("a", "b"), 3), y = 1:6)
+  expect_error(anovasan(b, between = g, dv = g, id = id), "two roles|same name as a factor")
+  l <- data.frame(id = rep(1:3, 2), t = rep(c("a", "b"), each = 3), y = 1:6)
+  expect_error(anovasan(l, within = t, dv = t, id = id, format = "long"), "same name as a factor")
+})
