@@ -36,7 +36,7 @@
       val <- eval(e[[2]], env)
       if (is.character(val)) return(val)
     }
-    stop("Names of dependent variables must be bare names, strings or all_of(<character vector>).", call. = FALSE)
+    stop("Names (of variables or factors) must be bare names, strings or all_of(<character vector>).", call. = FALSE)
   }
   one(rlang::quo_get_expr(quo))
 }
