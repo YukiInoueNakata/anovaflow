@@ -43,7 +43,13 @@
 # - style = "jpa": 日本心理学会の手びき（2022）の見本どおり，いちばん上の線だけ太く．
 #   style = "apa": APA Style の見本どおり，線はすべて同じ細さ．
 # - number: 表の番号の行（"Table 1"）をタイトルの上に出す．APA は太字，jpa は細字．タイトルはその下の行
-.asn_finish_table <- function(g, style = "jpa", number = NULL, stub_label = NULL) {
+# - font: c(英数字の字体, 日本語の字体)．HTML では後ろに Mac の明朝体と serif を足す．Word では R/docx.R が
+#   前の 2 つを rFonts（ascii・hAnsi と eastAsia）に書く
+.asn_finish_table <- function(g, style = "jpa", number = NULL, stub_label = NULL, font = NULL) {
+  if (length(font)) {
+    stack <- unique(c(font, "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "serif"))
+    g <- gt::opt_table_font(g, font = stack, add = FALSE)
+  }
   # 主な見出しの列（効果・ペア．記述統計は左端の列）の見出しの差し替え（例: "変動因"）
   if (!is.null(stub_label)) {
     vars <- g[["_boxhead"]]$var
@@ -342,6 +348,9 @@
 #' @param number Table number. When given, a line "Table 1" (bold in `"apa"`) is put above the title.
 #' @param stub_label Heading of the effect or pair column (the leftmost column of descriptive tables), replacing the default (`"Source"` in ANOVA and
 #'   simple-effect tables, `"Pair"` in multiple comparisons, the factor name in descriptive tables).
+#' @param font Fonts: `c(latin, ja)`, the font for Latin letters and numbers and the font for Japanese.
+#'   The default is Times New Roman and Yu Mincho. `NULL` keeps gt's fonts. Applied to HTML, PNG
+#'   and Word files.
 #' @param digits Number of decimals.
 #' @return A `gt_tbl` object.
 #' @examples
@@ -355,11 +364,11 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
                       digits = 2, table_rows = NULL, table_cols = NULL, stats = c("side", "stack", "cell"),
                       spanner_lines = TRUE, gap = 0, factor_heads = c("combined", "each"), title = NULL,
                       title_n = TRUE, style = c("jpa", "apa"), number = NULL,
-                      stub_label = NULL) {
+                      stub_label = NULL, font = c("Times New Roman", "\u6e38\u660e\u671d")) {
   stats <- match.arg(stats)
   factor_heads <- match.arg(factor_heads)
   style <- match.arg(style)
-  fin <- function(g) .asn_finish_table(g, style, number, stub_label)
+  fin <- function(g) .asn_finish_table(g, style, number, stub_label, font)
   tr_q <- rlang::enquo(table_rows)
   tc_q <- rlang::enquo(table_cols)
   table_rows <- if (rlang::quo_is_null(tr_q)) NULL else .asn_names_of(tr_q, NULL)

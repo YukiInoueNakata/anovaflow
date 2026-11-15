@@ -20,10 +20,26 @@
   !any(grepl("gt_column_spanner { border-bottom-style: none", css, fixed = TRUE))
 }
 
+# asn_table(font =) で付けた字体（印として後ろに Hiragino Mincho ProN がある）の前の 2 つ．無ければ NULL
+.asn_table_fonts <- function(g) {
+  o <- g[["_options"]]
+  f <- unlist(o$value[[which(o$parameter == "table_font_names")]])
+  if (!"Hiragino Mincho ProN" %in% f) return(NULL)
+  f[1:2]
+}
+
 .asn_gtsave_docx <- function(g, file) {
   gt::gtsave(g, file)
-  .asn_docx_fix(file, .asn_table_style(g), .asn_table_spanner_lines(g))
+  .asn_docx_fix(file, .asn_table_style(g), .asn_table_spanner_lines(g), .asn_table_fonts(g))
   invisible(file)
+}
+
+# 英数字（ascii・hAnsi）と日本語（eastAsia）の字体
+.asn_docx_fonts <- function(x, fonts) {
+  if (is.null(fonts)) return(x)
+  esc <- function(s) gsub("&", "&amp;", gsub("\"", "&quot;", s, fixed = TRUE), fixed = TRUE)
+  new <- sprintf("<w:rFonts w:ascii=\"%s\" w:hAnsi=\"%s\" w:eastAsia=\"%s\"/>", esc(fonts[1]), esc(fonts[1]), esc(fonts[2]))
+  gsub("<w:rFonts\\b[^>]*?(?:/>|>\\s*</w:rFonts>)", new, x, perl = TRUE)
 }
 
 .asn_border <- function(side, sz) {
@@ -81,7 +97,7 @@
   row
 }
 
-.asn_docx_fix_xml <- function(x, style = "jpa", spanner_lines = TRUE) {
+.asn_docx_fix_xml <- function(x, style = "jpa", spanner_lines = TRUE, fonts = NULL) {
   thick <- if (style == "apa") 4L else 8L
   thin <- 4L
   # タイトルの頭の "Table {SEQ}: " を外す
@@ -91,6 +107,7 @@
   cap <- gregexpr("(?s)<w:p>(?:(?!</w:p>).)*?w:val=\"caption\".*?</w:p>", x, perl = TRUE)
   regmatches(x, cap) <- list(gsub("<w:sz w:val=\"24\"/>", "<w:sz w:val=\"20\"/>", regmatches(x, cap)[[1]], fixed = TRUE))
   x <- .asn_docx_rtf_groups(x)
+  x <- .asn_docx_fonts(x, fonts)
   # 表を左寄せに（タイトルの左端とそろえる）
   x <- gsub("(<w:tblPr>(?:(?!</w:tblPr>).)*?)<w:jc w:val=\"center\">\\s*</w:jc>", "\\1<w:jc w:val=\"start\"></w:jc>",
             x, perl = TRUE)
@@ -126,7 +143,7 @@
   x
 }
 
-.asn_docx_fix <- function(file, style = "jpa", spanner_lines = TRUE) {
+.asn_docx_fix <- function(file, style = "jpa", spanner_lines = TRUE, fonts = NULL) {
   .asn_need("zip", "fix tables written to Word")
   dir <- tempfile("asn_docx_")
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
@@ -134,7 +151,7 @@
   f <- file.path(dir, "word", "document.xml")
   x <- readChar(f, file.size(f), useBytes = TRUE)
   Encoding(x) <- "UTF-8"
-  x <- .asn_docx_fix_xml(x, style, spanner_lines)
+  x <- .asn_docx_fix_xml(x, style, spanner_lines, fonts)
   con <- file(f, open = "wb")
   writeBin(charToRaw(enc2utf8(x)), con)
   close(con)

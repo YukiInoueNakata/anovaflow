@@ -104,3 +104,33 @@ test_that("gt's RTF-style groups in Word are turned into run properties", {
   z <- anovasan:::.asn_docx_fix_xml("<w:tbl><w:tblPr><w:jc w:val=\"center\"></w:jc></w:tblPr></w:tbl>")
   expect_true(grepl("<w:jc w:val=\"start\">", z, fixed = TRUE))
 })
+
+test_that("fonts are written to Word (Latin and Japanese) and can be left to gt", {
+  skip_if_not_installed("zip")
+  res <- make_res()
+  d <- tempfile("asn_font_")
+  dir.create(d)
+  doc_xml <- function(f) {
+    ex <- tempfile("x_")
+    utils::unzip(f, exdir = ex)
+    p <- file.path(ex, "word", "document.xml")
+    x <- readChar(p, file.size(p), useBytes = TRUE)
+    Encoding(x) <- "UTF-8"
+    x
+  }
+  f1 <- file.path(d, "a.docx")
+  asn_save(res, "anova", f1)
+  x <- doc_xml(f1)
+  expect_true(grepl("w:ascii=\"Times New Roman\"", x, fixed = TRUE))
+  expect_true(grepl("w:eastAsia=\"游明朝\"", x, fixed = TRUE))
+  expect_false(grepl("Calibri", x, fixed = TRUE))
+  f2 <- file.path(d, "b.docx")
+  asn_save(res, "anova", f2, font = c("Arial", "MS Gothic"))
+  expect_true(grepl("w:eastAsia=\"MS Gothic\"", doc_xml(f2), fixed = TRUE))
+  f3 <- file.path(d, "c.docx")
+  asn_save(res, "anova", f3, font = NULL)
+  expect_true(grepl("Calibri", doc_xml(f3), fixed = TRUE))
+  # HTML の字体の並び
+  o <- asn_table(res, "anova")[["_options"]]
+  expect_equal(unlist(o$value[[which(o$parameter == "table_font_names")]])[1:2], c("Times New Roman", "游明朝"))
+})

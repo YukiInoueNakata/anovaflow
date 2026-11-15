@@ -23,7 +23,8 @@ asn_table(
   title_n = TRUE,
   style = c("jpa", "apa"),
   number = NULL,
-  stub_label = NULL
+  stub_label = NULL,
+  font = c("Times New Roman", "游明朝")
 )
 }
 \arguments{
@@ -67,6 +68,10 @@ APA Style samples: all rules equally thin).}
 
 \item{stub_label}{Heading of the effect or pair column (the leftmost column of descriptive tables), replacing the default (\code{"Source"} in ANOVA and
 simple-effect tables, \code{"Pair"} in multiple comparisons, the factor name in descriptive tables).}
+
+\item{font}{Fonts: \code{c(latin, ja)}, the font for Latin letters and numbers and the font for Japanese.
+The default is Times New Roman and Yu Mincho. \code{NULL} keeps gt's fonts. Applied to HTML, PNG
+and Word files.}
 }
 \value{
 A \code{gt_tbl} object.
