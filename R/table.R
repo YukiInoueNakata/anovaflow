@@ -1,9 +1,12 @@
 # 表（gt．APA 形式．design.md 3.2・5・6）
 
-# APA 形式の罫線: 表の上下と見出しの下だけ．本体の横線は引かない
+# APA 形式・日本心理学会の手びきの罫線: 横線は，タイトルの下（列の見出しの上）・列の見出しの下・表の最後の 3 本だけ．
+# タイトルの上には引かない．本体の横線は引かない．タイトルは本文と同じ大きさで左に寄せる
 .asn_gt_apa <- function(g) {
   gt::tab_options(g,
-                  table.border.top.style = "solid", table.border.top.width = gt::px(2), table.border.top.color = "black",
+                  table.border.top.style = "none",
+                  heading.title.font.size = gt::px(14), heading.subtitle.font.size = gt::px(14),
+                  heading.padding = gt::px(4),
                   table.border.bottom.style = "solid", table.border.bottom.width = gt::px(2),
                   table.border.bottom.color = "black",
                   heading.border.bottom.style = "none",
@@ -13,6 +16,24 @@
                   table_body.border.top.style = "none", stub.border.style = "none",
                   heading.align = "left", table.font.size = gt::px(14))
 }
+
+# 要因名などを並べる（英語は "A and B"・"A, B, and C"，日本語は中黒）
+.asn_join_names <- function(x, lang = "en") {
+  if (lang == "ja") return(paste(x, collapse = "\u30fb"))
+  n <- length(x)
+  if (n <= 2) paste(x, collapse = " and ") else paste0(paste(x[-n], collapse = ", "), ", and ", x[n])
+}
+
+# 表のタイトル（design.md 5.4）: text が NULL なら key の雛形から作る．FALSE なら付けない．
+# title_n = TRUE なら後ろに (N = ●) を付ける（N は斜体）．英語（APA）はタイトル全体を斜体にする
+.asn_title <- function(text, n = NULL, lang = "en", title_n = TRUE) {
+  if (isFALSE(text) || is.null(text)) return(NULL)
+  ntxt <- if (title_n && !is.null(n) && !is.na(n)) {
+    if (lang == "ja") paste0("\uff08*N* = ", n, "\uff09") else paste0(" (*N* = ", n, ")")
+  } else ""
+  if (lang == "ja") gt::md(paste0(text, ntxt)) else gt::md(paste0("*", text, gsub("*", "", ntxt, fixed = TRUE), "*"))
+}
+.asn_add_title <- function(g, title) if (is.null(title)) g else gt::tab_header(g, title = title)
 
 .asn_num <- function(x, digits = 2) ifelse(is.na(x), "", formatC(x, digits = digits, format = "f"))
 
@@ -24,8 +45,9 @@
 # - spanner_lines = FALSE で，まとまりの見出しの下の線を消す．
 .asn_table_desc <- function(r, design, show_n = TRUE, digits = 2, lang = "en", lab = NULL, table_rows = NULL,
                             table_cols = NULL, stats = c("side", "stack", "cell"), spanner_lines = TRUE,
-                            gap = 0) {
+                            gap = 0, factor_heads = c("combined", "each"), title = NULL, title_n = TRUE) {
   stats <- match.arg(stats)
+  factor_heads <- match.arg(factor_heads)
   between <- design$between
   wn <- names(design$within_levels)
   all_f <- c(between, wn)
@@ -162,9 +184,13 @@
                                                                               value_cols(j)))
   }
   # 列の見出し: 各段の見出しを，その範囲の最初の列から最後の列まで（間のすき間の列も含めて）掛ける．
-  # 段は一番内側の要因が 1，外側ほど大きい（gt の level）．いちばん上に要因名の見出し
+  # 段は一番内側の要因が 1，外側ほど大きい（gt の level）．
+  # factor_heads = "combined": いちばん上に要因名を 1 段（"C / B"）．
+  # factor_heads = "each": 要因ごとに，水準の見出しの上にその要因名の段を挟む（C → c1・c2 → B → b1・b2・b3）
   if (length(cols_f)) {
     L <- length(cols_f)
+    each <- factor_heads == "each"
+    lev_of <- function(depth) if (each) 2 * (L - depth) + 1 else L - depth + 1
     all_cols <- names(out)
     span_cols <- function(js) {
       first <- match(value_cols(min(js))[1], all_cols)
@@ -185,11 +211,24 @@
           label <- paste0(label, "<br>(<i>n</i> = ", nn, ")")
         }
         g <- gt::tab_spanner(g, label = gt::md(label), columns = gt::all_of(span_cols(js)),
-                             id = paste0("sp", depth, "_", k), level = L - depth + 1)
+                             id = paste0("sp", depth, "_", k), level = lev_of(depth))
+      }
+      if (each) {
+        # この要因の名前を，ひとつ外側の水準の組ごとに掛ける
+        parent <- if (depth > 1) do.call(paste, c(lapply(cols_f[seq_len(depth - 1)], function(f) cc[[f]]), sep = "\r"))
+                  else rep("", n_cols)
+        pg <- unique(parent)
+        for (k in seq_along(pg)) {
+          g <- gt::tab_spanner(g, label = .asn_lab_factor(lab, cols_f[depth]),
+                               columns = gt::all_of(span_cols(which(parent == pg[k]))),
+                               id = paste0("fn", depth, "_", k), level = lev_of(depth) + 1)
+        }
       }
     }
-    g <- gt::tab_spanner(g, label = paste(.asn_lab_factor(lab, cols_f), collapse = " / "),
-                         columns = gt::all_of(span_cols(seq_len(n_cols))), id = "sp_top", level = L + 1)
+    if (!each) {
+      g <- gt::tab_spanner(g, label = paste(.asn_lab_factor(lab, cols_f), collapse = " / "),
+                           columns = gt::all_of(span_cols(seq_len(n_cols))), id = "sp_top", level = L + 1)
+    }
   }
   if (!spanner_lines) {
     # 見出しの下の線は見出しのセルの中の要素に引かれるので，CSS で消す（HTML・PNG に効く）
@@ -197,10 +236,16 @@
     g$`_options`$value[[which(g$`_options`$parameter == "table_id")]] <- tid
     g <- gt::opt_css(g, css = paste0("#", tid, " .gt_column_spanner { border-bottom-style: none !important; }"))
   }
-  if (!any(c(rows_f, cols_f) %in% between)) {
+  # N はタイトルの後ろに書く．タイトルに書かないとき，被験者間の要因が無ければ表の下に書く
+  n_in_title <- title_n && !isFALSE(title)
+  if (!n_in_title && !any(c(rows_f, cols_f) %in% between)) {
     g <- gt::tab_source_note(g, gt::md(paste0("*N* = ", r$n)))
   }
-  g <- gt::tab_header(g, title = .asn_tr("desc", lang))
+  if (is.null(title)) {
+    fs <- .asn_lab_factor(lab, all_f)   # 表の並べ方によらず計画の順
+    title <- sprintf(.asn_tr("title_desc", lang), .asn_lab_dv(lab, r$dv), .asn_join_names(fs, lang))
+  }
+  g <- .asn_add_title(g, .asn_title(title, r$n, lang, title_n))
   if (length(gaps)) g <- gt::cols_align(g, align = "center", columns = gt::all_of(gaps))
   g <- gt::cols_align(g, align = "center", columns = -gt::all_of(stub_cols))
   .asn_gt_apa(g)
@@ -219,7 +264,7 @@
                peta2 = gt::md("*\u03b7*<sub>p</sub><sup>2</sup>"))
   if (!is.null(at)) labs$at <- ""
   g <- gt::cols_label(g, .list = labs)
-  g <- gt::tab_header(g, title = title)
+  g <- .asn_add_title(g, title)
   g <- gt::cols_align(g, align = "center", columns = -"effect")
   .asn_gt_apa(g)
 }
@@ -237,7 +282,7 @@
                p_adj = gt::md("*p*<sub>adj</sub>"))
   if (!is.null(out$at)) labs$at <- ""
   g <- gt::cols_label(g, .list = labs)
-  g <- gt::tab_header(g, title = title)
+  g <- .asn_add_title(g, title)
   g <- gt::tab_source_note(g, paste0(.asn_tr("adjust", lang), ": ", .asn_tr(paste0("adj_", m$adjust[1]), lang),
                                      if (m$statistic[1] == "welch") paste0("; ", .asn_tr("welch_used", lang))))
   g <- gt::cols_align(g, align = "center", columns = -"pair")
@@ -260,6 +305,12 @@
 #' @param spanner_lines Draw lines under grouped column headings.
 #' @param gap Width (mm) of empty columns between groups of columns, so that the lines under
 #'   neighbouring headings do not join: one number, or `c(outer = 3, inner = 1.5)`. 0 (default) adds none.
+#' @param factor_heads Headings of the factors over the columns of the descriptive table:
+#'   `"combined"` (default) puts all factor names in one top row (`C / B`); `"each"` puts each
+#'   factor's name in its own row above its levels (`C`, then `c1 c2`, then `B` under each, then `b1 b2 b3`).
+#' @param title Title of the table. `NULL` (default) makes one from the dependent variable, the
+#'   factors and the kind of table; a string replaces it; `FALSE` gives no title.
+#' @param title_n Add (*N* = ...) after the title (descriptive and ANOVA tables).
 #' @param digits Number of decimals.
 #' @return A `gt_tbl` object.
 #' @examples
@@ -271,8 +322,10 @@
 #' @export
 asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pair = NULL, show_n = TRUE,
                       digits = 2, table_rows = NULL, table_cols = NULL, stats = c("side", "stack", "cell"),
-                      spanner_lines = TRUE, gap = 0) {
+                      spanner_lines = TRUE, gap = 0, factor_heads = c("combined", "each"), title = NULL,
+                      title_n = TRUE) {
   stats <- match.arg(stats)
+  factor_heads <- match.arg(factor_heads)
   tr_q <- rlang::enquo(table_rows)
   tc_q <- rlang::enquo(table_cols)
   table_rows <- if (rlang::quo_is_null(tr_q)) NULL else .asn_names_of(tr_q, NULL)
@@ -291,23 +344,32 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   lab <- res$labels
   if (row$kind == "desc") return(.asn_table_desc(r, res$design, show_n = show_n, digits = digits, lang = lang,
                                                  lab = lab, table_rows = table_rows, table_cols = table_cols,
-                                                 stats = stats, spanner_lines = spanner_lines, gap = gap))
+                                                 stats = stats, spanner_lines = spanner_lines, gap = gap,
+                                                 factor_heads = factor_heads, title = title, title_n = title_n))
+  dv_lab <- .asn_lab_dv(lab, row$dv)
+  make_title <- function(text, n = NULL) {
+    if (isFALSE(title)) return(NULL)
+    .asn_title(if (is.null(title)) text else title, n, lang, title_n)
+  }
   a <- r$anova
   if (row$kind == "anova") {
     k <- if (is.na(row$ref)) which(a$type == "effect" & a$status == "tested") else row$ref
     return(.asn_table_f(NULL, .asn_lab_effect(lab, a$effect[k]), NULL, a$df_corr[k], a$df_error_corr[k], a$f[k],
                         a$p_corr[k], a$peta2[k],
-                        .asn_tr("anova", lang), digits))
+                        make_title(sprintf(.asn_tr("title_anova", lang), dv_lab), r$n), digits))
   }
   if (row$kind == "simple") {
     s <- r$simple
     k <- if (!is.na(row$ref)) row$ref else which(s$effect == row$effect)
     at_txt <- vapply(s$at[k], function(a) .asn_lab_at(lab, a), "")
     return(.asn_table_f(NULL, .asn_lab_effect(lab, s$effect[k]), at_txt, s$df_corr[k], s$df_error_corr[k], s$f[k], s$p_corr[k],
-                        s$peta2[k], .asn_tr("simple", lang), digits))
+                        s$peta2[k], make_title(sprintf(.asn_tr("title_simple", lang), dv_lab)), digits))
   }
   m <- r$mc
   k <- if (row$kind == "pair") row$ref else if (row$at == "*") which(m$effect == row$effect & lengths(m$at) > 0)
        else which(m$group_id == sub(paste0("^", .asn_id_escape(row$dv), "/"), "", row$id))
-  .asn_table_mc(m[k, ], paste0(.asn_tr("mc", lang), ": ", .asn_lab_effect(lab, row$effect)), digits, lang, lab)
+  eff <- .asn_lab_effect(lab, row$effect)
+  ats <- unique(vapply(m$at[k], function(a) .asn_lab_at(lab, a), ""))
+  if (length(ats) == 1 && nzchar(ats)) eff <- paste0(eff, " (", ats, ")")
+  .asn_table_mc(m[k, ], make_title(sprintf(.asn_tr("title_mc", lang), dv_lab, eff)), digits, lang, lab)
 }

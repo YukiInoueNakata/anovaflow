@@ -49,3 +49,7 @@ hint_cind,"For comparisons of within-subject conditions, error = ""cind"" (diffe
 note_box,"Boxes show the interquartile range, thick lines the median, diamonds the mean and points participants.",箱は四分位範囲，太線は中央値，◇は平均，点は個人の値を示す．
 note_violin,"Violins show the distribution of participants' scores; diamonds show the mean.",バイオリンは個人の値の分布，◇は平均を示す．
 note_sig,"Lines show pairs with adjusted p < .05 (* p < .05, ** p < .01, *** p < .001).",線は調整済みの p が .05 未満のペアを示す（* p < .05，** p < .01，*** p < .001）．
+title_desc,Means and Standard Deviations of %1$s by %2$s,%2$sごとの%1$sの平均値と標準偏差
+title_anova,Analysis of Variance for %1$s,%1$sの分散分析表
+title_simple,Simple Effects and Decomposition of Interactions for %1$s,%1$sの単純主効果と交互作用の分解
+title_mc,Multiple Comparisons of %2$s for %1$s,%1$sにおける%2$sの多重比較

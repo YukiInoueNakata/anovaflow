@@ -80,3 +80,45 @@ test_that("gap inserts empty columns between column groups without splitting out
   d0 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B))[["_data"]]
   expect_false(any(startsWith(names(d0), ".gap_")))
 })
+
+test_that("titles are made from the dependent variable and factors, with N in italics", {
+  res <- make_res()
+  g <- asn_table(res, "desc")
+  ttl <- as.character(g[["_heading"]]$title)
+  expect_match(ttl, "Means and Standard Deviations of score by group and time", fixed = TRUE)
+  expect_match(ttl, "(N = 12)*", fixed = TRUE)
+  expect_length(g[["_source_notes"]], 0)
+  # N を付けない・タイトルを替える・付けない
+  expect_false(grepl("N =", as.character(asn_table(res, "desc", title_n = FALSE)[["_heading"]]$title)))
+  expect_match(as.character(asn_table(res, "desc", title = "Table A")[["_heading"]]$title), "Table A", fixed = TRUE)
+  expect_null(asn_table(res, "desc", title = FALSE)[["_heading"]]$title)
+  expect_match(as.character(asn_table(res, "anova")[["_heading"]]$title), "Analysis of Variance for score (N = 12)",
+               fixed = TRUE)
+  expect_match(as.character(asn_table(res, "mc/time@group=exp")[["_heading"]]$title),
+               "Multiple Comparisons of time (group = exp) for score", fixed = TRUE)
+  # 日本語はタイトルを斜体にせず，N だけを斜体に
+  ttl_ja <- as.character(asn_table(make_res("ja"), "desc")[["_heading"]]$title)
+  expect_match(ttl_ja, "*N* = 12", fixed = TRUE)
+  expect_false(startsWith(ttl_ja, "*"))
+})
+
+test_that("no line is drawn above the title", {
+  g <- asn_table(make_res(), "desc")
+  o <- g[["_options"]]
+  expect_equal(o$value[[which(o$parameter == "table_border_top_style")]], "none")
+  expect_equal(o$value[[which(o$parameter == "column_labels_border_top_style")]], "solid")
+})
+
+test_that("factor_heads = 'each' puts each factor name above its levels", {
+  ref_s <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))
+  case <- ref_s$ABsC232
+  res <- anovasan(case$data, dv = "y", between = c("A", "B"), within = "C", id = "s", format = "long", lang = "en")
+  sp <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B), factor_heads = "each")[["_spanners"]]
+  lab <- vapply(sp$spanner_label, as.character, "")
+  expect_equal(sort(unique(sp$spanner_level)), 1:4)
+  expect_equal(sum(sp$spanner_level == 4 & lab == "C"), 1)   # いちばん上に C
+  expect_equal(sum(sp$spanner_level == 2 & lab == "B"), 2)   # c1・c2 の下に B が 1 つずつ
+  expect_false(any(grepl("/", lab, fixed = TRUE)))
+  sp0 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B))[["_spanners"]]
+  expect_true(any(vapply(sp0$spanner_label, as.character, "") == "C / B"))
+})

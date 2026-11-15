@@ -17,7 +17,10 @@ asn_table(
   table_cols = NULL,
   stats = c("side", "stack", "cell"),
   spanner_lines = TRUE,
-  gap = 0
+  gap = 0,
+  factor_heads = c("combined", "each"),
+  title = NULL,
+  title_n = TRUE
 )
 }
 \arguments{
@@ -43,6 +46,15 @@ within-subject factors are columns.}
 
 \item{gap}{Width (mm) of empty columns between groups of columns, so that the lines under
 neighbouring headings do not join: one number, or \code{c(outer = 3, inner = 1.5)}. 0 (default) adds none.}
+
+\item{factor_heads}{Headings of the factors over the columns of the descriptive table:
+\code{"combined"} (default) puts all factor names in one top row (\code{C / B}); \code{"each"} puts each
+factor's name in its own row above its levels (\code{C}, then \verb{c1 c2}, then \code{B} under each, then \verb{b1 b2 b3}).}
+
+\item{title}{Title of the table. \code{NULL} (default) makes one from the dependent variable, the
+factors and the kind of table; a string replaces it; \code{FALSE} gives no title.}
+
+\item{title_n}{Add (\emph{N} = ...) after the title (descriptive and ANOVA tables).}
 }
 \value{
 A \code{gt_tbl} object.
