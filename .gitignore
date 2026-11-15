@@ -77,3 +77,6 @@ site/
 
 # playwright の記録（画面の確かめ）
 .playwright-mcp/
+
+# 設計の文書（手元だけ．公開しない）
+docs/
