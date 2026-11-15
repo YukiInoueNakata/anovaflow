@@ -216,6 +216,7 @@
   .asn_need("openxlsx2", "write Excel files")
   wb <- openxlsx2::wb_workbook()
   sheets <- .asn_sheet_names(names(items))
+  figs <- list()
   for (k in seq_along(items)) {
     x <- items[[k]]
     if (inherits(x, "gt_tbl")) {
@@ -224,8 +225,9 @@
       plots <- if (inherits(x, "ggplot")) list(x) else x
       wb <- openxlsx2::wb_add_worksheet(wb, sheets[k], grid_lines = FALSE)
       for (m in seq_along(plots)) {
-        png <- tempfile(fileext = ".png")
-        ggplot2::ggsave(png, plots[[m]], width = width, height = height, dpi = dpi, bg = "white")
+        ff <- .asn_fig_files(plots[[m]], width, height, dpi)   # PNG と SVG（R/svgblip.R）
+        figs[[length(figs) + 1L]] <- ff
+        png <- ff$png
         rows_per <- ceiling(height * 72 / 15) + 2   # 1 行はおよそ 15 pt
         wb <- openxlsx2::wb_add_image(wb, sheets[k], file = png, width = width, height = height, units = "in",
                                       dims = openxlsx2::wb_dims(1 + (m - 1) * rows_per, 1))
@@ -241,5 +243,6 @@
     on.exit(options(old), add = TRUE)
   }
   openxlsx2::wb_save(wb, file, overwrite = TRUE)
+  if (length(figs)) .asn_ooxml_add_svg(file, vapply(figs, `[[`, "", "png"), vapply(figs, `[[`, "", "svg"))
   invisible(file)
 }

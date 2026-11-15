@@ -1,6 +1,6 @@
 # 書き出し（design.md 9）
 #
-# - 図: png・svg・pdf（ggplot2::ggsave．svg は svglite）．Word は officer で図を貼る．
+# - 図: png・svg・pdf（ggplot2::ggsave．svg は svglite）．Word・Excel には PNG に SVG を添えて貼る（R/svgblip.R．「図形に変換」で編集できる）．
 # - 表: html・png（gt::gtsave．png は webshot2 と Chrome 系のブラウザが要る）・docx（gt::gtsave の後で .asn_docx_fix が罫線とタイトルを直す．R/docx.R）．
 # - まとめて書き出すとき，docx は 1 つのファイル（officer）にまとめ，png・svg は結果ごとのファイルにする．
 #   ファイル名は ID をそのまま使わず，通し番号 + ID の記号を "_" に替えたもの + ID の短いハッシュにする．
@@ -92,8 +92,10 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
   if (inherits(x, "ggplot")) {
     if (ext == "docx") {
       .asn_need("officer", "write Word files")
-      doc <- officer::body_add_gg(officer::read_docx(), x, width = width, height = height, res = dpi)
+      ff <- .asn_fig_files(x, width, height, dpi)   # PNG と SVG（R/svgblip.R．Word で「図形に変換」できる）
+      doc <- officer::body_add_img(officer::read_docx(), ff$png, width = width, height = height)
       print(doc, target = file)
+      .asn_ooxml_add_svg(file, ff$png, ff$svg)
     } else if (ext %in% c("png", "svg", "pdf")) {
       if (ext == "svg") .asn_need("svglite", "write SVG files")
       ggplot2::ggsave(file, x, width = width, height = height, dpi = dpi, bg = "white")
@@ -159,6 +161,7 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
       f <- file.path(dir, "anovasan_results.docx")
       if (file.exists(f) && !overwrite) stop(sprintf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
       doc <- officer::read_docx()
+      figs <- list()
       for (j in jobs) {
         doc <- officer::body_add_par(doc, j$id, style = "heading 2")
         if (j$what == "table") {
@@ -168,13 +171,16 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
         } else {
           p <- asn_fig(res, j$id)
           for (pp in if (inherits(p, "ggplot")) list(p) else p) {
-            doc <- officer::body_add_gg(doc, pp, width = width, height = height, res = dpi)
+            ff <- .asn_fig_files(pp, width, height, dpi)
+            figs[[length(figs) + 1L]] <- ff
+            doc <- officer::body_add_img(doc, ff$png, width = width, height = height)
           }
         }
         out[[length(out) + 1L]] <- data.frame(id = j$id, what = j$what, format = "docx", file = f)
         done <- done + 1L
       }
       print(doc, target = f)
+      .asn_ooxml_add_svg(f, vapply(figs, `[[`, "", "png"), vapply(figs, `[[`, "", "svg"))
     }
     if ("xlsx" %in% format) {
       f <- file.path(dir, "anovasan_results.xlsx")

@@ -69,7 +69,7 @@ asn_table(res, "anova", number = 2, style = "apa")
 
 Error bars: `"sd"` (default), `"se"`, `"ci"`, `"cin"` (Cousineau-Morey) and `"cind"` (difference-adjusted). Figure types: line, bar, box and violin; `points = TRUE` overlays participants.
 
-`asn_report(res)` in a chunk with `results = "asis"` writes headings, tables, figures and statistics. `asn_save()` and `asn_save_all()` write Word, Excel, PNG and SVG files (`asn_save_all(res, dir, format = "xlsx")` gives one workbook with a sheet for each table and figure; Excel tables keep the merged headings, APA rules and italics, numbers are written as numbers, and figures are pasted as images; needs openxlsx2). `asn_relabel()` and `asn_label_template()` change the displayed names of factors and levels without changing numbers or IDs.
+`asn_report(res)` in a chunk with `results = "asis"` writes headings, tables, figures and statistics. `asn_save()` and `asn_save_all()` write Word, Excel, PNG and SVG files (`asn_save_all(res, dir, format = "xlsx")` gives one workbook with a sheet for each table and figure; Excel tables keep the merged headings, APA rules and italics, numbers are written as numbers; needs openxlsx2). Figures in Word and Excel carry an SVG copy (with a PNG fallback for older Office; needs svglite), so you can right-click a figure and choose "Convert to Shape" to edit its lines, points and text in Office. `asn_relabel()` and `asn_label_template()` change the displayed names of factors and levels without changing numbers or IDs.
 
 ## Fine-tuning tables and figures
 
