@@ -5,7 +5,8 @@
 # - まとめて書き出すとき，docx は 1 つのファイル（officer）にまとめ，png・svg は結果ごとのファイルにする．
 #   ファイル名は ID をそのまま使わず，通し番号 + ID の記号を "_" に替えたもの + ID の短いハッシュにする．
 #   ID とファイルの対応表を返し，同じ内容を CSV でも書き出す．
-# - Excel（xlsx）は openxlsx2 で表を組み立てる予定（未実装．2026-11-15 夜の時点で openxlsx2 が入っていない）．
+# - Excel（xlsx）は openxlsx2 で gt の表から組み立てる（R/xlsx.R）．図は画像として貼る．まとめるときは 1 シート 1 表・1 図．
+#   ファイルの拡張子が xlsx でも，図があれば what の既定は表（xlsx は表が主）．
 
 .asn_need <- function(pkg, why) {
   if (!requireNamespace(pkg, quietly = TRUE)) {
@@ -33,7 +34,8 @@
 #'   spacing and fonts, which may override some changes made with gt (see the vignette).
 #' @param id A result ID from [asn_list()].
 #' @param file Output file. The extension chooses the format: `png`, `svg`, `pdf`
-#'   (figures; `png` also for tables), `html` or `docx` (tables; `docx` also for figures).
+#'   (figures; `png` also for tables), `html`, `docx` or `xlsx` (tables; `docx` and `xlsx` also for figures,
+#'   which are pasted into Excel as images).
 #' @param what `"table"` or `"fig"`. By default a figure for `png`/`svg`/`pdf` when the
 #'   result has one, otherwise a table.
 #' @param width,height,dpi Size of figures (inches) and resolution.
@@ -83,6 +85,10 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
 
 # 表（gt）か図（ggplot）を 1 つ書き出す．表の Word は R/docx.R が体裁を直す（表に付けた属性 asn_docx を読む）
 .asn_save_object <- function(x, file, ext, width, height, dpi) {
+  if (ext == "xlsx") {
+    nm <- if (inherits(x, "ggplot")) "Figure" else "Table"
+    return(.asn_write_xlsx(stats::setNames(list(x), nm), file, width, height, dpi))
+  }
   if (inherits(x, "ggplot")) {
     if (ext == "docx") {
       .asn_need("officer", "write Word files")
@@ -92,10 +98,10 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
       if (ext == "svg") .asn_need("svglite", "write SVG files")
       ggplot2::ggsave(file, x, width = width, height = height, dpi = dpi, bg = "white")
     } else {
-      stop("Figures can be saved as png, svg, pdf or docx.", call. = FALSE)
+      stop("Figures can be saved as png, svg, pdf, docx or xlsx.", call. = FALSE)
     }
   } else {
-    if (!ext %in% c("html", "png", "docx")) stop("Tables can be saved as html, png or docx.", call. = FALSE)
+    if (!ext %in% c("html", "png", "docx")) stop("Tables can be saved as html, png, docx or xlsx.", call. = FALSE)
     if (ext == "png") .asn_need("webshot2", "write tables as PNG")
     if (ext == "docx") .asn_gtsave_docx(x, file) else if (ext == "png") .asn_gtsave_png(x, file) else gt::gtsave(x, file)
   }
@@ -110,7 +116,8 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
 #'
 #' @param res An `anovasan` object.
 #' @param dir Output directory.
-#' @param format One or more of `"docx"`, `"png"`, `"svg"`.
+#' @param format One or more of `"docx"`, `"png"`, `"svg"`, `"xlsx"`. `"xlsx"` (not in the default;
+#'   needs openxlsx2) writes one workbook with a sheet for each table and figure.
 #' @param overwrite Overwrite existing files.
 #' @param width,height,dpi Size of figures and resolution.
 #' @return A data frame mapping IDs to files (also written as `files.csv`), invisibly.
@@ -124,7 +131,7 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
 asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite = FALSE, width = 5, height = 3.5,
                          dpi = 300) {
   stopifnot(inherits(res, "anovasan"))
-  format <- match.arg(format, several.ok = TRUE)
+  format <- match.arg(format, c("docx", "png", "svg", "xlsx"), several.ok = TRUE)
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   l <- asn_list(res)
   multi <- length(res$results) > 1
@@ -168,6 +175,15 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
         done <- done + 1L
       }
       print(doc, target = f)
+    }
+    if ("xlsx" %in% format) {
+      f <- file.path(dir, "anovasan_results.xlsx")
+      if (file.exists(f) && !overwrite) stop(sprintf("'%s' exists. Use overwrite = TRUE.", f), call. = FALSE)
+      items <- lapply(jobs, function(j) if (j$what == "table") asn_table(res, j$id) else asn_fig(res, j$id))
+      names(items) <- vapply(seq_along(jobs), function(k) sprintf("%02d_%s", k, jobs[[k]]$id), "")
+      .asn_write_xlsx(items, f, width, height, dpi)
+      for (j in jobs) out[[length(out) + 1L]] <- data.frame(id = j$id, what = j$what, format = "xlsx", file = f)
+      done <- done + length(jobs)
     }
     i <- 0L
     for (fmt in intersect(format, c("png", "svg"))) {

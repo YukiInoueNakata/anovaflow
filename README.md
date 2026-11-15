@@ -46,7 +46,7 @@ R Markdown の本文では `` `r asn_stat(res, "anova/group:time")` `` のよう
 | `asn_table()` | 表（gt．日本心理学会の手びきと APA 第 7 版の体裁．タイトルと (*N* = ●) を自動で付け，`number`・`style`・`stub_label` で番号・罫線・見出しを選ぶ） |
 | `asn_fig()` | 図（ggplot．エラーバーは SD・SE・CI・cin・cind） |
 | `asn_report()` | R Markdown の見出しつきの出力 |
-| `asn_save()`・`asn_save_all()` | 表と図の書き出し（docx・png・svg ほか） |
+| `asn_save()`・`asn_save_all()` | 表と図の書き出し（docx・xlsx・png・svg ほか） |
 | `asn_label_template()`・`asn_relabel()` | 表示のラベルの辞書（CSV）のひな形と付け替え |
 
 ### 主な引数

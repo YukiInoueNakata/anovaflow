@@ -19,7 +19,8 @@ asn_save_all(
 
 \item{dir}{Output directory.}
 
-\item{format}{One or more of \code{"docx"}, \code{"png"}, \code{"svg"}.}
+\item{format}{One or more of \code{"docx"}, \code{"png"}, \code{"svg"}, \code{"xlsx"}. \code{"xlsx"} (not in the default;
+needs openxlsx2) writes one workbook with a sheet for each table and figure.}
 
 \item{overwrite}{Overwrite existing files.}
 

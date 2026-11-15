@@ -24,7 +24,8 @@ spacing and fonts, which may override some changes made with gt (see the vignett
 \item{id}{A result ID from \code{\link[=asn_list]{asn_list()}}.}
 
 \item{file}{Output file. The extension chooses the format: \code{png}, \code{svg}, \code{pdf}
-(figures; \code{png} also for tables), \code{html} or \code{docx} (tables; \code{docx} also for figures).}
+(figures; \code{png} also for tables), \code{html}, \code{docx} or \code{xlsx} (tables; \code{docx} and \code{xlsx} also for figures,
+which are pasted into Excel as images).}
 
 \item{what}{\code{"table"} or \code{"fig"}. By default a figure for \code{png}/\code{svg}/\code{pdf} when the
 result has one, otherwise a table.}

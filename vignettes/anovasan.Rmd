@@ -159,8 +159,12 @@ asn_table(res_ja, "desc")
 ```{r, eval = FALSE}
 asn_save(res, "desc", "desc.png")            # 図
 asn_save(res, "anova", "anova.docx")         # 表（Word）
+asn_save(res, "anova", "anova.xlsx")         # 表（Excel）
 asn_save_all(res, "out", format = c("docx", "svg"))   # まとめて
+asn_save_all(res, "out", format = "xlsx")    # Excel の 1 つのファイル（1 シートに 1 つの表か図）
 ```
+
+Excel には，表を見出しの段・結合したセル・APA の罫線のまま書きます．数値は数値のセルとして書き，小数の桁は表示の書式で保ちます（*p* の「.045」のように先頭の 0 を外した値は文字のまま）．*M*・*SD*・(*n* = ●) の斜体も保ち，日本語の字は游明朝，英数字は Times New Roman で書きます．図は画像として貼ります．Excel への書き出しには openxlsx2 パッケージが要ります．
 
 Rscript から日本語の図を PDF に描くと，フォントが無いという警告が出ることがあります．そのときは PNG か SVG に書き出すか，`lang = "en"` で英語の出力にしてください．
 
