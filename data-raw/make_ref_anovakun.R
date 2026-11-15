@@ -1,4 +1,4 @@
-# 原版 anovakun 4.9.0 を手元で実行し，一致テストの参照の数値を作る（design.md 2.7）
+# 原版 anovakun 4.9.0 を手元で実行し，一致テストの参照の数値を作る
 #
 # - 原版のコードはリポジトリに入れない（legacy/ は .gitignore）．このスクリプトは手元にある原版を読むだけ．
 # - 出力は数値だけ: tests/testthat/fixtures/ref_anovakun.rds
@@ -111,7 +111,7 @@ cases$AsBC <- run_case("AsBC", w, "AsBC", list(2, 2, 2), "A", c("B", "C"))
 
 # 8. ABsC: 被験者間 2 × 3（人数がそろわない．各セル 2 人以上）× 被験者内 2
 # 原版の説明にある ABsC の例（1 人だけのセルがある）は，原版 4.9.0 で警告が出て F が計算されない
-# （legacy-structure.md 8.）ので参照に使わない．
+# （8.）ので参照に使わない．
 cells <- expand.grid(B = c("b1", "b2", "b3"), A = c("a1", "a2"), stringsAsFactors = FALSE)[, c("A", "B")]
 ns <- c(3, 2, 4, 3, 5, 2)
 w <- cells[rep(seq_len(nrow(cells)), ns), ]
@@ -127,7 +127,7 @@ w <- data.frame(A = grp)
 for (j in seq_along(mu)) w[[paste0(rep(c("b1", "b2"), each = 3), rep(c("c1", "c2", "c3"), 2))[j]]] <- base + r1(n, mu[j], 1.5)
 cases$AsBC_unbal <- run_case("AsBC_unbal", w, "AsBC", list(3, 2, 3), "A", c("B", "C"), measured = "A")
 
-# 10. sABC: 被験者内 2 × 2 × 3（2026-11-14 Codex のレビューで追加）
+# 10. sABC: 被験者内 2 × 2 × 3
 n <- 9; base <- r1(n, 0, 2)
 mu <- c(10, 11, 12, 10, 12, 14, 11, 11, 13, 12, 14, 17)
 w <- data.frame(row.names = seq_len(n))
@@ -135,7 +135,7 @@ nm <- paste0(rep(c("a1", "a2"), each = 6), rep(rep(c("b1", "b2"), each = 3), 2),
 for (j in seq_along(mu)) w[[nm[j]]] <- base + r1(n, mu[j], 1.5)
 cases$sABC <- run_case("sABC", w, "sABC", list(2, 2, 3), character(0), c("A", "B", "C"), measured = "C")
 
-# 11. ABsCD: 被験者間 2 × 2（人数がそろわない）× 被験者内 2 × 2（2026-11-14 Codex のレビューで追加）
+# 11. ABsCD: 被験者間 2 × 2（人数がそろわない）× 被験者内 2 × 2
 cells <- expand.grid(B = c("b1", "b2"), A = c("a1", "a2"), stringsAsFactors = FALSE)[, c("A", "B")]
 ns <- c(4, 6, 5, 3)
 w <- cells[rep(seq_len(nrow(cells)), ns), ]

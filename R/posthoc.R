@@ -1,12 +1,12 @@
 # 多重比較（主効果のペアごとの比較）
 #
-# 根拠（design.md 2.1．原版のコードは使わない）:
+# 根拠（原版のコードは使わない）:
 # - 調整: Shaffer (1986) の逐次棄却型の Bonferroni の修正（基本形．仮説の数の上限を，k 個の平均の
 #   ペアの比較で同時に正しくありうる帰無仮説の数の集合から取る）．Holm (1979)．Bonferroni．
 # - Welch 型: Keselman, Keselman, & Shaffer (1991) の統計量（セルごとの分散）と
 #   Welch-Satterthwaite の近似自由度．
 #
-# 統計量の組み立て（原版の出力と照らして確かめた．2026-11-15）:
+# 統計量の組み立て（原版の出力と照らして確かめた）:
 # 比べるペア（水準 i と l）ごとに被験者ごとの得点を作る．
 # - 被験者内の要因: 得点は「水準 i のセルの平均 - 水準 l のセルの平均」（ほかの被験者内の要因は
 #   等しい重みで平均する）．推定値は被験者間のセルごとの平均の重みなしの平均．
@@ -79,7 +79,7 @@
 #' @param method 調整の方法（.asn_p_adjust）
 #' @param welch TRUE なら Welch 型の統計量（Keselman-Keselman-Shaffer）と Welch-Satterthwaite の自由度
 #' @param pooled_error 合算の誤差を外から与えるとき c(ms = 平均平方, df = 自由度)．被験者間だけの計画の
-#'   単純主効果の中の多重比較で，全体の分析の誤差を使うため（design.md 2.4）．welch = TRUE では使わない
+#'   単純主効果の中の多重比較で，全体の分析の誤差を使うため．welch = TRUE では使わない
 #' @return ペアごとの表（tibble）．水準ごとの周辺の平均（mean1・mean2），level1 - level2 の差，t（符号つき），df，p，
 #'   status（"tested"・"untestable_small_cell"・"untestable_no_error_df"・"untestable_zero_variance"），調整済みの p
 #' @noRd
@@ -144,7 +144,7 @@
     list(est = est, se = se, df = df, status = status)
   }
 
-  # 水準ごとの周辺の平均（被験者間のセルの平均の重みなしの平均．design.md 2.9）
+  # 水準ごとの周辺の平均（被験者間のセルの平均の重みなしの平均）
   cell_means <- function(score) vapply(idx, function(i) mean(score[i]), 1)
   marg <- if (is_within) {
     vapply(level_score, function(sc) mean(cell_means(sc)), 1)

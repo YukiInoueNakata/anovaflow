@@ -1,4 +1,4 @@
-# 印刷（原版風の表と結果の一覧．design.md 3.1・3.2・8）
+# 印刷（原版風の表と結果の一覧）
 
 # 見出しの言葉（inst/i18n/messages.csv．R のコードに ASCII 以外の文字を書かないため，実行時に読む）
 .asn_dict_env <- new.env(parent = emptyenv())

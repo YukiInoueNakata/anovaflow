@@ -1,7 +1,7 @@
-# 図（ggplot．design.md 4）
+# 図（ggplot）
 
 # 要因の役割: 指定が無ければ「被験者内（設計の順）→ 被験者間（設計の順）」で横軸 → 線 → パネルに入れる．
-# 入りきらない要因は，その水準ごとに別の図にする（design.md 4.3）
+# 入りきらない要因は，その水準ごとに別の図にする
 .asn_fig_roles <- function(factors, within_names, fig_x = NULL, fig_trace = NULL, fig_panel = NULL) {
   given <- c(x = fig_x, trace = fig_trace, panel = fig_panel)
   if (anyDuplicated(given)) stop("The same factor is given to two roles.", call. = FALSE)
@@ -265,7 +265,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   }
   desc$.err <- switch(err_kind, sd = desc$sd, se = desc$se, ci = desc$ci_upper - desc$mean,
                       cin = desc$cin_upper - desc$mean, cind = desc$cind_upper - desc$mean)
-  # 被験者内の要因があるのに SD か SE なら，cind が向いていると 1 度だけ案内する（design.md 4.2）
+  # 被験者内の要因があるのに SD か SE なら，cind が向いていると 1 度だけ案内する
   if (error %in% c("sd", "se") && length(wn) && !isTRUE(getOption("anovasan.hint_cind_shown"))) {
     options(anovasan.hint_cind_shown = TRUE)
     hint <- .asn_tr("hint_cind", lang)   # 日英の文は messages.csv から引く（po/ の訳の対象ではない）
@@ -317,7 +317,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   stats::setNames(out, unique(split_key))
 }
 
-# 従属変数をまとめた図（2026-11-15 ユーザー提案）: 従属変数ごとにパネルを分け，縦軸の目盛りは従属変数ごと．
+# 従属変数をまとめた図: 従属変数ごとにパネルを分け，縦軸の目盛りは従属変数ごと．
 # パネルの中の要因の役割は 1 つの従属変数の図と同じ．群の人数が従属変数のあいだでそろわなければ (n = ●) を出さない
 .asn_fig_multi <- function(res, dvs, error, type, fig_x = NULL, fig_trace = NULL, fig_panel = NULL, show_n = TRUE,
                            points = FALSE) {
@@ -400,7 +400,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   stats::setNames(out, unique(split_key))
 }
 
-# "水準名\n(n = 6)" を，n を斜体にした plotmath の式にする（2026-11-15 ユーザー「なんとかクリアしたい」）．
+# "水準名\n(n = 6)" を，n を斜体にした plotmath の式にする．
 # 横軸は 2 行（two_lines = TRUE），凡例とパネルの見出しは 1 行（2 行だと凡例の項目が重なるため）．
 # 水準名は文字の定数として式に入れるので，記号を含んでも式として解釈されない．(n = ●) の無い名前はそのまま文字で返す
 .asn_n_exprs <- function(x, two_lines = FALSE) {

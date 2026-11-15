@@ -1,4 +1,4 @@
-# 入口の関数 anovasan()（design.md 1〜3）
+# 入口の関数 anovasan()
 
 #' Factorial ANOVA with automatic follow-up tests
 #'
@@ -77,7 +77,7 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
                         na_strings = na_strings, decimal_mark = decimal_mark, big_mark = big_mark)
   guess <- .asn_guess_note(input, .asn_lang(lang))   # within_names を省いて仮の名前を付けたら知らせて進める
   if (!is.null(guess)) message(guess)
-  # 数値にできなかった値（原版と同じく欠損とみなす．design.md 1.5b）
+  # 数値にできなかった値（原版と同じく欠損とみなす）
   cv <- input$conversions
   if (!is.null(cv)) {
     bad <- cv[cv$kind %in% c("non_numeric", "comma_ambiguous"), ]
@@ -134,7 +134,7 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
   res
 }
 
-# 出力の言語（引数 > options(anovasan.lang) > R の言語の設定．仮決め 2026-11-15）
+# 出力の言語（引数 > options(anovasan.lang) > R の言語の設定）
 .asn_lang <- function(lang = NULL) {
   if (is.null(lang)) lang <- getOption("anovasan.lang", NULL)
   if (is.null(lang)) {
@@ -144,7 +144,7 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
   match.arg(lang, c("ja", "en"))
 }
 
-# 1 つの従属変数の分析（design.md 1.6: 従属変数ごとに完結させる）
+# 1 つの従属変数の分析（従属変数ごとに完結させる）
 .asn_analyze_dv <- function(input, v, settings) {
   cc <- .asn_complete_cases(input, v, min_n = settings$min_n, small_cell = settings$small_cell)
   d <- cc$data
@@ -153,7 +153,7 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
   type <- settings$type
   core <- .asn_anova_core(d, ".id", v, between, wl, type = type, measured = settings$measured)
 
-  # 球面性（被験者内の要因があるとき）と補正の方法（design.md 2.8．既定は常に GG．2026-11-15 ユーザー決定）
+  # 球面性（被験者内の要因があるとき）と補正の方法（既定は常に GG）
   sph <- if (length(wl)) .asn_sphericity(d, ".id", v, between, wl, test = settings$sph_test) else NULL
   sph_method <- settings$sphericity
   tab <- .asn_apply_epsilon(core, sph, if (is.null(sph)) "none" else sph_method, sph_alpha = settings$sph_alpha)
@@ -179,7 +179,7 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
        desc = .asn_descriptives(d, ".id", v, between, wl), notes = notes)
 }
 
-# check = FALSE のときの「大きな崩れ」の 1 行の注意（design.md 2.8）．球面性は補正しないとき（sphericity = "none"）
+# check = FALSE のときの「大きな崩れ」の 1 行の注意．球面性は補正しないとき（sphericity = "none"）
 # だけ出す．Global の行と 2 水準の効果を除き，検定が p < .001 か GG < .75．等分散性は p < .001
 .asn_assumption_notes <- function(sph, levene, check, sph_method = "none") {
   if (check) return(character(0))

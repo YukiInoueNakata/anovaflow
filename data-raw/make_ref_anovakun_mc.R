@@ -1,4 +1,4 @@
-# 原版 anovakun 4.9.0 を手元で実行し，主効果の多重比較の参照の数値を作る（design.md 2.7）
+# 原版 anovakun 4.9.0 を手元で実行し，主効果の多重比較の参照の数値を作る
 #
 # - make_ref_anovakun.R と同じく，原版のコードはリポジトリに入れず，手元にある原版を読むだけ．
 # - 出力は数値だけ: tests/testthat/fixtures/ref_anovakun_mc.rds

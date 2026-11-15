@@ -1,4 +1,4 @@
-# 2026-11-15 の表と書き出しのレビュー（notes/codex/2026-11-15_code-review-table.md）の指摘ごとのテスト
+# 表と書き出しのレビューの指摘ごとのテスト
 
 doc_xml <- function(f) {
   ex <- tempfile("x_")

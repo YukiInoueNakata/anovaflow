@@ -1,10 +1,10 @@
 # 単純主効果と高次の交互作用の分解
 #
 # m 要因の交互作用を，含まれる要因のそれぞれについて，その水準ごとにデータを分け，残りの (m - 1) 要因の
-# 交互作用を検定する（design.md 2.3）．m = 2 なら単純主効果，m >= 3 なら単純交互作用．
-# m >= 3 の分解は原版に自動の処理が無いので，design.md 2.3・2.4 で定義した規則による（原版との照合は無い）．
+# 交互作用を検定する．m = 2 なら単純主効果，m >= 3 なら単純交互作用．
+# m >= 3 の分解は原版に自動の処理が無いので，このパッケージで決めた規則による（原版との照合は無い）．
 #
-# 方法（design.md 2.3・2.4．原版の出力と照らして確かめた．2026-11-15）:
+# 方法（原版の出力と照らして確かめた）:
 # - 交互作用 X:Y の「Y = y での X の単純主効果」は，Y = y のデータだけを取り出し，Y を除いた残りの要因を
 #   すべてモデルに残して分散分析をし直したときの X の主効果の平方和と自由度とする．
 # - 誤差:
@@ -16,8 +16,7 @@
 #   全体の計画が被験者間だけで合算の統計量のときは，誤差を全体の分析の誤差に差し替える．
 #   Welch 型は取り出したデータのセルごとの分散を使う．
 # - 分解を何段も続けるときも，計画の型は最初の全体の計画で 1 回だけ判定し，被験者間だけなら最初の全体の
-#   分析の誤差を使う（design.md 2.4）．そのため，最初の計画から作った文脈（context）を次の段に渡す
-#   （2026-11-15 レビュー #2）．
+#   分析の誤差を使う．そのため，最初の計画から作った文脈（context）を次の段に渡す
 
 # 分解の文脈: 最初の全体の計画が被験者間だけか，その全体の分析の誤差（被験者間だけのとき）
 .asn_decomp_context <- function(data, id, dv, between = character(0), within_levels = list(), type = 3,
@@ -33,7 +32,7 @@
 }
 
 # 取り出したデータで残りの計画が分析できないときの理由（できれば NULL）．
-# 被験者間の要因の水準が 1 つしか残らない，またはセルが空になる（2026-11-15 レビュー #6）
+# 被験者間の要因の水準が 1 つしか残らない，またはセルが空になる
 .asn_subset_problem <- function(sub) {
   if (length(sub$between) == 0) {
     return(NULL)
@@ -75,13 +74,13 @@
 #'
 #' @inheritParams .asn_anova_core
 #' @param effect 交互作用に含まれる要因の名前（2 つ以上）
-#' @param error "auto"（design.md 2.4 の規則）か "subset"（いつも取り出したデータの誤差）
+#' @param error "auto"（既定の規則）か "subset"（いつも取り出したデータの誤差）
 #' @param sphericity 補正の方法（.asn_choose_epsilon）．被験者内の要因を含む効果で，分けたデータで計算し直した
 #'   球面性検定とイプシロンを使う（原版も分けたデータで計算し直す）
 #' @param sph_test 球面性検定の種類（"mauchly" か "mendoza"）
 #' @param sph_alpha sphericity = "auto_gg" の判定の基準
 #' @param context 分解の文脈（.asn_decomp_context）．分解を何段も続けるとき，最初の全体の計画から作ったものを
-#'   渡す（design.md 2.4）．NULL なら data を最初の全体の計画とみなして作る
+#'   渡す．NULL なら data を最初の全体の計画とみなして作る
 #' @return 行ごとの表（tibble）．target（検定する効果．"A" や "A:B"），at_factor・at_level（固定した要因と水準），
 #'   ss・df・ss_error・df_error・error_source（"overall" か "subset"）・f・p・peta2・status・note
 #'   （status が "untestable_design" のときの理由）．球面性の列 sph_statistic・sph_chi・sph_df・sph_p・eps_lb・

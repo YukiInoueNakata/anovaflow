@@ -104,7 +104,7 @@ test_that("three-way decomposition in a between-only design uses the overall err
   expect_true(all(got2$df_error == e$df))
 })
 
-# レビュー #2（Codex の再現例）: 分解を続けるとき，計画の型と誤差は最初の全体の計画で決める
+# レビュー #2: 分解を続けるとき，計画の型と誤差は最初の全体の計画で決める
 test_that("a mixed design keeps subset errors after a within factor is fixed (review #2)", {
   case <- ref_s$ABsC232
   d <- case$data
@@ -231,7 +231,7 @@ test_that("choosing epsilons: auto_gg, unavailable test or epsilon", {
   expect_equal(ch$eps, c(1, 1))
   expect_equal(ch$used, c("hf", "none"))
   expect_equal(ch$note, c(NA, "epsilon_unavailable"))
-  # 基準ちょうどの p は補正しない（p < 基準で判定．design.md 2.7 (c)）
+  # 基準ちょうどの p は補正しない（p < 基準で判定）
   ch <- anovasan:::.asn_choose_epsilon("auto_gg", sph_p = 0.05, lb = .5, gg = .7, hf = .8, cm = .7)
   expect_equal(ch$used, "none")
 })

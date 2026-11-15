@@ -51,7 +51,7 @@ test_that("Mendoza's test matches anovakun with one group", {
   }
 })
 
-# 多群の Mendoza の検定（2026-11-14 ユーザー決定: 論文の式 (3) に従う）．
+# 多群の Mendoza の検定．
 # 原版は群の行列に N_g × 共分散行列（論文の A_g の N_g / (N_g - 1) 倍）を使う．
 # 人数がそろえば倍率は打ち消し合い，そろわなければ値が違う．
 mendoza_by_scale <- function(case, scale_to_original) {
@@ -188,7 +188,7 @@ test_that("Mauchly's test and GG/HF corrections equal stats::mauchly.test and an
     got <- anovasan:::.asn_sphericity(x$long, "s", "y", cs$between, x$wl, test = "mauchly")
     expect_equal(got$statistic, unname(mt$statistic), tolerance = 1e-10)
     # p: 2 次の項 omega_2 は Anderson の式（すべての項に同じ次元 pp）．R の mauchly.test は 1 か所（3 * p）で
-    # 変換前の列の数 p を使うので，pp >= 3 では p がわずかにずれる（2026-11-15 確認）．両方を式から再現する
+    # 変換前の列の数 p を使うので，pp >= 3 では p がわずかにずれる（確認）．両方を式から再現する
     pp <- cs$k - 1
     nu <- fit$df.residual
     z <- -nu * (1 - (2 * pp^2 + pp + 2) / (6 * pp * nu)) * log(got$statistic)
@@ -221,7 +221,7 @@ test_that("Mauchly's W does not underflow with many participants (review #5)", {
   expect_equal(got$statistic, unname(mt$statistic), tolerance = 1e-10)
 })
 
-# 互換の設定（design.md 2.7 (a)）: sphericity = "auto_gg", sph_alpha = .10 は原版の auto = TRUE と同じ補正をする．
+# 互換の設定: sphericity = "auto_gg", sph_alpha = .10 は原版の auto = TRUE と同じ補正をする．
 # 多群で人数のそろわない計画は Mendoza の検定の値が違う（構造メモ 8．）ので除く
 for (nm in c("sA", "sAB", "sABC", "AsBC")) {
   test_that(paste0("auto_gg with sph_alpha = .10 matches anovakun auto = TRUE: ", nm), {

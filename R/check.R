@@ -1,4 +1,4 @@
-# 入力の事前チェック asn_check()（design.md 1.5b）
+# 入力の事前チェック asn_check()
 
 #' Check the input before the analysis
 #'

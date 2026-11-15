@@ -1,4 +1,4 @@
-# ラベルの付け替え（design.md 7）
+# ラベルの付け替え
 #
 # 要因名・水準名・従属変数名を表示のときだけ付け替える．データの値・計算・ID は元の名前のまま．
 # 辞書は CSV（UTF-8．BOM があってもよい）か data.frame（列 kind・factor・level・label）か，
@@ -50,7 +50,7 @@
   stop("'labels' must be a CSV file, a data frame or a list.", call. = FALSE)
 }
 
-# データと照らして警告する（design.md 7）
+# データと照らして警告する
 .asn_check_labels <- function(lab, design, level_values) {
   if (is.null(lab)) return(invisible(NULL))
   msgs <- character(0)

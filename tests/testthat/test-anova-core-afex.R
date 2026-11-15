@@ -1,4 +1,4 @@
-# 分散分析の本体を，別のパッケージ（afex のタイプ III）とも照らす（原版との一致は互換を示すだけなので．design.md 2.7）
+# 分散分析の本体を，別のパッケージ（afex のタイプ III）とも照らす（原版との一致は互換を示すだけなので）
 
 ref <- readRDS(test_path("fixtures", "ref_anovakun.rds"))
 

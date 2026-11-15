@@ -1,4 +1,4 @@
-# 編集できる図（2026-11-15）
+# 編集できる図
 # Word・Excel に貼る図に，PNG に加えて同じ図の SVG を持たせる（Office 2016 以降が読む asvg:svgBlip の拡張）．
 # Office は SVG のほうを表示し，図を右クリックして「図形に変換」すると，線・点・文字を 1 つずつ直せる．
 # SVG を読めない古い Office は PNG を表示する．SVG は svglite で書くので，svglite が無ければ PNG だけを貼る．

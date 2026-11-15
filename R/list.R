@@ -1,4 +1,4 @@
-# 結果の一覧と取り出し（design.md 3.2）
+# 結果の一覧と取り出し
 
 # 1 つの従属変数の結果の一覧（ID の頭の従属変数名は付けない）
 .asn_index_dv <- function(r, between, within_names) {

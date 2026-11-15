@@ -1,4 +1,4 @@
-# Excel（xlsx）への書き出し（design.md 9．2026-11-15 ユーザー了承: openxlsx2 を入れる）
+# Excel（xlsx）への書き出し
 #
 # gt の表から組み立てる（gt は xlsx を書けないため）．asn_table() の表ならどれでも同じ手順で書ける．
 # - 上から: 番号の行（"Table"）・タイトル・まとまりの見出しの段・列の見出し・本体（まとまりの行を挟む）・注．
@@ -249,7 +249,7 @@
     }
   }
   # R_ZIPCMD が指す zip が無いと，openxlsx2 はそれを呼んで失敗する（Windows の R CMD は R_ZIPCMD=zip にするが，
-  # Rtools が無ければ zip.exe は無い．2026-11-15 R CMD check で確認）．そのときは utils::zip を使わせない
+  # Rtools が無ければ zip.exe は無い．R CMD check で確認）．そのときは utils::zip を使わせない
   # （openxlsx2 は Windows の tar か zip パッケージで書く）
   zc <- Sys.getenv("R_ZIPCMD")
   if (nzchar(zc) && !nzchar(Sys.which(zc))) {

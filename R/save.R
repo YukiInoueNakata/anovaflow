@@ -1,4 +1,4 @@
-# 書き出し（design.md 9）
+# 書き出し
 #
 # - 図: png・svg・pdf（ggplot2::ggsave．svg は svglite）．Word・Excel には PNG に SVG を添えて貼る（R/svgblip.R．「図形に変換」で編集できる）．
 # - 表: html・png（gt::gtsave．png は webshot2 と Chrome 系のブラウザが要る）・docx（gt::gtsave の後で .asn_docx_fix が罫線とタイトルを直す．R/docx.R）．
@@ -55,7 +55,7 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
     stop(gettextf("'%s' exists. Use overwrite = TRUE.", file), call. = FALSE)
   }
   ext <- tolower(tools::file_ext(file))
-  # 手を加えた表（gt）や図（ggplot）をそのまま渡したとき（2026-11-15．微調整の後も Word の体裁を保つため）
+  # 手を加えた表（gt）や図（ggplot）をそのまま渡したとき（微調整の後も Word の体裁を保つため）
   if (inherits(res, "gt_tbl") || inherits(res, "ggplot")) {
     return(.asn_save_object(res, file, ext, width, height, dpi))
   }

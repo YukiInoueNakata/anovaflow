@@ -4,7 +4,7 @@ ref_s <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))
 ref_mc <- readRDS(test_path("fixtures", "ref_anovakun_mc.rds"))
 wl_of <- function(case) lapply(stats::setNames(case$within, case$within), function(f) levels(case$data[[f]]))
 
-# 原版は p < .10（記号 +）で下位検定に進む（legacy-structure.md）．post_alpha = .10 で同じ組になるか
+# 原版は p < .10（記号 +）で下位検定に進む．post_alpha = .10 で同じ組になるか
 for (case in ref_s) {
   test_that(paste0("follow-up tests match the set run by anovakun (p < .10): ", case$name), {
     fu <- anovasan:::.asn_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = 0.10)

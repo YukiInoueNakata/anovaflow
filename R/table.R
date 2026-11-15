@@ -1,4 +1,4 @@
-# 表（gt．APA 形式．design.md 3.2・5・6）
+# 表（gt．APA 形式）
 
 # APA 形式・日本心理学会の手びきの罫線: 横線は，タイトルの下（列の見出しの上）・列の見出しの下・表の最後の 3 本だけ．
 # タイトルの上には引かない．本体の横線は引かない．タイトルは本文と同じ大きさで左に寄せる．
@@ -44,13 +44,13 @@
   sub("^(\\s*)([-+])(\\s)", "\\1\\\\\\2\\3", x, perl = TRUE)        # 行の頭の "- " "+ "
 }
 
-# 英語の自動のタイトルを APA の Title Case にする（2026-11-15 ユーザー「APA を既定に」）．
+# 英語の自動のタイトルを APA の Title Case にする．
 # 先頭の語，コロンの後の語，4 文字以上の語と主な語は頭を大文字に，3 文字以下の冠詞・接続詞・前置詞は小文字のまま．
 # 要因名・従属変数名・水準名も同じ規則で頭だけ大文字にする．大文字を含む語（pH・iPhone・SD）と，文字で始まらない
 # 語（(*N* など）は書いたとおり．ハイフンでつないだ語はそれぞれの部分に当てる（Self-Report）．
 # 利用者が title = で渡した文字には当てない．options(anovasan.title_case = FALSE) で止められる
 # 名前の語には .asn_tn() で印（\001）を付けておき，小さい語の規則を当てない（要因名 "a" が冠詞と取り違えられて
-# "by a and Time" になったため．2026-11-15 Word の確認で見つけた）．印はここで必ず外す
+# "by a and Time" になったため．Word の確認で見つけた）．印はここで必ず外す
 .asn_title_case <- function(x, lang = "en") {
   if (lang != "en" || !isTRUE(getOption("anovasan.title_case", TRUE))) return(gsub("\001", "", x, fixed = TRUE))
   minor <- c("a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet", "as", "at", "by", "in", "of", "off",
@@ -93,7 +93,7 @@
   if (n <= 2) paste(x, collapse = " and ") else paste0(paste(x[-n], collapse = ", "), ", and ", x[n])
 }
 
-# 表のタイトル（design.md 5.4）: text が NULL なら key の雛形から作る．FALSE なら付けない．
+# 表のタイトル: text が NULL なら key の雛形から作る．FALSE なら付けない．
 # title_n = TRUE なら後ろに (N = ●) を付ける（N は斜体）．英語（APA）はタイトル全体を斜体にする
 .asn_title <- function(text, n = NULL, lang = "en", title_n = TRUE) {
   if (isFALSE(text) || is.null(text)) return(NULL)
@@ -104,12 +104,12 @@
 }
 .asn_add_title <- function(g, title) if (is.null(title)) g else gt::tab_header(g, title = title)
 
-# 仕上げ（design.md 13 節）:
+# 仕上げ:
 # - style = "jpa": 日本心理学会の手びき（2022）の見本どおり，いちばん上の線だけ太く．
 #   style = "apa": APA Style の見本どおり，線はすべて同じ細さ．
 # - number: 表の番号の行をタイトルの上に出す（APA と日本心理学会の手びきの形．タイトルはその下の行）．APA は太字，jpa は細字．
 #   TRUE（既定）は番号を空けた "Table"（文書の側で番号を入れる），数か文字は "Table 1"，FALSE か NULL は出さない．
-#   既定は options(anovasan.number = FALSE) で変えられる（2026-11-15 ユーザー決定）
+#   既定は options(anovasan.number = FALSE) で変えられる
 # - font: c(英数字の字体, 日本語の字体)．HTML では後ろに Mac の明朝体と serif を足す．Word では R/docx.R が
 #   前の 2 つを rFonts（ascii・hAnsi と eastAsia）に書く
 .asn_finish_table <- function(g, style = "jpa", number = NULL, stub_label = NULL, font = NULL) {
@@ -140,7 +140,7 @@
 
 .asn_num <- function(x, digits = 2) ifelse(is.na(x), "", formatC(x, digits = digits, format = "f"))
 
-# 記述統計の表（design.md 5.1・5.2・6）
+# 記述統計の表
 # - 行と列に置く要因: table_rows・table_cols（書いた順に外側 → 内側）．既定は被験者間を行，被験者内を列．
 #   片方だけ指定したら残りをもう片方に設計の順で入れる．両方を指定して残った要因は列の一番内側に足して知らせる．
 # - stats: "side"（M と SD を横に並べる）・"stack"（SD を括弧で次の行）・"cell"（"3.25 (0.84)" を 1 つのセル）．
@@ -255,7 +255,7 @@
   }
   out <- cbind(stub, as.data.frame(vals, stringsAsFactors = FALSE))
   if (!ncol(stub)) out <- cbind(data.frame(.r_ = rep("", nrow(out))), out)
-  # すき間の列（design.md 5.2．A 方式）: 列のまとまりの間に中身が空の細い列を挟み，見出しの下の線を切る．
+  # すき間の列（A 方式）: 列のまとまりの間に中身が空の細い列を挟み，見出しの下の線を切る．
   # 一番外側の要因の水準が変わるところは outer，それより内側だけが変わるところは inner の幅（mm）
   gap_w <- .asn_gap_widths(gap)
   gaps <- character(0)
@@ -333,7 +333,7 @@
         js <- which(key == groups[k])
         f <- cols_f[depth]
         label <- .asn_md_escape(.asn_lab_level(lab, f, cc[[f]][js[1]]))
-        # (n = ●) は列の被験者間の要因のうち一番内側の段だけ（design.md 6 節．外側の見出しには書かない）
+        # (n = ●) は列の被験者間の要因のうち一番内側の段だけ（外側の見出しには書かない）
         if (show_n && identical(f, inner_b) && !any(rows_f %in% between)) {
           nn <- n_of(fs, as.list(cc[js[1], fs, drop = FALSE]))
           label <- paste0(label, "<br>(<i>n</i> = ", nn, ")")
@@ -570,7 +570,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   fin(.asn_table_mc(m[k, ], make_title(sprintf(.asn_tr("title_mc", lang), dv_lab, .asn_tn(.asn_md_escape(eff), lang))), digits, lang, lab))
 }
 
-# ---- 従属変数をまとめた表（2026-11-15 ユーザー提案） ----
+# ---- 従属変数をまとめた表 ----
 # 従属変数が複数あり，id が "desc" か "anova" で，dv を指定しない（または 2 つ以上指定した）とき，まとめる従属変数．
 # まとめないときは NULL
 .asn_multi_dvs <- function(res, id, dv) {
@@ -614,7 +614,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
     rbind(lab, add)
   }
   # 被験者間の組ごとの人数が従属変数のあいだでそろわなければ，行・列の見出しに (n = ●) を書かず，注に書く
-  # （見出しには 1 つの数しか書けず，どれかの従属変数では違う数になるため．2026-11-15 ユーザー決定）
+  # （見出しには 1 つの数しか書けず，どれかの従属変数では違う数になるため）
   args <- list(...)
   n_note <- NULL
   if (length(bt)) {

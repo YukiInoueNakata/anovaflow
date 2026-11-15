@@ -53,7 +53,7 @@ for (case in ref) for (ss_type in c(3, 2)) {
 }
 
 test_that("factor names with spaces, colons, or 's' do not change the results", {
-  # Codex のレビュー（2026-11-14）: 要因名をそのまま式や誤差の名前に使うと止まる・誤差を取り違える
+  # 要因名をそのまま式や誤差の名前に使うと止まる・誤差を取り違える
   case <- ref$ABsCD
   d <- case$data
   base <- run_core(case)
@@ -73,7 +73,7 @@ test_that("factor names with spaces, colons, or 's' do not change the results", 
 })
 
 test_that("within factor named like an interaction keeps the right error term", {
-  # 被験者内の要因 A・B・"A:B"（Codex のレビューの再現例の形）
+  # 被験者内の要因 A・B・"A:B"
   set.seed(1)
   g <- expand.grid(X = c("x1", "x2"), Y = c("y1", "y2"), Z = c("z1", "z2"), s = paste0("p", 1:8),
                    stringsAsFactors = FALSE)

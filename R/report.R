@@ -1,8 +1,8 @@
-# Rmd の見出しつきの出力 asn_report()（design.md 1.7）
+# Rmd の見出しつきの出力 asn_report()
 #
 # 見出しは 3 階層: 従属変数 → 節（記述統計・分散分析・下位検定・前提の確認）→ 全体の分析で有意だった効果．
 # その先の段（単純交互作用・単純主効果・多重比較）は見出しにせず，表の題で区別する．
-# 表は gt の HTML（as_raw_html），図は fig_dir に PNG で保存して Markdown の画像として埋め込む（仮決め．
+# 表は gt の HTML（as_raw_html），図は fig_dir に PNG で保存して Markdown の画像として埋め込む（
 # まず HTML の出力向け）．
 
 #' Markdown report with headings for R Markdown
@@ -78,7 +78,7 @@ asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup",
       for (src in sources) {
         emit(h(2), " ", .asn_lab_effect(lab, src))
         s <- if (nrow(r$simple)) r$simple[r$simple$source == src, ] else r$simple
-        # 表の単位（design.md 5.3）
+        # 表の単位
         if (table && nrow(s)) {
           at_key <- vapply(s$at, function(a) .asn_lab_at(lab, a), "")
           groups <- switch(split, effect = split(seq_len(nrow(s)), factor(s$effect, levels = unique(s$effect))),
