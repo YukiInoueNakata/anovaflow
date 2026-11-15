@@ -232,6 +232,14 @@
       }
     }
   }
+  # R_ZIPCMD が指す zip が無いと，openxlsx2 はそれを呼んで失敗する（Windows の R CMD は R_ZIPCMD=zip にするが，
+  # Rtools が無ければ zip.exe は無い．2026-11-15 R CMD check で確認）．そのときは utils::zip を使わせない
+  # （openxlsx2 は Windows の tar か zip パッケージで書く）
+  zc <- Sys.getenv("R_ZIPCMD")
+  if (nzchar(zc) && !nzchar(Sys.which(zc))) {
+    old <- options(openxlsx2.no_utils_zip = TRUE)
+    on.exit(options(old), add = TRUE)
+  }
   openxlsx2::wb_save(wb, file, overwrite = TRUE)
   invisible(file)
 }
