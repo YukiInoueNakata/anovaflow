@@ -107,6 +107,11 @@ test_that("no line is drawn above the title", {
   o <- g[["_options"]]
   expect_equal(o$value[[which(o$parameter == "table_border_top_style")]], "none")
   expect_equal(o$value[[which(o$parameter == "column_labels_border_top_style")]], "solid")
+  # いちばん上だけ太く，ほかは細く．表の最後の線は注の上（表全体の下の枠は引かない）
+  expect_equal(o$value[[which(o$parameter == "column_labels_border_top_width")]], "2px")
+  expect_equal(o$value[[which(o$parameter == "column_labels_border_bottom_width")]], "1px")
+  expect_equal(o$value[[which(o$parameter == "table_body_border_bottom_width")]], "1px")
+  expect_equal(o$value[[which(o$parameter == "table_border_bottom_style")]], "none")
 })
 
 test_that("factor_heads = 'each' puts each factor name above its levels", {

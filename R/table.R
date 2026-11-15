@@ -1,18 +1,22 @@
 # 表（gt．APA 形式．design.md 3.2・5・6）
 
 # APA 形式・日本心理学会の手びきの罫線: 横線は，タイトルの下（列の見出しの上）・列の見出しの下・表の最後の 3 本だけ．
-# タイトルの上には引かない．本体の横線は引かない．タイトルは本文と同じ大きさで左に寄せる
+# タイトルの上には引かない．本体の横線は引かない．タイトルは本文と同じ大きさで左に寄せる．
+# 太さは手びき（2022）の見本の表（見本 3.2・3.3・4.2）に合わせ，いちばん上だけ太く（0.71 pt），
+# ほか（列の見出しの下・まとまりの見出しの下・表の最後）は細く（0.34 pt）．表の最後の線は注の上に引く
 .asn_gt_apa <- function(g) {
   gt::tab_options(g,
                   table.border.top.style = "none",
                   heading.title.font.size = gt::px(14), heading.subtitle.font.size = gt::px(14),
                   heading.padding = gt::px(4),
-                  table.border.bottom.style = "solid", table.border.bottom.width = gt::px(2),
-                  table.border.bottom.color = "black",
+                  table.border.bottom.style = "none",
                   heading.border.bottom.style = "none",
                   column_labels.border.top.style = "solid", column_labels.border.top.color = "black",
+                  column_labels.border.top.width = gt::px(2),
                   column_labels.border.bottom.style = "solid", column_labels.border.bottom.color = "black",
+                  column_labels.border.bottom.width = gt::px(1),
                   table_body.hlines.style = "none", table_body.border.bottom.color = "black",
+                  table_body.border.bottom.style = "solid", table_body.border.bottom.width = gt::px(1),
                   table_body.border.top.style = "none", stub.border.style = "none",
                   heading.align = "left", table.font.size = gt::px(14))
 }
