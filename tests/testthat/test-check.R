@@ -15,8 +15,8 @@ test_that("asn_check() reports conversions, exclusions and cell counts without s
 
 test_that("asn_check() reports structural errors instead of raising them", {
   w <- data.frame(id = 1:2, b1_c1 = 1:2, b1_c2 = 1:2)
-  ck <- asn_check(w, within = b1_c1:b1_c2, id = id, lang = "en")
+  ck <- asn_check(w, within = b1_c1:b1_c2, id = id, within_names = c("B", "C", "D"), lang = "en")
   expect_null(ck$input)
-  expect_match(ck$problems, "within_names")
-  expect_output(print(ck), "within_names")
+  expect_match(ck$problems, "must give 3 parts")
+  expect_output(print(ck), "must give 3 parts")
 })

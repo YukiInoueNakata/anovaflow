@@ -55,3 +55,4 @@ title_simple,Simple Effects and Decomposition of Interactions for %1$s,%1$sの�
 title_mc,Multiple Comparisons of %2$s for %1$s,%1$sにおける%2$sの多重比較
 at_col,Condition,条件
 fig_mean,Mean,平均値
+within_guessed,"within_names was not given, so the within-subject factors were named from the column names: %s. To name them, add within_names = %s with your own names.",within_names が無いので，列名から被験者内要因に仮の名前を付けました: %s．名前を付けるには，within_names = %s の名前を書き換えて加えてください．

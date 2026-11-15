@@ -52,7 +52,9 @@ in long data, the within-subject factor columns.}
 
 \item{format}{\code{"wide"} (default) or \code{"long"}.}
 
-\item{within_names}{Names of the within-subject factors (wide data).}
+\item{within_names}{Names of the within-subject factors (wide data). If omitted, they are
+guessed from the column names (split by \code{names_sep}) and named \code{within1}, \code{within2}, ... with a
+message; \code{\link[=asn_check]{asn_check()}} shows the call to paste with your own names.}
 
 \item{names_sep, names_pattern, columns, within_levels}{How wide column names map to
 within-subject levels: a separator (default \code{"_"}), a regular expression with one

@@ -48,7 +48,17 @@ asn_check <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL,
                    })
     cc
   })
-  structure(list(input = input, problems = problems, per_dv = per_dv, lang = lang, show_all = show_all),
+  # within_names を省いたら，仮の名前を入れた anovasan() の呼び出しを作る（そのまま貼って名前を書き換える）
+  next_call <- NULL
+  if (!is.null(input$within_guessed)) {
+    cl <- match.call()
+    cl[[1]] <- as.name("anovasan")
+    cl$show_all <- NULL
+    cl$within_names <- input$within_guessed
+    next_call <- paste(trimws(deparse(cl, width.cutoff = 80)), collapse = " ")
+  }
+  structure(list(input = input, problems = problems, per_dv = per_dv, lang = lang, show_all = show_all,
+                 next_call = next_call),
             class = "asn_check")
 }
 
@@ -121,5 +131,10 @@ print.asn_check <- function(x, ...) {
   }
   .asn_rule(tr("notes"))
   if (length(x$problems)) cat(x$problems, sep = "\n") else cat(tr("check_ok"), "\n")
+  guess <- .asn_guess_note(inp, x$lang)
+  if (!is.null(guess)) {
+    cat(guess, "\n", sep = "")
+    if (!is.null(x$next_call)) cat("  ", x$next_call, "\n", sep = "")
+  }
   invisible(x)
 }

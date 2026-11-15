@@ -48,7 +48,32 @@ test_that("wide map errors: wrong number of parts, duplicates, missing combinati
   w <- wide2x2
   names(w)[3:6] <- c("b1_c1", "b1_c2", "b2_c1", "b1_c1x")
   expect_error(prep(w, between = group, within = 3:6, id = pid, within_names = c("B", "C")), "no column")
-  expect_error(prep(wide2x2, between = group, within = b1_c1:b2_c2, id = pid), "within_names")
+})
+
+test_that("without within_names, the within-subject factors are guessed from the column names (within1, within2)", {
+  x <- prep(wide2x2, between = group, within = b1_c1:b2_c2, id = pid)
+  expect_equal(names(x$design$within_levels), c("within1", "within2"))
+  expect_equal(x$within_guessed, c("within1", "within2"))
+  expect_equal(x$design$within_levels$within2, c("c1", "c2"))
+  # 全列で同じ部分（score）は数えない．分け方がそろわなければ列ごとに 1 水準の 1 要因
+  w <- data.frame(id = 1:3, score_pre = 1:3, score_post = 2:4)
+  expect_equal(prep(w, within = 2:3, id = id)$design$within_levels, list(within1 = c("pre", "post")))
+  w <- data.frame(id = 1:3, pre = 1:3, post_x = 2:4, fu = 3:5)
+  expect_equal(prep(w, within = 2:4, id = id)$design$within_levels, list(within1 = c("pre", "post_x", "fu")))
+  # 抜けのある組み合わせも 1 要因に
+  w <- wide2x2
+  names(w)[3:6] <- c("b1_c1", "b1_c2", "b2_c1", "b3_c3")
+  expect_equal(length(prep(w, between = group, within = 3:6, id = pid)$design$within_levels), 1)
+  # 名前を書けば今までどおり．推し量りの記録は残らない
+  expect_null(prep(wide2x2, between = group, within = b1_c1:b2_c2, id = pid, within_names = c("B", "C"))$within_guessed)
+  # anovasan() は知らせて進める．asn_check() は貼れる呼び出しを示す
+  expect_message(r <- anovasan(wide2x2, between = group, within = b1_c1:b2_c2, id = pid, lang = "en"),
+                 "within_names = c(\"within1\", \"within2\")", fixed = TRUE)
+  expect_s3_class(r, "anovasan")
+  ck <- asn_check(wide2x2, between = group, within = b1_c1:b2_c2, id = pid, lang = "en")
+  expect_match(ck$next_call, "anovasan(data = wide2x2", fixed = TRUE)
+  expect_match(ck$next_call, "within_names = c(\"within1\", \"within2\")", fixed = TRUE)
+  expect_output(print(ck), "within1 (b1, b2)", fixed = TRUE)
 })
 
 test_that("bare-name factors in long data, and numeric factors become factors", {

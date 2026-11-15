@@ -16,7 +16,9 @@
 #'   in long data, the within-subject factor columns.
 #' @param id Participant ID column. Required for long data; optional for wide data.
 #' @param format `"wide"` (default) or `"long"`.
-#' @param within_names Names of the within-subject factors (wide data).
+#' @param within_names Names of the within-subject factors (wide data). If omitted, they are
+#'   guessed from the column names (split by `names_sep`) and named `within1`, `within2`, ... with a
+#'   message; [asn_check()] shows the call to paste with your own names.
 #' @param names_sep,names_pattern,columns,within_levels How wide column names map to
 #'   within-subject levels: a separator (default `"_"`), a regular expression with one
 #'   group per factor, a table of columns and levels, or the order of levels.
@@ -73,6 +75,8 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
                         format = format, within_names = within_names, names_sep = names_sep,
                         names_pattern = names_pattern, columns = columns, within_levels = within_levels,
                         na_strings = na_strings, decimal_mark = decimal_mark, big_mark = big_mark)
+  guess <- .asn_guess_note(input, .asn_lang(lang))   # within_names を省いて仮の名前を付けたら知らせて進める
+  if (!is.null(guess)) message(guess)
   # 数値にできなかった値（原版と同じく欠損とみなす．design.md 1.5b）
   cv <- input$conversions
   if (!is.null(cv)) {

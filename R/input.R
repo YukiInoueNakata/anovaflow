@@ -195,6 +195,7 @@
                          names_sep = "_", names_pattern = NULL, columns = NULL, within_levels = NULL,
                          na_strings = character(0), decimal_mark = ".", big_mark = "") {
   format <- match.arg(format)
+  within_guessed <- NULL   # within_names を省いたときに付けた仮の名前
   data <- as.data.frame(data, stringsAsFactors = FALSE)
   between_n <- .asn_select(between, data, "between")
   id_n <- .asn_select(id, data, "id")
@@ -246,7 +247,11 @@
       dv_n <- .asn_names_of(dv, data)
       if (length(dv_n) == 0) dv_n <- "y"
       if (is.null(within_names) && is.null(within_levels) && is.null(columns)) {
-        stop("Give 'within_names' (names of the within-subject factors) for wide data.", call. = FALSE)
+        gs <- .asn_guess_within(within_cols, dv_n, names_sep, names_pattern)
+        within_names <- gs$within_names
+        columns <- gs$columns
+        names_pattern <- NULL
+        within_guessed <- within_names
       }
       if (is.null(within_names) && !is.null(within_levels)) within_names <- names(within_levels)
       wm <- .asn_wide_map(within_cols, length(dv_n), dv_n, within_names, names_sep, names_pattern, columns,
@@ -294,7 +299,8 @@
   }
   conv <- if (length(conversions)) do.call(rbind, conversions) else NULL
   structure(list(long = long, design = list(between = between_n, within_levels = wl, dv = dv_n),
-                 map = map, conversions = conv, factor_conversions = factor_conv, format = format),
+                 map = map, conversions = conv, factor_conversions = factor_conv, format = format,
+                 within_guessed = within_guessed),
             class = "asn_input")
 }
 
