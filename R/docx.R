@@ -14,48 +14,67 @@
   if (identical(w, "1px")) "apa" else "jpa"
 }
 
-# spanner_lines = FALSE は CSS で書いてあるので，その印から読む
-.asn_table_css <- function(g) {
-  css <- unlist(g[["_options"]]$value[g[["_options"]]$parameter == "table_additional_css"])
-  unlist(strsplit(css, "\n", fixed = TRUE))
+# Word の手直しに渡す情報（asn_table() が表の属性 "asn_docx" に入れる．CSS の文字列から読み戻すと，別の CSS と
+# 取り違えたり，字体の組が HTML の字体の並びの重複の除去で崩れたりしたため．2026-11-15 レビュー #5・#8）:
+# - spanner_lines: まとまりの見出しの下の線を引くか
+# - side_col: factor_heads = "side" の要因名の列の位置（左から何番目のセルか）．無ければ NA
+# - row_gap: 上を空ける本文の行（本文の何行目か）
+# - fonts: c(英数字, 日本語) の字体．NULL なら gt の既定のまま
+.asn_set_docx_info <- function(g, ...) {
+  info <- attr(g, "asn_docx")
+  if (is.null(info)) info <- list()
+  new <- list(...)
+  info[names(new)] <- new
+  attr(g, "asn_docx") <- info
+  g
 }
-.asn_table_spanner_lines <- function(g) {
-  !any(grepl("^#\\S+ \\.gt_column_spanner \\{ border-bottom-style: none", .asn_table_css(g)))
+.asn_docx_info <- function(g, name, default) {
+  v <- attr(g, "asn_docx")[[name]]
+  if (is.null(v)) default else v
 }
+.asn_table_spanner_lines <- function(g) isTRUE(.asn_docx_info(g, "spanner_lines", TRUE))
+.asn_table_side_col <- function(g) as.integer(.asn_docx_info(g, "side_col", NA_integer_))
+.asn_table_row_gap <- function(g) as.integer(.asn_docx_info(g, "row_gap", integer(0)))
+.asn_table_fonts <- function(g) .asn_docx_info(g, "fonts", NULL)
 
-# factor_heads = "side" の要因名の列の位置（左から何番目のセルか）．無ければ NA
-.asn_table_side_col <- function(g) {
-  hit <- regmatches(.asn_table_css(g), regexpr("asn-side-col:[0-9]+", .asn_table_css(g)))
-  if (!length(hit)) return(NA_integer_)
-  as.integer(sub("asn-side-col:", "", hit[1], fixed = TRUE))
-}
-
-# 上を空ける本文の行（本文の何行目か）．無ければ integer(0)
-.asn_table_row_gap <- function(g) {
-  hit <- regmatches(.asn_table_css(g), regexpr("asn-row-gap:[0-9,]+", .asn_table_css(g)))
-  if (!length(hit)) return(integer(0))
-  as.integer(strsplit(sub("asn-row-gap:", "", hit[1], fixed = TRUE), ",", fixed = TRUE)[[1]])
-}
-
-# asn_table(font =) で付けた字体（印として後ろに Hiragino Mincho ProN がある）の前の 2 つ．無ければ NULL
-.asn_table_fonts <- function(g) {
-  o <- g[["_options"]]
-  f <- unlist(o$value[[which(o$parameter == "table_font_names")]])
-  if (!"Hiragino Mincho ProN" %in% f) return(NULL)
-  f[1:2]
-}
-
-.asn_gtsave_docx <- function(g, file) {
+# page = "auto": 表の幅でページの向きを決める（縦に収まらなければ A4 横）．"portrait": 縦のまま（asn_save_all() は
+# 表を 1 つの文書に埋め込むので向きを変えられない）で，縦に収まらなければ警告する
+.asn_gtsave_docx <- function(g, file, page = c("auto", "portrait")) {
+  page <- match.arg(page)
   gt::gtsave(g, file)
   .asn_docx_fix(file, .asn_table_style(g), .asn_table_spanner_lines(g), .asn_table_fonts(g), .asn_table_side_col(g),
-                .asn_table_row_gap(g))
+                .asn_table_row_gap(g), page = page)
   invisible(file)
+}
+
+# XML の属性値のエスケープ（& を先に変える．後にすると &quot; の & まで変えてしまう）
+.asn_xml_attr_escape <- function(s) {
+  s <- gsub("&", "&amp;", s, fixed = TRUE)
+  s <- gsub("<", "&lt;", s, fixed = TRUE)
+  s <- gsub(">", "&gt;", s, fixed = TRUE)
+  gsub("\"", "&quot;", s, fixed = TRUE)
+}
+
+# XML の文字の実体参照を戻す（幅の見積もりで &amp; を 5 字と数えないため）
+.asn_xml_unescape <- function(s) {
+  s <- gsub("&lt;", "<", s, fixed = TRUE)
+  s <- gsub("&gt;", ">", s, fixed = TRUE)
+  s <- gsub("&quot;", "\"", s, fixed = TRUE)
+  s <- gsub("&apos;", "'", s, fixed = TRUE)
+  m <- gregexpr("&#(x[0-9A-Fa-f]+|[0-9]+);", s, perl = TRUE)
+  regmatches(s, m) <- lapply(regmatches(s, m), function(e) {
+    vapply(e, function(one) {
+      code <- sub("^&#(.*);$", "\\1", one)
+      intToUtf8(if (startsWith(code, "x")) strtoi(substring(code, 2), 16L) else as.integer(code))
+    }, "")
+  })
+  gsub("&amp;", "&", s, fixed = TRUE)
 }
 
 # 英数字（ascii・hAnsi）と日本語（eastAsia）の字体
 .asn_docx_fonts <- function(x, fonts) {
   if (is.null(fonts)) return(x)
-  esc <- function(s) gsub("&", "&amp;", gsub("\"", "&quot;", s, fixed = TRUE), fixed = TRUE)
+  esc <- .asn_xml_attr_escape
   new <- sprintf("<w:rFonts w:ascii=\"%s\" w:hAnsi=\"%s\" w:eastAsia=\"%s\"/>", esc(fonts[1]), esc(fonts[1]), esc(fonts[2]))
   gsub("<w:rFonts\\b[^>]*?(?:/>|>\\s*</w:rFonts>)", new, x, perl = TRUE)
 }
@@ -181,7 +200,8 @@
 }
 
 .asn_docx_fix <- function(file, style = "jpa", spanner_lines = TRUE, fonts = NULL, side_col = NA_integer_,
-                         row_gap = integer(0)) {
+                         row_gap = integer(0), page = c("auto", "portrait")) {
+  page <- match.arg(page)
   .asn_need("zip", "fix tables written to Word")
   dir <- tempfile("asn_docx_")
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
@@ -190,14 +210,17 @@
   x <- readChar(f, file.size(f), useBytes = TRUE)
   Encoding(x) <- "UTF-8"
   x <- .asn_docx_fix_xml(x, style, spanner_lines, fonts, side_col, row_gap)
-  x <- .asn_docx_page_for_width(x)
+  x <- .asn_docx_page_for_width(x, page)
   con <- file(f, open = "wb")
   writeBin(charToRaw(enc2utf8(x)), con)
   close(con)
   files <- list.files(dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)
+  # 一時のファイルに書いてから置き換える（zip が途中で失敗しても元の出力を消さない）
   out <- normalizePath(file, mustWork = TRUE)
-  unlink(out)
-  zip::zip(out, files = files, root = dir, mode = "mirror")
+  tmp <- tempfile(fileext = ".docx")
+  on.exit(unlink(tmp), add = TRUE)
+  zip::zip(tmp, files = files, root = dir, mode = "mirror")
+  if (!file.copy(tmp, out, overwrite = TRUE)) stop(sprintf("Could not write '%s'.", file), call. = FALSE)
   invisible(file)
 }
 
@@ -226,6 +249,7 @@
   rows <- regmatches(x, gregexpr("(?s)<w:tr\\b.*?</w:tr>", x, perl = TRUE))[[1]]
   if (!length(rows)) return(0)
   w <- numeric(0)
+  spans <- list()
   for (r in rows) {
     cells <- regmatches(r, gregexpr("(?s)<w:tc>.*?</w:tc>", r, perl = TRUE))[[1]]
     pos <- 0
@@ -233,37 +257,60 @@
       span <- if (grepl("<w:gridSpan", cell, fixed = TRUE)) {
         as.integer(sub("(?s).*<w:gridSpan w:val=\"([0-9]+)\".*", "\\1", cell, perl = TRUE))
       } else 1L
+      paras <- regmatches(cell, gregexpr("(?s)<w:p\\b.*?</w:p>", cell, perl = TRUE))[[1]]
+      len <- 0
+      for (p in paras) {
+        ts <- regmatches(p, gregexpr("<w:t(?:\\s[^>]*)?>[^<]*</w:t>", p, perl = TRUE))[[1]]
+        txt <- .asn_xml_unescape(paste(gsub("<[^>]*>", "", ts), collapse = ""))
+        len <- max(len, .asn_text_twips(txt))
+      }
+      need <- len + 120
       if (span == 1L) {
-        paras <- regmatches(cell, gregexpr("(?s)<w:p\\b.*?</w:p>", cell, perl = TRUE))[[1]]
-        len <- 0
-        for (p in paras) {
-          ts <- regmatches(p, gregexpr("<w:t(?:\\s[^>]*)?>[^<]*</w:t>", p, perl = TRUE))[[1]]
-          txt <- paste(gsub("<[^>]*>", "", ts), collapse = "")
-          len <- max(len, .asn_text_twips(txt))
-        }
         k <- pos + 1
         if (length(w) < k) w[k] <- 0
-        w[k] <- max(w[k], len + 120, na.rm = TRUE)
+        w[k] <- max(w[k], need, na.rm = TRUE)
+      } else {
+        spans[[length(spans) + 1L]] <- c(pos + 1, pos + span, need)
       }
       pos <- pos + span
     }
     if (length(w) < pos) w[(length(w) + 1):pos] <- 0
   }
-  sum(w, na.rm = TRUE)
+  w[is.na(w)] <- 0
+  # 複数の列にまたがる見出し（長い水準名など）: またがる列の幅の合計が足りなければ，その差を等しく配る
+  for (sp in spans) {
+    idx <- sp[1]:sp[2]
+    short <- sp[3] - sum(w[idx])
+    if (short > 0) w[idx] <- w[idx] + short / length(idx)
+  }
+  sum(w)
 }
 
-.asn_docx_page_for_width <- function(x) {
+.asn_docx_page_for_width <- function(x, page = c("auto", "portrait")) {
+  page <- match.arg(page)
   w <- .asn_docx_table_width(x)
-  if (w <= .asn_twips_portrait) return(x)
   cm <- function(t) sprintf("%.0f cm", t / 567)
-  if (w > .asn_twips_landscape) {
+  landscape <- FALSE
+  if (w <= .asn_twips_portrait) {
+    # 縦に収まる
+  } else if (page == "portrait") {
+    warning(sprintf(paste0("The table is about %s wide, wider than a portrait page (%s), so Word squeezes its ",
+                           "columns. Save it alone with asn_save() (landscape page), put SD under M ",
+                           "(stats = \"stack\"), or put some factors in the rows (table_rows)."),
+                    cm(w), cm(.asn_twips_portrait)), call. = FALSE)
+  } else if (w > .asn_twips_landscape) {
+    landscape <- TRUE
     warning(sprintf(paste0("The table is about %s wide, wider than a landscape page (%s), so Word squeezes its ",
                            "columns. Put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows)."),
                     cm(w), cm(.asn_twips_landscape)), call. = FALSE)
   } else {
+    landscape <- TRUE
     message(sprintf("The table is about %s wide, so the Word page is set to landscape (A4).", cm(w)))
   }
-  sect <- paste0("<w:sectPr><w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>",
+  # ページはいつも A4・余白 2.54 cm で書く（書かないと Word の既定になり，上の判定の前提とずれる）
+  pg <- if (landscape) "<w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>" else
+    "<w:pgSz w:w=\"11906\" w:h=\"16838\"/>"
+  sect <- paste0("<w:sectPr>", pg,
                  "<w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" ",
                  "w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>")
   if (grepl("<w:sectPr", x, fixed = TRUE)) {

@@ -51,9 +51,12 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
     stop(sprintf("'%s' exists. Use overwrite = TRUE.", file), call. = FALSE)
   }
   ext <- tolower(tools::file_ext(file))
-  bare <- .asn_split_dv(res, id, list(...)$dv)$bare
+  # ... のうち dv だけを評価する（list(...) にすると table_rows = A のような裸の名前まで評価して止まる）
+  dots <- rlang::enquos(...)
+  dv <- if ("dv" %in% names(dots)) rlang::eval_tidy(dots[["dv"]]) else NULL
+  bare <- .asn_split_dv(res, id, dv)$bare
   forms <- if (bare %in% c("desc", "anova")) c("desc" = "table,fig", "anova" = "table")[[bare]] else
-    .asn_locate(res, id, list(...)$dv)$forms
+    .asn_locate(res, id, dv)$forms
   if (is.null(what)) {
     what <- if (ext %in% c("png", "svg", "pdf") && grepl("fig", forms)) "fig" else "table"
   }
@@ -137,7 +140,7 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
         doc <- officer::body_add_par(doc, j$id, style = "heading 2")
         if (j$what == "table") {
           tmp <- tempfile(fileext = ".docx")
-          .asn_gtsave_docx(asn_table(res, j$id), tmp)
+          .asn_gtsave_docx(asn_table(res, j$id), tmp, page = "portrait")   # 1 つの文書なので向きは変えない
           doc <- officer::body_add_docx(doc, tmp)
         } else {
           p <- asn_fig(res, j$id)

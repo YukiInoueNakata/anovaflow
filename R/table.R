@@ -21,6 +21,26 @@
                   heading.align = "left", table.font.size = gt::px(14))
 }
 
+# すき間の幅（mm）を c(outer =, inner =) にそろえる．1 つの値（名前の有無を問わない）は両方に使う
+.asn_gap_widths <- function(gap) {
+  if (!is.numeric(gap) || !length(gap) || length(gap) > 2 || anyNA(gap) || any(gap < 0)) {
+    stop("'gap' must be one or two non-negative numbers (mm), e.g. 2 or c(outer = 3, inner = 1.5).", call. = FALSE)
+  }
+  if (length(gap) == 1) return(c(outer = unname(gap), inner = unname(gap)))
+  nm <- names(gap)
+  if (is.null(nm) || all(nm == "")) return(c(outer = unname(gap[1]), inner = unname(gap[2])))
+  if (!setequal(nm, c("outer", "inner"))) stop("Names of 'gap' must be 'outer' and 'inner'.", call. = FALSE)
+  c(outer = unname(gap[["outer"]]), inner = unname(gap[["inner"]]))
+}
+
+# ラベル（水準名・要因名・従属変数名）を Markdown に入れる前に，Markdown として読まれる文字を無効にする
+# （"1. low" が番号付きの箇条書きに，"x*y*z" が斜体に，"<x>" が HTML の札として消えるのを防ぐ）
+.asn_md_escape <- function(x) {
+  x <- gsub("([\\\\`*_{}\\[\\]<>#|~])", "\\\\\\1", x, perl = TRUE)
+  x <- sub("^(\\s*)(\\d+)([.)])", "\\1\\2\\\\\\3", x, perl = TRUE)   # 行の頭の "1." "1)"
+  sub("^(\\s*)([-+])(\\s)", "\\1\\\\\\2\\3", x, perl = TRUE)        # 行の頭の "- " "+ "
+}
+
 # 要因名などを並べる（英語は "A and B"・"A, B, and C"，日本語は中黒）
 .asn_join_names <- function(x, lang = "en") {
   if (lang == "ja") return(paste(x, collapse = "\u30fb"))
@@ -47,8 +67,12 @@
 #   前の 2 つを rFonts（ascii・hAnsi と eastAsia）に書く
 .asn_finish_table <- function(g, style = "jpa", number = NULL, stub_label = NULL, font = NULL) {
   if (length(font)) {
+    if (!is.character(font) || length(font) != 2 || anyNA(font)) {
+      stop("'font' must be two font names: c(Latin, Japanese), or NULL.", call. = FALSE)
+    }
     stack <- unique(c(font, "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "serif"))
     g <- gt::opt_table_font(g, font = stack, add = FALSE)
+    g <- .asn_set_docx_info(g, fonts = unname(font))   # Word には指定どおりの組を書く（HTML の並びは重複を除く）
   }
   # 主な見出しの列（効果・ペア．記述統計は左端の列）の見出しの差し替え（例: "変動因"）
   if (!is.null(stub_label)) {
@@ -131,7 +155,7 @@
   }
   # 行の見出し（要因ごとに 1 列．被験者間の要因があれば一番内側の見出しの下に n）
   stub <- data.frame(row.names = seq_len(n_rows))
-  for (f in rows_f) stub[[paste0(".r_", f)]] <- .asn_lab_level(lab, f, rc[[f]])
+  for (f in rows_f) stub[[paste0(".r_", f)]] <- .asn_md_escape(.asn_lab_level(lab, f, rc[[f]]))
   n_col <- NULL
   if (show_n && any(rows_f %in% between)) {
     # 一番内側の被験者間の要因の見出しの下に，その組の人数．stack では SD の行の見出しに置く
@@ -180,8 +204,7 @@
   if (!ncol(stub)) out <- cbind(data.frame(.r_ = rep("", nrow(out))), out)
   # すき間の列（design.md 5.2．A 方式）: 列のまとまりの間に中身が空の細い列を挟み，見出しの下の線を切る．
   # 一番外側の要因の水準が変わるところは outer，それより内側だけが変わるところは inner の幅（mm）
-  gap_w <- if (length(gap) == 1) c(outer = gap, inner = gap) else gap
-  if (is.null(names(gap_w))) names(gap_w) <- c("outer", "inner")
+  gap_w <- .asn_gap_widths(gap)
   gaps <- character(0)
   if (length(cols_f) && n_cols > 1 && any(gap_w > 0)) {
     vc <- function(j) if (stats == "side") c(paste0("M_", j), paste0("SD_", j)) else paste0("V_", j)
@@ -239,6 +262,7 @@
   # factor_heads = "each": 要因ごとに，水準の見出しの上にその要因名の段を挟む（C → c1・c2 → B → b1・b2・b3）
   if (length(cols_f)) {
     L <- length(cols_f)
+    inner_b <- if (any(cols_f %in% between)) cols_f[max(which(cols_f %in% between))] else NA_character_
     each <- factor_heads == "each"
     lev_of <- function(depth) if (each) 2 * (L - depth) + 1 else L - depth + 1
     all_cols <- names(out)
@@ -255,8 +279,9 @@
       for (k in seq_along(groups)) {
         js <- which(key == groups[k])
         f <- cols_f[depth]
-        label <- .asn_lab_level(lab, f, cc[[f]][js[1]])
-        if (show_n && f %in% between && !any(rows_f %in% between)) {
+        label <- .asn_md_escape(.asn_lab_level(lab, f, cc[[f]][js[1]]))
+        # (n = ●) は列の被験者間の要因のうち一番内側の段だけ（design.md 6 節．外側の見出しには書かない）
+        if (show_n && identical(f, inner_b) && !any(rows_f %in% between)) {
           nn <- n_of(fs, as.list(cc[js[1], fs, drop = FALSE]))
           label <- paste0(label, "<br>(<i>n</i> = ", nn, ")")
         }
@@ -290,24 +315,26 @@
   # 水準名の行にそろう）
   g <- gt::tab_style(g, gt::cell_text(v_align = "top"), gt::cells_body())
   if (!spanner_lines || side || length(row_gap)) {
-    # 見出しの下の線は見出しのセルの中の要素に引かれるので，CSS で消す（HTML・PNG に効く）．
-    # Word の手直しは，この CSS を印にして読む（.asn_table_spanner_lines・.asn_table_side_col・.asn_table_row_gap）
-    tid <- paste0("asn", .asn_short_hash(paste(Sys.time(), stats::runif(1))))
+    # HTML・PNG: 見出しの下の線は見出しのセルの中の要素に引かれるので，CSS で消す．CSS はこの表だけに効くよう
+    # 表の ID で絞る．ID は表の中身から作る（乱数を使わない．同じ表なら同じ HTML になり，利用者の乱数も動かさない）
+    tid <- paste0("asn", .asn_short_hash(paste(c(names(out), unlist(out, use.names = FALSE), factor_heads, stats,
+                                                 spanner_lines, gap_w), collapse = "\r")))
     g$`_options`$value[[which(g$`_options`$parameter == "table_id")]] <- tid
     css <- character(0)
     if (!spanner_lines) css <- c(css, paste0("#", tid, " .gt_column_spanner { border-bottom-style: none !important; }"))
     if (side) {
       css <- c(css, paste0("#", tid, " th[id^=\"fh_\"] .gt_column_spanner { border-bottom-style: none !important; }"),
-               paste0("#", tid, " th[id^=\"fh_\"] { text-align: right !important; }"),
-               sprintf("/* asn-side-col:%d */", n_stub + 1))
+               paste0("#", tid, " th[id^=\"fh_\"] { text-align: right !important; }"))
     }
     if (length(row_gap)) {
       css <- c(css, paste0(paste0("#", tid, " .gt_table_body tr:nth-child(", row_gap, ") > td", collapse = ", "),
-                           " { padding-top: 14px !important; }"),
-               sprintf("/* asn-row-gap:%s */", paste(row_gap, collapse = ",")))
+                           " { padding-top: 14px !important; }"))
     }
     g <- gt::opt_css(g, css = paste(css, collapse = "\n"))
   }
+  # Word の手直し（R/docx.R）に渡す情報は，CSS から読み戻さず，表の属性に持たせる
+  g <- .asn_set_docx_info(g, spanner_lines = spanner_lines, side_col = if (side) n_stub + 1L else NA_integer_,
+                          row_gap = as.integer(row_gap))
   # N はタイトルの後ろに書く．タイトルに書かないとき，被験者間の要因が無ければ表の下に書く
   n_in_title <- title_n && !isFALSE(title)
   if (!n_in_title && !any(c(rows_f, cols_f) %in% between)) {
@@ -315,7 +342,8 @@
   }
   if (is.null(title)) {
     fs <- .asn_lab_factor(lab, all_f)   # 表の並べ方によらず計画の順
-    title <- sprintf(.asn_tr("title_desc", lang), .asn_lab_dv(lab, r$dv), .asn_join_names(fs, lang))
+    title <- sprintf(.asn_tr("title_desc", lang), .asn_md_escape(.asn_lab_dv(lab, r$dv)),
+                     .asn_join_names(.asn_md_escape(fs), lang))
   }
   g <- .asn_add_title(g, .asn_title(title, r$n, lang, title_n))
   if (length(gaps)) g <- gt::cols_align(g, align = "center", columns = gt::all_of(gaps))
@@ -432,7 +460,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
                                                  lab = lab, table_rows = table_rows, table_cols = table_cols,
                                                  stats = stats, spanner_lines = spanner_lines, gap = gap,
                                                  factor_heads = factor_heads, title = title, title_n = title_n)))
-  dv_lab <- .asn_lab_dv(lab, row$dv)
+  dv_lab <- .asn_md_escape(.asn_lab_dv(lab, row$dv))   # タイトル（Markdown）にだけ使う
   make_title <- function(text, n = NULL) {
     if (isFALSE(title)) return(NULL)
     .asn_title(if (is.null(title)) text else title, n, lang, title_n)
@@ -457,5 +485,5 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   eff <- .asn_lab_effect(lab, row$effect)
   ats <- unique(vapply(m$at[k], function(a) .asn_lab_at(lab, a), ""))
   if (length(ats) == 1 && nzchar(ats)) eff <- paste0(eff, " (", ats, ")")
-  fin(.asn_table_mc(m[k, ], make_title(sprintf(.asn_tr("title_mc", lang), dv_lab, eff)), digits, lang, lab))
+  fin(.asn_table_mc(m[k, ], make_title(sprintf(.asn_tr("title_mc", lang), dv_lab, .asn_md_escape(eff))), digits, lang, lab))
 }

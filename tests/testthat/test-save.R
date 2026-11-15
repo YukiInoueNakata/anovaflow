@@ -195,7 +195,9 @@ test_that("wide tables get a landscape Word page, and tables too wide even for i
   # 1 列は「10.43」（字の幅 450 twip）＋余白 120 = 570 twip ≒ 1 cm
   expect_equal(anovasan:::.asn_docx_table_width(doc(3)), 3 * 570)
   narrow <- doc(10)
-  expect_identical(anovasan:::.asn_docx_page_for_width(narrow), narrow)          # 縦に収まる（約 10 cm）
+  expect_silent(nar <- anovasan:::.asn_docx_page_for_width(narrow))                 # 縦に収まる（約 10 cm）
+  expect_match(nar, "<w:footnotePr/><w:pgSz w:w=\"11906\" w:h=\"16838\"/>", fixed = TRUE)   # A4 縦を書く
+  expect_warning(anovasan:::.asn_docx_page_for_width(doc(20), "portrait"), "portrait page")    # 一括は縦のまま警告
   expect_message(wide <- anovasan:::.asn_docx_page_for_width(doc(20)), "landscape")   # 約 20 cm
   expect_match(wide, "<w:footnotePr/><w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>", fixed = TRUE)
   expect_warning(anovasan:::.asn_docx_page_for_width(doc(30)), "stats = \"stack\"")   # 約 30 cm
