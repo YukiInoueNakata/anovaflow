@@ -50,6 +50,14 @@ msgid ""
 "asn_check() for details."
 msgstr "数値として読めない値を欠損値として扱いました: %s．詳しくは asn_check() で確かめてください．"
 
+msgid "Levels defined in the data but with no rows were dropped: %s"
+msgstr "データの水準として定義されているが行の無い水準を落としました: %s"
+
+msgid ""
+"These dependent variables could not be analysed and were left out (see "
+"res$failed): %s"
+msgstr "次の従属変数は分析できなかったので外しました（res$failed に理由があります）: %s"
+
 msgid ""
 "Excluded participants with missing values: %s. See "
 "res$results$<dv>$excluded."
@@ -98,6 +106,9 @@ msgstr "図を %d 枚作りました．"
 
 msgid "Internal error: unknown symbol."
 msgstr "内部エラー: 知らない記号です．"
+
+msgid "'names_pattern' did not match these columns: %s"
+msgstr "'names_pattern' が次の列に当てはまりませんでした: %s"
 
 msgid ""
 "Could not tell the within-subject factors from the column names; give "
@@ -153,6 +164,12 @@ msgstr "'id' には列を 1 つだけ指定してください．"
 msgid "A column is used for two roles (between, within or id): %s"
 msgstr "1 つの列が 2 つの役割（between・within・id）に使われています: %s"
 
+msgid "'.id' is used inside anovasan; rename the variable or factor."
+msgstr "'.id' は anovasan の中で使う名前です．変数名か要因名を変えてください．"
+
+msgid "A dependent variable has the same name as a factor or the id: %s"
+msgstr "従属変数が要因か id と同じ名前です: %s"
+
 msgid "'id' is required for long data."
 msgstr "long 形式のデータには 'id' が要ります．"
 
@@ -191,8 +208,36 @@ msgstr "ラベルの表には kind・factor・level・label の列が要りま�
 msgid "'kind' must be one of factor, level or dv."
 msgstr "'kind' は factor・level・dv のどれかにしてください．"
 
+msgid ""
+"Each entry of 'labels' must be one label or list(name = , levels = , dv = );"
+" check '%s'."
+msgstr ""
+"'labels' の各項目は，ラベル 1 つか list(name = , levels = , dv = ) にしてください．'%s' "
+"を確かめてください．"
+
+msgid "'levels' for '%s' must be named, e.g. c(old = \"new\")."
+msgstr "'%s' の 'levels' には名前を付けてください．例: c(old = \"new\")．"
+
 msgid "'labels' must be a CSV file, a data frame or a list."
 msgstr "'labels' には CSV のファイル，データフレーム，リストのどれかを指定してください．"
+
+msgid "Duplicated entries in labels: %s"
+msgstr "ラベルの辞書に重複があります: %s"
+
+msgid "Labels for factors not in the design: %s"
+msgstr "計画にない要因のラベルがあります: %s"
+
+msgid "Labels for dependent variables not in the data: %s"
+msgstr "データにない従属変数のラベルがあります: %s"
+
+msgid "Levels of '%s' without labels: %s"
+msgstr "'%s' の水準にラベルの無いものがあります: %s"
+
+msgid "Labels for levels of '%s' not in the data: %s"
+msgstr "'%s' について，データにない水準のラベルがあります: %s"
+
+msgid "Two levels of '%s' share a label: %s"
+msgstr "'%s' の 2 つの水準が同じラベルになっています: %s"
 
 msgid ""
 "Give 'dv' (or a prefixed ID) when there are several dependent variables."

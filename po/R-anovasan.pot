@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: anovasan 0.0.0.9000\n"
 "Report-Msgid-Bugs-To: https://github.com/YukiInoueNakata/anovasan/issues\n"
-"POT-Creation-Date: 2026-11-15 22:03\n"
+"POT-Creation-Date: 2026-11-15 23:17\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -44,6 +44,12 @@ msgstr ""
 msgid "Values that could not be read as numbers (treated as missing): %s. See asn_check() for details."
 msgstr ""
 
+msgid "Levels defined in the data but with no rows were dropped: %s"
+msgstr ""
+
+msgid "These dependent variables could not be analysed and were left out (see res$failed): %s"
+msgstr ""
+
 msgid "Excluded participants with missing values: %s. See res$results$<dv>$excluded."
 msgstr ""
 
@@ -78,6 +84,9 @@ msgid "%d figures were made."
 msgstr ""
 
 msgid "Internal error: unknown symbol."
+msgstr ""
+
+msgid "'names_pattern' did not match these columns: %s"
 msgstr ""
 
 msgid "Could not tell the within-subject factors from the column names; give 'within_names' (or 'columns'). See asn_check()."
@@ -128,6 +137,12 @@ msgstr ""
 msgid "A column is used for two roles (between, within or id): %s"
 msgstr ""
 
+msgid "'.id' is used inside anovasan; rename the variable or factor."
+msgstr ""
+
+msgid "A dependent variable has the same name as a factor or the id: %s"
+msgstr ""
+
 msgid "'id' is required for long data."
 msgstr ""
 
@@ -164,7 +179,31 @@ msgstr ""
 msgid "'kind' must be one of factor, level or dv."
 msgstr ""
 
+msgid "Each entry of 'labels' must be one label or list(name = , levels = , dv = ); check '%s'."
+msgstr ""
+
+msgid "'levels' for '%s' must be named, e.g. c(old = \"new\")."
+msgstr ""
+
 msgid "'labels' must be a CSV file, a data frame or a list."
+msgstr ""
+
+msgid "Duplicated entries in labels: %s"
+msgstr ""
+
+msgid "Labels for factors not in the design: %s"
+msgstr ""
+
+msgid "Labels for dependent variables not in the data: %s"
+msgstr ""
+
+msgid "Levels of '%s' without labels: %s"
+msgstr ""
+
+msgid "Labels for levels of '%s' not in the data: %s"
+msgstr ""
+
+msgid "Two levels of '%s' share a label: %s"
 msgstr ""
 
 msgid "Give 'dv' (or a prefixed ID) when there are several dependent variables."
