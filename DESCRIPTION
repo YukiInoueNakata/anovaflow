@@ -36,6 +36,7 @@ Suggests:
     knitr,
     officer,
     openxlsx2,
+    ragg,
     rmarkdown,
     svglite,
     testthat (>= 3.0.0),

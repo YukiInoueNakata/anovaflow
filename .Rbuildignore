@@ -14,3 +14,10 @@
 ^pkgdown$
 ^\.github$
 ^\.playwright-mcp$
+^tests/testthat/_problems$
+^AGENTS\.md$
+^review\.md$
+^ADDITIONAL\.md$
+^HISTORY\.md$
+^TODO\.md$
+^ai-records$
