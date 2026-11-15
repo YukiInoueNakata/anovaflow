@@ -49,8 +49,10 @@
 # 要因名・従属変数名・水準名も同じ規則で頭だけ大文字にする．大文字を含む語（pH・iPhone・SD）と，文字で始まらない
 # 語（(*N* など）は書いたとおり．ハイフンでつないだ語はそれぞれの部分に当てる（Self-Report）．
 # 利用者が title = で渡した文字には当てない．options(anovasan.title_case = FALSE) で止められる
+# 名前の語には .asn_tn() で印（\001）を付けておき，小さい語の規則を当てない（要因名 "a" が冠詞と取り違えられて
+# "by a and Time" になったため．2026-11-15 Word の確認で見つけた）．印はここで必ず外す
 .asn_title_case <- function(x, lang = "en") {
-  if (lang != "en" || !isTRUE(getOption("anovasan.title_case", TRUE))) return(x)
+  if (lang != "en" || !isTRUE(getOption("anovasan.title_case", TRUE))) return(gsub("\001", "", x, fixed = TRUE))
   minor <- c("a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet", "as", "at", "by", "in", "of", "off",
              "on", "per", "to", "up", "via", "vs", "vs.")
   cap <- function(w) {   # 頭の括弧・引用符の後の最初の字
@@ -64,13 +66,22 @@
   for (i in seq_along(words)) {
     w <- words[i]
     if (nzchar(w)) {
-      if (first || !(tolower(core(w)) %in% minor)) {
+      name <- startsWith(w, "\001")
+      w <- gsub("\001", "", w, fixed = TRUE)
+      words[i] <- w
+      if (first || name || !(tolower(core(w)) %in% minor)) {
         words[i] <- paste(vapply(strsplit(w, "-", fixed = TRUE)[[1]], cap, ""), collapse = "-")
       }
       first <- grepl(":$", w)
     }
   }
   paste(words, collapse = " ")
+}
+
+# タイトルに入れる名前（要因名・従属変数名・水準名）の各語に印を付ける（英語のときだけ．印の付いた文字には付け直さない）
+.asn_tn <- function(x, lang = "en") {
+  if (lang != "en") return(x)
+  ifelse(grepl("\001", x, fixed = TRUE), x, gsub("(^|\\s)(?=\\S)", "\\1\001", x, perl = TRUE))
 }
 
 # 要因名などを並べる（英語は "A and B"・"A, B, and C"，日本語は中黒）
@@ -382,8 +393,8 @@
   }
   if (is.null(title)) {
     fs <- .asn_lab_factor(lab, setdiff(all_f, ".dv"))   # 表の並べ方によらず計画の順（従属変数の段は除く）
-    title <- .asn_title_case(sprintf(.asn_tr("title_desc", lang), .asn_md_escape(.asn_lab_dv(lab, r$dv)),
-                                     .asn_join_names(.asn_md_escape(fs), lang)), lang)
+    title <- .asn_title_case(sprintf(.asn_tr("title_desc", lang), .asn_tn(.asn_md_escape(.asn_lab_dv(lab, r$dv)), lang),
+                                     .asn_join_names(.asn_tn(.asn_md_escape(fs), lang), lang)), lang)
   }
   g <- .asn_add_title(g, .asn_title(title, r$n, lang, title_n))
   if (length(gaps)) g <- gt::cols_align(g, align = "center", columns = gt::all_of(gaps))
@@ -529,7 +540,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
                                                  lab = lab, table_rows = table_rows, table_cols = table_cols,
                                                  stats = stats, spanner_lines = spanner_lines, gap = gap,
                                                  factor_heads = factor_heads, title = title, title_n = title_n)))
-  dv_lab <- .asn_md_escape(.asn_lab_dv(lab, row$dv))   # タイトル（Markdown）にだけ使う
+  dv_lab <- .asn_tn(.asn_md_escape(.asn_lab_dv(lab, row$dv)), lang)   # タイトル（Markdown）にだけ使う（英語は名前の印つき）
   make_title <- function(text, n = NULL) {
     if (isFALSE(title)) return(NULL)
     .asn_title(if (is.null(title)) .asn_title_case(text, lang) else title, n, lang, title_n)
@@ -554,7 +565,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   eff <- .asn_lab_effect(lab, row$effect)
   ats <- unique(vapply(m$at[k], function(a) .asn_lab_at(lab, a), ""))
   if (length(ats) == 1 && nzchar(ats)) eff <- paste0(eff, " (", ats, ")")
-  fin(.asn_table_mc(m[k, ], make_title(sprintf(.asn_tr("title_mc", lang), dv_lab, .asn_md_escape(eff))), digits, lang, lab))
+  fin(.asn_table_mc(m[k, ], make_title(sprintf(.asn_tr("title_mc", lang), dv_lab, .asn_tn(.asn_md_escape(eff), lang))), digits, lang, lab))
 }
 
 # ---- 従属変数をまとめた表（2026-11-15 ユーザー提案） ----
@@ -589,7 +600,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   }))
   ns <- vapply(rs, function(r) r$n, 1)
   same_n <- length(unique(ns)) == 1
-  r <- list(desc = desc, data = data, n = if (same_n) ns[[1]] else NA, dv = .asn_join_names(dv_lab, lang))
+  r <- list(desc = desc, data = data, n = if (same_n) ns[[1]] else NA, dv = .asn_join_names(.asn_tn(dv_lab, lang), lang))
   design <- res$design
   design$within_levels <- c(list(.dv = dv_lab), design$within_levels)
   dv_head <- data.frame(kind = "factor", factor = ".dv", level = NA_character_, label = .asn_tr("dv", lang),
@@ -646,7 +657,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   glab <- .asn_md_escape(dv_lab)
   if (!same_n) glab <- paste0(glab, " (*N* = ", ns, ")")
   ttl <- if (isFALSE(title)) NULL else .asn_title(
-    if (is.null(title)) .asn_title_case(sprintf(.asn_tr("title_anova", lang), .asn_join_names(.asn_md_escape(dv_lab), lang)), lang) else title,
+    if (is.null(title)) .asn_title_case(sprintf(.asn_tr("title_anova", lang), .asn_join_names(.asn_tn(.asn_md_escape(dv_lab), lang), lang)), lang) else title,
     if (same_n) ns[[1]] else NULL, lang, title_n)
   .asn_table_f(NULL, tb$effect, NULL, tb$df1, tb$df2, tb$f, tb$p, tb$peta2, ttl, digits, lang,
                group = tb$grp, group_labels = glab)

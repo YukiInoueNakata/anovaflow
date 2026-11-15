@@ -222,3 +222,18 @@ test_that("English automatic titles use APA title case; user titles and Japanese
   on.exit(options(old), add = TRUE)
   expect_equal(.asn_title_case("analysis of variance for score"), "analysis of variance for score")
 })
+
+test_that("names in English titles are capitalized even when they look like minor words (factor 'a')", {
+  expect_equal(.asn_title_case(paste("Means of", .asn_tn("score"), "by", .asn_join_names(.asn_tn(c("a", "in")), "en")), "en"),
+               "Means of Score by A and In")
+  expect_equal(.asn_title_case(paste("x", .asn_tn("a")), "ja"), "x a")       # 日本語は印を外すだけ
+  old <- options(anovasan.title_case = FALSE)
+  on.exit(options(old), add = TRUE)
+  expect_equal(.asn_title_case(paste("of", .asn_tn("a b"))), "of a b")
+  options(old)
+  set.seed(4)
+  w <- data.frame(id = 1:8, a = rep(c("x", "y"), 4), t1 = rnorm(8), t2 = rnorm(8))
+  r <- suppressMessages(anovasan(w, dv = score, between = a, within = t1:t2, id = id, within_names = "time", lang = "en"))
+  expect_match(tbl_title(asn_table(r, "desc")), "of Score by A and Time", fixed = TRUE)
+  expect_false(grepl("\001", tbl_title(asn_table(r, "anova")), fixed = TRUE))
+})
