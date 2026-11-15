@@ -10,6 +10,10 @@
   n_dv <- length(dv_n)
   parts <- if (!is.null(names_pattern)) {
     mt <- regmatches(cols, regexec(names_pattern, cols))
+    miss <- cols[lengths(mt) == 0]
+    if (length(miss)) {
+      message(gettextf("'names_pattern' did not match these columns: %s", paste(utils::head(miss, 10), collapse = ", ")))
+    }
     if (all(lengths(mt) == lengths(mt)[1]) && lengths(mt)[1] > 1) do.call(rbind, lapply(mt, function(v) v[-1])) else NULL
   } else {
     sp <- strsplit(cols, names_sep, fixed = TRUE)
@@ -20,7 +24,7 @@
       stop("Could not tell the within-subject factors from the column names; give 'within_names' (or 'columns'). See asn_check().",
            call. = FALSE)
     }
-    list(within_names = "within1",
+    list(within_names = "within1", fallback = TRUE,   # 列名を分けられなかった（1 列を 1 水準にした）
          columns = data.frame(column = cols, within1 = cols, stringsAsFactors = FALSE, check.names = FALSE))
   }
   if (is.null(parts)) return(one_factor())
@@ -40,7 +44,7 @@
   tab <- data.frame(column = cols, parts[, fac, drop = FALSE], stringsAsFactors = FALSE, check.names = FALSE)
   names(tab) <- c("column", wn)
   if (n_dv > 1) tab$dv <- parts[, dv_col]
-  list(within_names = wn, columns = tab)
+  list(within_names = wn, fallback = FALSE, columns = tab)
 }
 
 # 仮の名前を付けたことを知らせる文（anovasan() のメッセージと asn_check() の注）

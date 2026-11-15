@@ -265,6 +265,14 @@
         columns <- gs$columns
         names_pattern <- NULL
         within_guessed <- within_names
+      } else if (!is.null(within_names) && is.null(within_levels) && is.null(columns) && is.null(names_pattern)) {
+        # 名前を渡したときも，推し量りと同じ分け方（すべての列で同じ部分を除く）を先に試す．要因の数が名前の数と
+        # 合えばそれを使う（asn_check() が示した呼び出しを貼ったとき，確かめた列の対応と同じになるように）
+        gs <- tryCatch(suppressMessages(.asn_guess_within(within_cols, dv_n, names_sep, NULL)), error = function(e) NULL)
+        if (!is.null(gs) && !isTRUE(gs$fallback) && length(gs$within_names) == length(within_names)) {
+          columns <- gs$columns
+          names(columns)[match(gs$within_names, names(columns))] <- within_names
+        }
       }
       if (is.null(within_names) && !is.null(within_levels)) within_names <- names(within_levels)
       wm <- .asn_wide_map(within_cols, length(dv_n), dv_n, within_names, names_sep, names_pattern, columns,

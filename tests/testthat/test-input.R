@@ -174,3 +174,14 @@ test_that("with several dependent variables, one that cannot be analysed is left
   expect_output(print(res), "z")
   expect_error(suppressMessages(anovasan(d, between = g, dv = z, id = id)))   # 1 つだけなら止める
 })
+
+test_that("the call shown by asn_check() after guessing gives the same conditions", {
+  d <- data.frame(id = 1:4, score_pre = c(1, 2, 3, 4), score_post = c(2, 4, 3, 6))
+  ck <- asn_check(d, within = score_pre:score_post, id = id)
+  expect_match(ck$next_call, "within_names = \"within1\"", fixed = TRUE)
+  g <- suppressMessages(anovasan(d, within = score_pre:score_post, id = id))
+  e <- anovasan(d, within = score_pre:score_post, id = id, within_names = "time")
+  expect_equal(e$design$within_levels$time, c("pre", "post"))
+  expect_equal(unname(g$design$within_levels), unname(e$design$within_levels))
+  expect_message(anovasan(d, within = score_pre:score_post, id = id, names_pattern = "^score_(pr.)$"), "did not match")
+})
