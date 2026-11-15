@@ -89,9 +89,23 @@
   d$.x <- factor(d[[roles$x]], levels = unique(d[[roles$x]]))
   d$.lo <- d$mean - d$.err
   d$.hi <- d$mean + d$.err
-  relabel <- function(f) {
+  # 水準の表示名．(n = ●) の付く水準は，n を斜体にした plotmath の式にする（scale の labels に渡す関数）
+  relabel <- function(f, two_lines = FALSE) {
     lv <- unique(as.character(d[[f]]))
-    if (!is.null(n_lab[[f]])) stats::setNames(n_lab[[f]][lv], lv) else stats::setNames(lv, lv)
+    map <- if (!is.null(n_lab[[f]])) stats::setNames(n_lab[[f]][lv], lv) else stats::setNames(lv, lv)
+    function(b) .asn_n_exprs(unname(ifelse(b %in% names(map), map[b], b)), two_lines)
+  }
+  # facet の見出し: 指定した要因の水準だけ (n = ●) を式にする
+  facet_lab <- function(f) {
+    to <- relabel(f)
+    function(labels) {
+      out <- lapply(names(labels), function(nm) {
+        v <- as.character(labels[[nm]])
+        e <- if (nm == f) to(v) else as.expression(v)
+        lapply(seq_along(v), function(i) e[i])
+      })
+      stats::setNames(out, names(labels))
+    }
   }
   pd <- ggplot2::position_dodge(width = if (is.null(roles$trace)) 0 else 0.25)
   if (!is.null(roles$trace)) {
@@ -144,21 +158,18 @@
     p <- p + ggplot2::geom_point(data = raw, pt_aes, inherit.aes = FALSE, position = pj, alpha = 0.5, size = 1,
                                  shape = 21, colour = "grey30", fill = "grey70", show.legend = FALSE)
   }
-  p <- p + ggplot2::scale_x_discrete(labels = relabel(roles$x))
+  p <- p + ggplot2::scale_x_discrete(labels = relabel(roles$x, two_lines = TRUE))
   multi <- ".dv" %in% names(d)
   if (multi) {
     # 従属変数をまとめた図: 従属変数ごとのパネル．縦軸の目盛りは従属変数ごとに変える（単位や大きさが違うため）
     if (!is.null(roles$panel)) {
-      panel_lab <- relabel(roles$panel)
       p <- p + ggplot2::facet_grid(rows = ggplot2::vars(.data$.dv), cols = ggplot2::vars(.data[[roles$panel]]),
-                                   scales = "free_y",
-                                   labeller = ggplot2::labeller(.cols = ggplot2::as_labeller(panel_lab)))
+                                   scales = "free_y", labeller = facet_lab(roles$panel))
     } else {
       p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$.dv), scales = "free_y")
     }
   } else if (!is.null(roles$panel)) {
-    panel_lab <- relabel(roles$panel)
-    p <- p + ggplot2::facet_wrap(ggplot2::vars(.data[[roles$panel]]), labeller = ggplot2::as_labeller(panel_lab))
+    p <- p + ggplot2::facet_wrap(ggplot2::vars(.data[[roles$panel]]), labeller = facet_lab(roles$panel))
   }
   fx <- .asn_lab_factor(lab, roles$x)
   ft <- if (is.null(roles$trace)) NULL else .asn_lab_factor(lab, roles$trace)
@@ -385,4 +396,20 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     .asn_plot_one(desc[split_key == k, ], roles, ylab, error, type, caption, n_lab, lab, rk) + ggplot2::ggtitle(k)
   })
   stats::setNames(out, unique(split_key))
+}
+
+# "水準名\n(n = 6)" を，n を斜体にした plotmath の式にする（2026-11-15 ユーザー「なんとかクリアしたい」）．
+# 横軸は 2 行（two_lines = TRUE），凡例とパネルの見出しは 1 行（2 行だと凡例の項目が重なるため）．
+# 水準名は文字の定数として式に入れるので，記号を含んでも式として解釈されない．(n = ●) の無い名前はそのまま文字で返す
+.asn_n_exprs <- function(x, two_lines = FALSE) {
+  x <- as.character(x)
+  m <- regmatches(x, regexec("^(.*)\n[(]n = ([0-9]+)[)]$", x))
+  if (!any(lengths(m) > 0)) return(x)
+  as.expression(lapply(seq_along(x), function(i) {
+    if (!length(m[[i]])) return(x[i])
+    lev <- m[[i]][2]
+    k <- m[[i]][3]
+    if (two_lines) bquote(atop(.(lev), "(" * italic(n) ~ "=" ~ .(k) * ")")) else
+      bquote(.(lev) ~ "(" * italic(n) ~ "=" ~ .(k) * ")")
+  }))
 }

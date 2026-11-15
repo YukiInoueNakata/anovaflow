@@ -126,3 +126,14 @@ test_that("multiple-comparison figures draw lines for significant pairs", {
   p0 <- asn_fig(res, "mc/B", sig_lines = FALSE)
   expect_false(any(vapply(p0$layers, function(l) inherits(l$geom, "GeomText"), TRUE)))
 })
+
+test_that("(n = ...) labels put n in italics with plotmath (one line in legends and strips, two on the x axis)", {
+  e1 <- .asn_n_exprs(c("ctrl\n(n = 6)", "plain"))
+  expect_type(e1, "expression")
+  expect_equal(paste(deparse(e1[[1]]), collapse = ""), "\"ctrl\" ~ \"(\" * italic(n) ~ \"=\" ~ \"6\" * \")\"")
+  expect_identical(e1[[2]], "plain")
+  e2 <- .asn_n_exprs("a+b*c\n(n = 12)", two_lines = TRUE)
+  expect_equal(as.character(e2[[1]][[1]]), "atop")
+  expect_identical(e2[[1]][[2]], "a+b*c")            # 記号を含む水準名も文字のまま
+  expect_identical(.asn_n_exprs(c("x", "y")), c("x", "y"))
+})

@@ -95,11 +95,11 @@ test_that("without dv, the descriptive figure has one panel per dependent variab
   # 群の人数がそろえば (n = ) を出し，そろわなければ出さない
   lab_n <- function(q) {
     sc <- q$scales$get_scales("linetype")
-    paste(sc$labels, collapse = " ")
+    paste(vapply(as.list(sc$labels(unique(as.character(q$data$g)))), function(e) paste(deparse(e), collapse = ""), ""), collapse = " ")
   }
-  expect_match(lab_n(p), "(n = 6)", fixed = TRUE)
+  expect_match(lab_n(p), "italic(n) ~ \"=\" ~ \"6\"", fixed = TRUE)
   p2 <- suppressMessages(asn_fig(multi_res(drop = TRUE), "desc"))
-  expect_false(grepl("(n =", lab_n(p2), fixed = TRUE))
+  expect_false(grepl("italic(n)", lab_n(p2), fixed = TRUE))
   # 箱ひげ図も描ける．"anova" に図は無い
   expect_s3_class(suppressMessages(asn_fig(res, "desc", type = "box")), "ggplot")
   expect_error(asn_fig(res, "anova"), "no figure")
