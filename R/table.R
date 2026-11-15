@@ -18,7 +18,10 @@
                   table_body.hlines.style = "none", table_body.border.bottom.color = "black",
                   table_body.border.bottom.style = "solid", table_body.border.bottom.width = gt::px(1),
                   table_body.border.top.style = "none", stub.border.style = "none",
-                  heading.align = "left", table.font.size = gt::px(14))
+                  heading.align = "left", table.font.size = gt::px(14),
+                  # 行のまとまり（従属変数ごとの分散分析表）の見出しの行: 横線を引かない
+                  row_group.border.top.style = "none", row_group.border.bottom.style = "none",
+                  row_group.padding = gt::px(4))
 }
 
 # すき間の幅（mm）を c(outer =, inner =) にそろえる．1 つの値（名前の有無を問わない）は両方に使う
@@ -128,11 +131,16 @@
     }
   }
   d <- as.data.frame(r$desc)
-  ids <- r$data[!duplicated(r$data$.id), , drop = FALSE]
+  # 従属変数をまとめた表（.asn_table_desc_multi）では，人と従属変数の組ごとに 1 行（.dv の列がある）
+  multi <- ".dv" %in% names(r$data)
+  key <- if (multi) paste(r$data$.dv, r$data$.id, sep = "\r") else r$data$.id
+  ids <- r$data[!duplicated(key), , drop = FALSE]
   n_of <- function(fs, lv) {
     fb <- fs[fs %in% between]
     if (!length(fb)) return(NA_integer_)
-    sum(Reduce(`&`, lapply(fb, function(f) as.character(ids[[f]]) == lv[[f]])))
+    sel <- Reduce(`&`, lapply(fb, function(f) as.character(ids[[f]]) == lv[[f]]))
+    if (multi && ".dv" %in% fs) sel <- sel & ids$.dv == lv[[".dv"]]
+    length(unique(ids$.id[sel]))   # 従属変数を分けないときは，どれかの従属変数で分析に入った人の数
   }
   # 水準の組を，書いた順に外側の要因から（それぞれ水準の順で）並べる
   combos <- function(fs) {
@@ -337,11 +345,11 @@
                           row_gap = as.integer(row_gap))
   # N はタイトルの後ろに書く．タイトルに書かないとき，被験者間の要因が無ければ表の下に書く
   n_in_title <- title_n && !isFALSE(title)
-  if (!n_in_title && !any(c(rows_f, cols_f) %in% between)) {
+  if (!n_in_title && !any(c(rows_f, cols_f) %in% between) && !is.na(r$n)) {
     g <- gt::tab_source_note(g, gt::md(paste0("*N* = ", r$n)))
   }
   if (is.null(title)) {
-    fs <- .asn_lab_factor(lab, all_f)   # 表の並べ方によらず計画の順
+    fs <- .asn_lab_factor(lab, setdiff(all_f, ".dv"))   # 表の並べ方によらず計画の順（従属変数の段は除く）
     title <- sprintf(.asn_tr("title_desc", lang), .asn_md_escape(.asn_lab_dv(lab, r$dv)),
                      .asn_join_names(.asn_md_escape(fs), lang))
   }
@@ -352,7 +360,9 @@
 }
 
 # 分散分析・単純主効果の F の表
-.asn_table_f <- function(src, effect, at, df1, df2, f, p, peta2, title, digits = 2, lang = "en") {
+# group・group_labels: 行のまとまり（従属変数ごと）の番号と，その見出し（Markdown）
+.asn_table_f <- function(src, effect, at, df1, df2, f, p, peta2, title, digits = 2, lang = "en", group = NULL,
+                         group_labels = NULL) {
   out <- data.frame(effect = effect, stringsAsFactors = FALSE)
   if (!is.null(at)) out$at <- at
   out$df <- paste0(.asn_fmt_df(df1), ", ", .asn_fmt_df(df2))
@@ -360,6 +370,12 @@
   out$p <- .asn_p_txt(p)
   out$peta2 <- .asn_strip0(.asn_num(peta2, digits))
   g <- gt::gt(out)
+  if (!is.null(group)) {
+    for (i in seq_along(group_labels)) {
+      g <- gt::tab_row_group(g, label = gt::md(group_labels[i]), rows = which(group == i), id = paste0("grp", i))
+    }
+    g <- gt::row_group_order(g, paste0("grp", seq_along(group_labels)))
+  }
   labs <- list(effect = .asn_tr("source", lang), df = gt::md("*df*"), F = gt::md("*F*"), p = gt::md("*p*"),
                peta2 = gt::md("*\u03b7*<sub>p</sub><sup>2</sup>"))
   if (!is.null(at)) labs$at <- .asn_tr("at_col", lang)
@@ -394,6 +410,13 @@
 #' Returns an APA-style gt table for a result ID from [asn_list()]: descriptive
 #' statistics (`"desc"`), the ANOVA table (`"anova"` or one effect), simple effects
 #' (`"simple/time@*"` or one test) or multiple comparisons (`"mc/time"`, one pair, ...).
+#'
+#' With several dependent variables, `"desc"` and `"anova"` without `dv` (or with two or more
+#' names in `dv`) give one table for all of them: the descriptive table puts the dependent
+#' variables as the outermost column factor, and the ANOVA table groups the effects by
+#' dependent variable. When N differs between dependent variables, it is given for each of them
+#' (in the notes, or in the group headings of the ANOVA table), and the n of the groups moves to
+#' the notes when it differs.
 #'
 #' @inheritParams asn_stat
 #' @param show_n Show (n = ...) under between-subjects conditions in the descriptive table.
@@ -446,6 +469,17 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   table_cols <- if (rlang::quo_is_null(tc_q)) NULL else .asn_names_of(tc_q, NULL)
   stopifnot(inherits(res, "anovasan"))
   lang <- res$settings$lang
+  # 従属変数が複数で dv を指定しない（2 つ以上指定した）記述統計と分散分析表は，1 つの表にまとめる
+  multi <- .asn_multi_dvs(res, id, dv)
+  if (!is.null(multi)) {
+    if (id == "desc") {
+      return(fin(.asn_table_desc_multi(res, multi, res$labels, lang, title = title, title_n = title_n,
+                                       show_n = show_n, digits = digits, table_rows = table_rows,
+                                       table_cols = table_cols, stats = stats, spanner_lines = spanner_lines,
+                                       gap = gap, factor_heads = factor_heads)))
+    }
+    return(fin(.asn_table_anova_multi(res, multi, res$labels, lang, digits = digits, title = title, title_n = title_n)))
+  }
   sp <- .asn_split_dv(res, id, dv)
   if (sp$bare %in% c("desc", "anova")) {
     v <- sp$dv
@@ -486,4 +520,99 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   ats <- unique(vapply(m$at[k], function(a) .asn_lab_at(lab, a), ""))
   if (length(ats) == 1 && nzchar(ats)) eff <- paste0(eff, " (", ats, ")")
   fin(.asn_table_mc(m[k, ], make_title(sprintf(.asn_tr("title_mc", lang), dv_lab, .asn_md_escape(eff))), digits, lang, lab))
+}
+
+# ---- 従属変数をまとめた表（2026-11-15 ユーザー提案） ----
+# 従属変数が複数あり，id が "desc" か "anova" で，dv を指定しない（または 2 つ以上指定した）とき，まとめる従属変数．
+# まとめないときは NULL
+.asn_multi_dvs <- function(res, id, dv) {
+  dvs <- names(res$results)
+  if (!id %in% c("desc", "anova") || length(dvs) < 2) return(NULL)
+  if (is.null(dv)) return(dvs)
+  if (length(dv) < 2) return(NULL)
+  bad <- setdiff(dv, dvs)
+  if (length(bad)) stop(sprintf("Unknown dependent variables: %s", paste(bad, collapse = ", ")), call. = FALSE)
+  dv
+}
+
+# 記述統計: 従属変数を，列のいちばん外側の要因（内部の名前 .dv．見出しは「従属変数」）として扱う．
+# 人数は従属変数ごとに数える（欠損で除いた人が違うことがある）．N が違えば表の注に従属変数ごとの N を書く
+.asn_table_desc_multi <- function(res, dvs, lab, lang, title = NULL, title_n = TRUE, ...) {
+  rs <- res$results[dvs]
+  dv_lab <- make.unique(vapply(dvs, function(v) .asn_lab_dv(lab, v), ""), sep = " ")
+  bt <- res$design$between
+  desc <- do.call(rbind, lapply(seq_along(dvs), function(i) {
+    d <- as.data.frame(rs[[i]]$desc)
+    d$.dv <- dv_lab[i]
+    d
+  }))
+  data <- do.call(rbind, lapply(seq_along(dvs), function(i) {
+    d <- rs[[i]]$data[, c(".id", bt), drop = FALSE]
+    d <- d[!duplicated(d$.id), , drop = FALSE]
+    d$.dv <- dv_lab[i]
+    d
+  }))
+  ns <- vapply(rs, function(r) r$n, 1)
+  same_n <- length(unique(ns)) == 1
+  r <- list(desc = desc, data = data, n = if (same_n) ns[[1]] else NA, dv = .asn_join_names(dv_lab, lang))
+  design <- res$design
+  design$within_levels <- c(list(.dv = dv_lab), design$within_levels)
+  dv_head <- data.frame(kind = "factor", factor = ".dv", level = NA_character_, label = .asn_tr("dv", lang),
+                        stringsAsFactors = FALSE)
+  lab2 <- if (is.null(lab)) dv_head else {
+    add <- lab[rep(1, 1), , drop = FALSE]
+    add[] <- NA
+    add[names(dv_head)] <- dv_head
+    rbind(lab, add)
+  }
+  # 被験者間の組ごとの人数が従属変数のあいだでそろわなければ，行・列の見出しに (n = ●) を書かず，注に書く
+  # （見出しには 1 つの数しか書けず，どれかの従属変数では違う数になるため．2026-11-15 ユーザー決定）
+  args <- list(...)
+  n_note <- NULL
+  if (length(bt)) {
+    cell_n <- lapply(seq_along(dvs), function(i) {
+      d <- data[data$.dv == dv_lab[i], , drop = FALSE]
+      key <- do.call(paste, c(lapply(bt, function(f) .asn_lab_level(lab, f, as.character(d[[f]]))), sep = " \u00d7 "))
+      tb <- table(factor(key, levels = unique(key)))
+      tb[order(names(tb))]
+    })
+    if (!all(vapply(cell_n, function(x) identical(x, cell_n[[1]]), TRUE))) {
+      args$show_n <- FALSE
+      n_note <- paste0("*n* = ", paste0(.asn_md_escape(dv_lab), ": ",
+                                        vapply(cell_n, function(x) paste0(.asn_md_escape(names(x)), " ", as.integer(x),
+                                                                          collapse = ", "), ""),
+                                        collapse = "; "))
+    }
+  }
+  g <- do.call(.asn_table_desc, c(list(r, design, lang = lang, lab = lab2, title = title,
+                                       title_n = title_n && same_n), args))
+  if (!same_n) {
+    g <- gt::tab_source_note(g, gt::md(paste0("*N* = ", paste0(.asn_md_escape(dv_lab), ": ", ns, collapse = ", "))))
+  }
+  if (!is.null(n_note)) g <- gt::tab_source_note(g, gt::md(n_note))
+  g
+}
+
+# 分散分析表: 従属変数ごとに行のまとまりを作る（見出しの行に従属変数の名前．N が違えば (N = ●) も）
+.asn_table_anova_multi <- function(res, dvs, lab, lang, digits = 2, title = NULL, title_n = TRUE) {
+  rs <- res$results[dvs]
+  dv_lab <- vapply(dvs, function(v) .asn_lab_dv(lab, v), "")
+  ns <- vapply(rs, function(r) r$n, 1)
+  same_n <- length(unique(ns)) == 1
+  parts <- lapply(seq_along(dvs), function(i) {
+    a <- rs[[i]]$anova
+    k <- which(a$type == "effect" & a$status == "tested")
+    # 効果の行は，従属変数の見出しの行より 1 字下げる（全角の空白 U+3000．em スペースは Word で幅が狭かった）
+    data.frame(grp = i, effect = paste0("\u3000", .asn_lab_effect(lab, a$effect[k])), df1 = a$df_corr[k],
+               df2 = a$df_error_corr[k],
+               f = a$f[k], p = a$p_corr[k], peta2 = a$peta2[k], stringsAsFactors = FALSE)
+  })
+  tb <- do.call(rbind, parts)
+  glab <- .asn_md_escape(dv_lab)
+  if (!same_n) glab <- paste0(glab, " (*N* = ", ns, ")")
+  ttl <- if (isFALSE(title)) NULL else .asn_title(
+    if (is.null(title)) sprintf(.asn_tr("title_anova", lang), .asn_join_names(.asn_md_escape(dv_lab), lang)) else title,
+    if (same_n) ns[[1]] else NULL, lang, title_n)
+  .asn_table_f(NULL, tb$effect, NULL, tb$df1, tb$df2, tb$f, tb$p, tb$peta2, ttl, digits, lang,
+               group = tb$grp, group_labels = glab)
 }

@@ -145,6 +145,11 @@
   cap <- gregexpr("(?s)<w:p>(?:(?!</w:p>).)*?w:val=\"caption\".*?</w:p>", x, perl = TRUE)
   regmatches(x, cap) <- list(gsub("<w:sz w:val=\"24\"/>", "<w:sz w:val=\"20\"/>", regmatches(x, cap)[[1]], fixed = TRUE))
   x <- .asn_docx_rtf_groups(x)
+  # 文字の空白を保つ（gt は xml:space="default" で書くので，Word が行の頭の空白（字下げの全角の空白）を捨てる）
+  x <- gsub("xml:space=\"default\"", "xml:space=\"preserve\"", x, fixed = TRUE)
+  # 行の頭の全角の空白（従属変数ごとの分散分析表の効果の行の字下げ）は，Word では段落の字下げにする
+  # （空白のままだと Word が詰めて 3 pt ほどしか下がらない）．pPr の子の順: spacing → ind → jc
+  x <- .asn_docx_lead_indent(x)
   x <- .asn_docx_fonts(x, fonts)
   # 表を左寄せに（タイトルの左端とそろえる）
   x <- gsub("(<w:tblPr>(?:(?!</w:tblPr>).)*?)<w:jc w:val=\"center\">\\s*</w:jc>", "\\1<w:jc w:val=\"start\"></w:jc>",
@@ -321,5 +326,24 @@
   } else {
     x <- sub("</w:body>", paste0(sect, "</w:body>"), x, fixed = TRUE)
   }
+  x
+}
+
+# 段落の最初の文字のかたまり（w:t）の頭の空白（gt は全角の空白を半角に替えて書く）を外し，その段落に字下げ
+# （1 字 = 200 twip）を付ける．効果の名前などの頭に空白は無いので，字下げのために入れた空白だけが当たる
+.asn_docx_lead_indent <- function(x) {
+  m <- gregexpr("(?s)<w:p>(?:(?!</w:p>).)*?</w:p>", x, perl = TRUE)
+  paras <- regmatches(x, m)[[1]]
+  if (!length(paras)) return(x)
+  first_t <- "(?s)^((?:(?!<w:t[ >]).)*<w:t[^>]*>) +(?=[^ <])"
+  hit <- grepl(first_t, paras, perl = TRUE)
+  paras[hit] <- vapply(paras[hit], function(p) {
+    p <- sub(first_t, "\\1", p, perl = TRUE)
+    ind <- "<w:ind w:left=\"200\"/>"
+    if (grepl("<w:jc ", p, fixed = TRUE)) sub("<w:jc ", paste0(ind, "<w:jc "), p, fixed = TRUE)
+    else if (grepl("</w:pPr>", p, fixed = TRUE)) sub("</w:pPr>", paste0(ind, "</w:pPr>"), p, fixed = TRUE)
+    else sub("<w:p>", paste0("<w:p><w:pPr>", ind, "</w:pPr>"), p, fixed = TRUE)
+  }, "", USE.NAMES = FALSE)
+  regmatches(x, m) <- list(paras)
   x
 }

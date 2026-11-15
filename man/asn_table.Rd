@@ -83,6 +83,14 @@ Returns an APA-style gt table for a result ID from \code{\link[=asn_list]{asn_li
 statistics (\code{"desc"}), the ANOVA table (\code{"anova"} or one effect), simple effects
 (\code{"simple/time@*"} or one test) or multiple comparisons (\code{"mc/time"}, one pair, ...).
 }
+\details{
+With several dependent variables, \code{"desc"} and \code{"anova"} without \code{dv} (or with two or more
+names in \code{dv}) give one table for all of them: the descriptive table puts the dependent
+variables as the outermost column factor, and the ANOVA table groups the effects by
+dependent variable. When N differs between dependent variables, it is given for each of them
+(in the notes, or in the group headings of the ANOVA table), and the n of the groups moves to
+the notes when it differs.
+}
 \examples{
 res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")

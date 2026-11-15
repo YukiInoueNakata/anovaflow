@@ -54,7 +54,8 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
   # ... のうち dv だけを評価する（list(...) にすると table_rows = A のような裸の名前まで評価して止まる）
   dots <- rlang::enquos(...)
   dv <- if ("dv" %in% names(dots)) rlang::eval_tidy(dots[["dv"]]) else NULL
-  bare <- .asn_split_dv(res, id, dv)$bare
+  # 従属変数が複数で dv を指定しない記述統計・分散分析表は，まとめた表（asn_table() と同じ）
+  bare <- if (!is.null(.asn_multi_dvs(res, id, dv))) id else .asn_split_dv(res, id, dv)$bare
   forms <- if (bare %in% c("desc", "anova")) c("desc" = "table,fig", "anova" = "table")[[bare]] else
     .asn_locate(res, id, dv)$forms
   if (is.null(what)) {
