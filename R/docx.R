@@ -15,9 +15,26 @@
 }
 
 # spanner_lines = FALSE は CSS で書いてあるので，その印から読む
-.asn_table_spanner_lines <- function(g) {
+.asn_table_css <- function(g) {
   css <- unlist(g[["_options"]]$value[g[["_options"]]$parameter == "table_additional_css"])
-  !any(grepl("gt_column_spanner { border-bottom-style: none", css, fixed = TRUE))
+  unlist(strsplit(css, "\n", fixed = TRUE))
+}
+.asn_table_spanner_lines <- function(g) {
+  !any(grepl("^#\\S+ \\.gt_column_spanner \\{ border-bottom-style: none", .asn_table_css(g)))
+}
+
+# factor_heads = "side" の要因名の列の位置（左から何番目のセルか）．無ければ NA
+.asn_table_side_col <- function(g) {
+  hit <- regmatches(.asn_table_css(g), regexpr("asn-side-col:[0-9]+", .asn_table_css(g)))
+  if (!length(hit)) return(NA_integer_)
+  as.integer(sub("asn-side-col:", "", hit[1], fixed = TRUE))
+}
+
+# 上を空ける本文の行（本文の何行目か）．無ければ integer(0)
+.asn_table_row_gap <- function(g) {
+  hit <- regmatches(.asn_table_css(g), regexpr("asn-row-gap:[0-9,]+", .asn_table_css(g)))
+  if (!length(hit)) return(integer(0))
+  as.integer(strsplit(sub("asn-row-gap:", "", hit[1], fixed = TRUE), ",", fixed = TRUE)[[1]])
 }
 
 # asn_table(font =) で付けた字体（印として後ろに Hiragino Mincho ProN がある）の前の 2 つ．無ければ NULL
@@ -30,7 +47,8 @@
 
 .asn_gtsave_docx <- function(g, file) {
   gt::gtsave(g, file)
-  .asn_docx_fix(file, .asn_table_style(g), .asn_table_spanner_lines(g), .asn_table_fonts(g))
+  .asn_docx_fix(file, .asn_table_style(g), .asn_table_spanner_lines(g), .asn_table_fonts(g), .asn_table_side_col(g),
+                .asn_table_row_gap(g))
   invisible(file)
 }
 
@@ -97,7 +115,8 @@
   row
 }
 
-.asn_docx_fix_xml <- function(x, style = "jpa", spanner_lines = TRUE, fonts = NULL) {
+.asn_docx_fix_xml <- function(x, style = "jpa", spanner_lines = TRUE, fonts = NULL, side_col = NA_integer_,
+                              row_gap = integer(0)) {
   thick <- if (style == "apa") 4L else 8L
   thin <- 4L
   # タイトルの頭の "Table {SEQ}: " を外す
@@ -128,10 +147,28 @@
   }
   first_head <- which(is_head)[1]
   last_head <- if (any(is_head)) max(which(is_head)) else NA
+  # 段落の余白: gt はどのセルにも字の下に 3 pt（after = 60）を付けるので，字が上の線に寄る．
+  # 見出しの行は字をその下の線に寄せ（上に 2 pt・下に 0），本文の行は上下に 1.5 pt ずつ分ける
+  sp_old <- "<w:spacing w:before=\"0\" w:after=\"60\"/>"
+  sp_head <- "<w:spacing w:before=\"40\" w:after=\"0\" w:line=\"240\" w:lineRule=\"exact\"/>"
+  sp_body <- "<w:spacing w:before=\"30\" w:after=\"30\"/>"
+  # 行の要因が 2 つ以上のとき，一番外側の水準が変わる行の上を空ける（row_gap．本文の何行目か）
+  sp_gap <- "<w:spacing w:before=\"200\" w:after=\"30\"/>"
   for (i in seq_along(rows)) {
+    rows[i] <- gsub(sp_old, if (is_head[i]) sp_head else sp_body, rows[i], fixed = TRUE)
+    gap_row <- !is_head[i] && match(i, body, 0L) %in% row_gap
+    k <- 0L
     rows[i] <- .asn_map_cells(rows[i], function(cell) {
+      k <<- k + 1L
+      # 空きは各セルの最初の段落の上だけに付ける（水準名と (n = ●) は別の段落）
+      if (gap_row) cell <- sub(sp_body, sp_gap, cell, fixed = TRUE)
+      # 中身が空のセル（行の外側の見出しを空欄にしたところ）は，gt が段落の無いセルとして書く．
+      # Word は段落の無いセルを「壊れている」とみなすので，空の段落を入れる
+      if (!grepl("<w:p[ >]", cell)) cell <- sub("</w:tc>$", "<w:p></w:p></w:tc>", cell)
       keep_top <- is_head[i] && black(cell, "top")
       keep_bottom <- is_head[i] && black(cell, "bottom") && (spanner_lines || identical(i, last_head))
+      # factor_heads = "side": 要因名の列（とその左）の見出しの下には線を引かない（いちばん下の見出しの行は除く）
+      if (!is.na(side_col) && k <= side_col && !identical(i, last_head)) keep_bottom <- FALSE
       for (s in sides) cell <- .asn_set_border(cell, s, NULL)
       if (keep_top) cell <- .asn_set_border(cell, "top", if (!is.na(first_head) && i == first_head) thick else thin)
       if (keep_bottom) cell <- .asn_set_border(cell, "bottom", thin)
@@ -143,7 +180,8 @@
   x
 }
 
-.asn_docx_fix <- function(file, style = "jpa", spanner_lines = TRUE, fonts = NULL) {
+.asn_docx_fix <- function(file, style = "jpa", spanner_lines = TRUE, fonts = NULL, side_col = NA_integer_,
+                         row_gap = integer(0)) {
   .asn_need("zip", "fix tables written to Word")
   dir <- tempfile("asn_docx_")
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
@@ -151,7 +189,7 @@
   f <- file.path(dir, "word", "document.xml")
   x <- readChar(f, file.size(f), useBytes = TRUE)
   Encoding(x) <- "UTF-8"
-  x <- .asn_docx_fix_xml(x, style, spanner_lines, fonts)
+  x <- .asn_docx_fix_xml(x, style, spanner_lines, fonts, side_col, row_gap)
   con <- file(f, open = "wb")
   writeBin(charToRaw(enc2utf8(x)), con)
   close(con)

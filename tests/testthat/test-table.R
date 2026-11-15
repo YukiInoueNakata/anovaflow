@@ -70,15 +70,18 @@ test_that("gap inserts empty columns between column groups without splitting out
   ref_s <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))
   case <- ref_s$ABsC232
   res <- anovasan(case$data, dv = "y", between = c("A", "B"), within = "C", id = "s", format = "long", lang = "en")
-  g <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B), gap = c(outer = 4, inner = 1.5))
+  g <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B), gap = c(outer = 4, inner = 1.5),
+                 factor_heads = "combined")
   d <- g[["_data"]]
   gaps <- names(d)[startsWith(names(d), ".gap_")]
   expect_length(gaps, 5)                       # 6 つのまとまりの間
   sp <- g[["_spanners"]]
   expect_equal(sum(sp$spanner_level == 2), 2)  # c1・c2 の見出しは 1 つずつ（切れない）
   expect_equal(sum(sp$spanner_level == 3), 1)
-  d0 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B))[["_data"]]
+  d0 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B), gap = 0)[["_data"]]
   expect_false(any(startsWith(names(d0), ".gap_")))
+  d2 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B))[["_data"]]   # 既定は 2 mm
+  expect_length(names(d2)[startsWith(names(d2), ".gap_")], 5)
 })
 
 test_that("titles are made from the dependent variable and factors, with N in italics", {
@@ -124,8 +127,32 @@ test_that("factor_heads = 'each' puts each factor name above its levels", {
   expect_equal(sum(sp$spanner_level == 4 & lab == "C"), 1)   # いちばん上に C
   expect_equal(sum(sp$spanner_level == 2 & lab == "B"), 2)   # c1・c2 の下に B が 1 つずつ
   expect_false(any(grepl("/", lab, fixed = TRUE)))
-  sp0 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B))[["_spanners"]]
+  sp0 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B), factor_heads = "combined")[["_spanners"]]
   expect_true(any(vapply(sp0$spanner_label, as.character, "") == "C / B"))
+})
+
+test_that("factor_heads = 'side' (default) puts factor names between row headings and numbers", {
+  ref_s <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))
+  case <- ref_s$ABsC232
+  res <- anovasan(case$data, dv = "y", between = c("A", "B"), within = "C", id = "s", format = "long", lang = "en")
+  g <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B))
+  expect_equal(names(g[["_data"]])[1:2], c(".r_A", ".fh"))
+  sp <- g[["_spanners"]]
+  lab <- vapply(sp$spanner_label, as.character, "")
+  expect_equal(lab[sp$spanner_id == "fh_1"], "C")   # 外側の要因の名前は c1・c2 の段（level 2）
+  expect_equal(sp$spanner_level[sp$spanner_id == "fh_1"], 2)
+  expect_equal(lab[sp$spanner_id == "fh_2"], "B")
+  expect_equal(sp$spanner_level[sp$spanner_id == "fh_2"], 1)
+  expect_false(any(grepl("/", lab, fixed = TRUE)))
+  expect_equal(anovasan:::.asn_table_side_col(g), 2L)
+  expect_true(anovasan:::.asn_table_spanner_lines(g))   # 要因名の列の線を消す CSS は，全部の線を消す印ではない
+  expect_false(anovasan:::.asn_table_spanner_lines(asn_table(res, "desc", table_rows = A, table_cols = c(C, B),
+                                                             spanner_lines = FALSE)))
+  # 行に 2 要因: 要因名の列は 3 列目．外側の要因の水準が変わる行（本文の 4 行目）の上を空ける
+  g2 <- asn_table(res, "desc", table_rows = c(A, B), table_cols = C)
+  expect_equal(anovasan:::.asn_table_side_col(g2), 3L)
+  expect_equal(anovasan:::.asn_table_row_gap(g2), 4L)
+  expect_length(anovasan:::.asn_table_row_gap(g), 0)
 })
 
 test_that("style switches the rules and number adds a table number line", {

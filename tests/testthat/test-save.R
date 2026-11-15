@@ -90,6 +90,32 @@ test_that("tables written to Word follow the rules of the style and lose gt's ca
   expect_lt(nb(f4), nb(f3))
 })
 
+test_that("Word tables with two row factors open (no cell without a paragraph) and keep the side layout", {
+  skip_if_not_installed("zip")
+  ref_s <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))
+  case <- ref_s$ABsC232
+  res <- anovasan(case$data, dv = "y", between = c("A", "B"), within = "C", id = "s", format = "long", lang = "en")
+  d <- tempfile("asn_side_")
+  dir.create(d)
+  f <- file.path(d, "s.docx")
+  asn_save(res, "desc", f, table_rows = c(A, B), table_cols = C)
+  ex <- tempfile("x_")
+  utils::unzip(f, exdir = ex)
+  p <- file.path(ex, "word", "document.xml")
+  x <- readChar(p, file.size(p), useBytes = TRUE)
+  cells <- regmatches(x, gregexpr("(?s)<w:tc>.*?</w:tc>", x, perl = TRUE))[[1]]
+  expect_true(all(grepl("<w:p[ >]", cells)))
+  # 外側の要因の水準が変わる行の上の空き，見出しの段落は下の線に寄せる
+  expect_true(grepl("w:before=\"200\"", x, fixed = TRUE))
+  expect_true(grepl("w:before=\"40\" w:after=\"0\"", x, fixed = TRUE))
+  # 要因名の列（3 列目）とその左には，いちばん下でない見出しの行で下の線を引かない
+  rows <- regmatches(x, gregexpr("(?s)<w:tr\\b.*?</w:tr>", x, perl = TRUE))[[1]]
+  head1 <- rows[grepl("<w:tblHeader", rows, fixed = TRUE)][1]
+  hc <- regmatches(head1, gregexpr("(?s)<w:tc>.*?</w:tc>", head1, perl = TRUE))[[1]]
+  expect_false(any(grepl("<w:bottom w:val=\"single\"", hc[1:3], fixed = TRUE)))
+  expect_true(any(grepl("<w:bottom w:val=\"single\"", hc[-(1:3)], fixed = TRUE)))
+})
+
 test_that("gt's RTF-style groups in Word are turned into run properties", {
   x <- paste0("<w:p><w:r><w:rPr><w:i/></w:rPr><w:t>e</w:t></w:r>",
               "{\\sub <w:r><w:rPr><w:sz w:val=\"20\"/></w:rPr><w:t>p</w:t></w:r>}",

@@ -8,7 +8,7 @@
   gt::tab_options(g,
                   table.border.top.style = "none",
                   heading.title.font.size = gt::px(14), heading.subtitle.font.size = gt::px(14),
-                  heading.padding = gt::px(4),
+                  heading.padding = gt::px(4), column_labels.padding = gt::px(2),
                   table.border.bottom.style = "none",
                   heading.border.bottom.style = "none",
                   column_labels.border.top.style = "solid", column_labels.border.top.color = "black",
@@ -76,7 +76,7 @@
 # - spanner_lines = FALSE で，まとまりの見出しの下の線を消す．
 .asn_table_desc <- function(r, design, show_n = TRUE, digits = 2, lang = "en", lab = NULL, table_rows = NULL,
                             table_cols = NULL, stats = c("side", "stack", "cell"), spanner_lines = TRUE,
-                            gap = 0, factor_heads = c("combined", "each"), title = NULL, title_n = TRUE) {
+                            gap = 2, factor_heads = c("side", "combined", "each"), title = NULL, title_n = TRUE) {
   stats <- match.arg(stats)
   factor_heads <- match.arg(factor_heads)
   between <- design$between
@@ -139,6 +139,13 @@
     nn <- vapply(seq_len(n_rows), function(i) n_of(rows_f, as.list(rc[i, , drop = FALSE])), 1L)
     stub[[col]] <- paste0(stub[[col]], "<br>(<i>n</i> = ", nn, ")")
   }
+  # 行の要因が 2 つ以上なら，一番外側の要因の水準が変わる行の上を少し空ける（まとまりを見分けやすく）
+  row_gap <- integer(0)
+  if (length(rows_f) > 1 && n_rows > 1) {
+    outer <- rc[[rows_f[1]]]
+    row_gap <- which(c(FALSE, outer[-1] != outer[-n_rows]))
+    if (stats == "stack") row_gap <- 2L * row_gap - 1L
+  }
   # 外側の見出しは，前の行と同じなら空欄にする（入れ子が分かるように）
   if (length(rows_f) > 1 && n_rows > 1) {
     for (k in seq_len(length(rows_f) - 1)) {
@@ -192,11 +199,18 @@
     }
     out <- out[, order_cols, drop = FALSE]
   }
+  # factor_heads = "side": 行の見出しの列と数値の列のあいだに，列の要因名を置く細い列を挟む
+  side <- factor_heads == "side" && length(cols_f) > 0
+  n_stub <- sum(grepl("^\\.r_", names(out)))
+  if (side) {
+    out <- cbind(out[seq_len(n_stub)], data.frame(.fh = rep("", nrow(out))), out[-seq_len(n_stub)])
+  }
   g <- gt::gt(out)
   stub_cols <- grep("^\\.r_", names(out), value = TRUE)
   g <- gt::fmt_markdown(g, columns = gt::all_of(stub_cols))
   g <- gt::cols_label(g, .list = stats::setNames(as.list(if (length(rows_f)) .asn_lab_factor(lab, rows_f) else ""),
                                                 stub_cols))
+  if (side) g <- gt::cols_label(g, .fh = "")
   value_cols <- function(j) if (stats == "side") c(paste0("M_", j), paste0("SD_", j)) else paste0("V_", j)
   if (length(gaps)) {
     g <- gt::cols_label(g, .list = stats::setNames(as.list(rep("", length(gaps))), gaps))
@@ -256,16 +270,38 @@
         }
       }
     }
-    if (!each) {
+    if (side) {
+      # 要因名を，その水準の段と同じ高さに右寄せで置く（線は引かない）
+      for (depth in seq_len(L)) {
+        g <- gt::tab_spanner(g, label = .asn_lab_factor(lab, cols_f[depth]), columns = ".fh",
+                             id = paste0("fh_", depth), level = lev_of(depth))
+      }
+    } else if (!each) {
       g <- gt::tab_spanner(g, label = paste(.asn_lab_factor(lab, cols_f), collapse = " / "),
                            columns = gt::all_of(span_cols(seq_len(n_cols))), id = "sp_top", level = L + 1)
     }
   }
-  if (!spanner_lines) {
-    # 見出しの下の線は見出しのセルの中の要素に引かれるので，CSS で消す（HTML・PNG に効く）
+  # 本文のセルは上にそろえる（Word と同じ．行の見出しが 2 行（水準名と n）のとき，外側の見出しと数値が
+  # 水準名の行にそろう）
+  g <- gt::tab_style(g, gt::cell_text(v_align = "top"), gt::cells_body())
+  if (!spanner_lines || side || length(row_gap)) {
+    # 見出しの下の線は見出しのセルの中の要素に引かれるので，CSS で消す（HTML・PNG に効く）．
+    # Word の手直しは，この CSS を印にして読む（.asn_table_spanner_lines・.asn_table_side_col・.asn_table_row_gap）
     tid <- paste0("asn", .asn_short_hash(paste(Sys.time(), stats::runif(1))))
     g$`_options`$value[[which(g$`_options`$parameter == "table_id")]] <- tid
-    g <- gt::opt_css(g, css = paste0("#", tid, " .gt_column_spanner { border-bottom-style: none !important; }"))
+    css <- character(0)
+    if (!spanner_lines) css <- c(css, paste0("#", tid, " .gt_column_spanner { border-bottom-style: none !important; }"))
+    if (side) {
+      css <- c(css, paste0("#", tid, " th[id^=\"fh_\"] .gt_column_spanner { border-bottom-style: none !important; }"),
+               paste0("#", tid, " th[id^=\"fh_\"] { text-align: right !important; }"),
+               sprintf("/* asn-side-col:%d */", n_stub + 1))
+    }
+    if (length(row_gap)) {
+      css <- c(css, paste0(paste0("#", tid, " .gt_table_body tr:nth-child(", row_gap, ") > td", collapse = ", "),
+                           " { padding-top: 14px !important; }"),
+               sprintf("/* asn-row-gap:%s */", paste(row_gap, collapse = ",")))
+    }
+    g <- gt::opt_css(g, css = paste(css, collapse = "\n"))
   }
   # N はタイトルの後ろに書く．タイトルに書かないとき，被験者間の要因が無ければ表の下に書く
   n_in_title <- title_n && !isFALSE(title)
@@ -337,8 +373,10 @@
 #' @param gap Width (mm) of empty columns between groups of columns, so that the lines under
 #'   neighbouring headings do not join: one number, or `c(outer = 3, inner = 1.5)`. 0 (default) adds none.
 #' @param factor_heads Headings of the factors over the columns of the descriptive table:
-#'   `"combined"` (default) puts all factor names in one top row (`C / B`); `"each"` puts each
-#'   factor's name in its own row above its levels (`C`, then `c1 c2`, then `B` under each, then `b1 b2 b3`).
+#'   `"side"` (default) puts each factor's name to the left of its row of levels, between the row
+#'   headings and the numbers; `"combined"` puts all factor names in one top row (`C / B`); `"each"`
+#'   puts each factor's name in its own row above its levels (`C`, then `c1 c2`, then `B` under each,
+#'   then `b1 b2 b3`).
 #' @param title Title of the table. `NULL` (default) makes one from the dependent variable, the
 #'   factors and the kind of table; a string replaces it; `FALSE` gives no title.
 #' @param title_n Add (*N* = ...) after the title (descriptive and ANOVA tables).
@@ -362,7 +400,7 @@
 #' @export
 asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pair = NULL, show_n = TRUE,
                       digits = 2, table_rows = NULL, table_cols = NULL, stats = c("side", "stack", "cell"),
-                      spanner_lines = TRUE, gap = 0, factor_heads = c("combined", "each"), title = NULL,
+                      spanner_lines = TRUE, gap = 2, factor_heads = c("side", "combined", "each"), title = NULL,
                       title_n = TRUE, style = c("jpa", "apa"), number = NULL,
                       stub_label = NULL, font = c("Times New Roman", "\u6e38\u660e\u671d")) {
   stats <- match.arg(stats)
