@@ -66,12 +66,13 @@
   Reduce(`+`, pieces)
 }
 
-# 1 つのセルに書く．書式の無い数は数値にし，小数の桁を表示の書式で保つ
-.asn_xlsx_cell <- function(wb, sheet, row, col, s, fonts, size) {
+# 1 つのセルに書く．numeric = TRUE（本体の統計値のセル）なら，書式の無い数は数値にし，小数の桁を表示の書式で保つ．
+# 見出し・水準名は文字のまま（水準名 "01" が 1 にならないように）．先頭が 0 の整数（"01"）と 15 桁を超える数も文字のまま
+.asn_xlsx_cell <- function(wb, sheet, row, col, s, fonts, size, numeric = FALSE) {
   s <- if (is.null(s) || is.na(s)) "" else as.character(s)
   if (!nzchar(s)) return(wb)
   dims <- openxlsx2::wb_dims(row, col)
-  if (grepl("^-?[0-9]+(\\.[0-9]+)?$", s)) {
+  if (numeric && grepl("^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$", s) && nchar(gsub("[^0-9]", "", s)) <= 15) {
     dec <- if (grepl("\\.", s)) nchar(sub("^[^.]*\\.", "", s)) else 0L
     wb <- openxlsx2::wb_add_data(wb, sheet, x = as.numeric(s), dims = dims, col_names = FALSE)
     wb <- openxlsx2::wb_add_numfmt(wb, sheet, dims = dims,
@@ -161,7 +162,7 @@
       last_gid <- gid
     }
     for (j in seq_len(nc)) {
-      if (!is_gap[j]) wb <- .asn_xlsx_cell(wb, sheet, row, j, d[[vars[j]]][i], fonts, size)
+      if (!is_gap[j]) wb <- .asn_xlsx_cell(wb, sheet, row, j, d[[vars[j]]][i], fonts, size, numeric = !is_stub[j])
     }
     row <- row + 1L
   }
@@ -207,8 +208,21 @@
 # Excel のシート名: 31 字まで．使えない字（[]:*?/\）は "_" に替え，重ならないようにする
 .asn_sheet_names <- function(x) {
   x <- gsub("[\\[\\]:*?/\\\\]", "_", x, perl = TRUE)
-  x <- substr(x, 1, 28)
-  make.unique(x, sep = "_")
+  x <- gsub("^'+|'+$", "_", x)   # 頭と終わりの ' は Excel で使えない
+  x <- substr(x, 1, 26)
+  out <- x
+  seen <- character(0)
+  for (k in seq_along(x)) {   # Excel は大文字と小文字を区別しないので，小文字にして重なりを見る
+    cand <- x[k]
+    i <- 0L
+    while (tolower(cand) %in% seen) {
+      i <- i + 1L
+      cand <- paste0(substr(x[k], 1, 31 - nchar(i) - 1L), "_", i)
+    }
+    out[k] <- cand
+    seen <- c(seen, tolower(cand))
+  }
+  out
 }
 
 # 表（gt）と図（ggplot）を 1 つの xlsx に書く．items は名前つきのリスト（名前がシート名）

@@ -82,3 +82,20 @@ test_that("asn_save_all(format = 'xlsx') writes one workbook with a sheet per ta
   asn_save(p, file = f2)
   expect_true(any(grepl("^xl/media/", utils::unzip(f2, list = TRUE)$Name)))
 })
+
+test_that("level names such as 01 stay text and sheet names differ ignoring case", {
+  skip_if_not_installed("openxlsx2")
+  s <- .asn_sheet_names(c("A", "a", "'x'", strrep("b", 40), strrep("B", 40)))
+  expect_false(anyDuplicated(tolower(s)) > 0)
+  expect_true(all(nchar(s) <= 31))
+  expect_false(any(grepl("^'|'$", s)))
+  set.seed(3)
+  d <- data.frame(id = 1:8, g = rep(c("01", "02"), 4), y = round(stats::rnorm(8), 2), stringsAsFactors = FALSE)
+  res <- suppressMessages(anovasan(d, between = g, dv = y, id = id))
+  f <- tempfile(fileext = ".xlsx")
+  asn_save(res, "desc", f, what = "table", show_n = FALSE)
+  df <- openxlsx2::wb_to_df(openxlsx2::wb_load(f), col_names = FALSE)
+  cells <- unlist(df)
+  expect_true(all(c("01", "02") %in% cells))   # 水準名は文字のまま
+  expect_false(any(c("1", "2") %in% cells))
+})
