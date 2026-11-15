@@ -52,6 +52,29 @@
   sub("<w:tc>", paste0("<w:tc><w:tcPr>", tb, "</w:tcPr>"), cell, fixed = TRUE)
 }
 
+# gt は Markdown の斜体・下付き・上付き・太字を，RTF の書き方 {\i ...}・{\sub ...}・{\super ...}・{\b ...}
+# のまま run の外に書く（Word は無視する）．中の run の書式（rPr）に移す．入れ子は内側から順に直す
+.asn_docx_rtf_groups <- function(x) {
+  props <- c(i = "<w:i/>", b = "<w:b/>", sub = "<w:vertAlign w:val=\"subscript\"/>",
+             super = "<w:vertAlign w:val=\"superscript\"/>")
+  re <- "(?s)\\{\\\\(i|b|sub|super) ((?:(?![{}]).)*)\\}"
+  for (k in 1:10) {
+    m <- gregexpr(re, x, perl = TRUE)
+    hits <- regmatches(x, m)[[1]]
+    if (!length(hits)) break
+    regmatches(x, m) <- list(vapply(hits, function(h) {
+      kind <- sub(re, "\\1", h, perl = TRUE)
+      body <- sub(re, "\\2", h, perl = TRUE)
+      p <- props[[kind]]
+      # 要素の順（schema）: i・b は rFonts の前（gt と同じ），vertAlign は sz の後ろ
+      body <- if (kind %in% c("sub", "super")) gsub("</w:rPr>", paste0(p, "</w:rPr>"), body, fixed = TRUE)
+              else gsub("<w:rPr>", paste0("<w:rPr>", p), body, fixed = TRUE)
+      gsub("<w:r>(?!\\s*<w:rPr>)", paste0("<w:r><w:rPr>", p, "</w:rPr>"), body, perl = TRUE)
+    }, "", USE.NAMES = FALSE))
+  }
+  x
+}
+
 .asn_map_cells <- function(row, f) {
   m <- gregexpr("(?s)<w:tc>.*?</w:tc>", row, perl = TRUE)
   regmatches(row, m) <- list(vapply(regmatches(row, m)[[1]], f, "", USE.NAMES = FALSE))
@@ -67,6 +90,11 @@
   x <- gsub("w:color w:val=\"333333\"", "w:color w:val=\"000000\"", x, fixed = TRUE)
   cap <- gregexpr("(?s)<w:p>(?:(?!</w:p>).)*?w:val=\"caption\".*?</w:p>", x, perl = TRUE)
   regmatches(x, cap) <- list(gsub("<w:sz w:val=\"24\"/>", "<w:sz w:val=\"20\"/>", regmatches(x, cap)[[1]], fixed = TRUE))
+  x <- .asn_docx_rtf_groups(x)
+  # 表を左寄せに（タイトルの左端とそろえる）
+  x <- gsub("(<w:tblPr>(?:(?!</w:tblPr>).)*?)<w:jc w:val=\"center\">\\s*</w:jc>", "\\1<w:jc w:val=\"start\"></w:jc>",
+            x, perl = TRUE)
+  x <- gsub("(<w:tblPr>(?:(?!</w:tblPr>).)*?)<w:jc w:val=\"center\"/>", "\\1<w:jc w:val=\"start\"/>", x, perl = TRUE)
   # 表の行
   m <- gregexpr("(?s)<w:tr\\b.*?</w:tr>", x, perl = TRUE)
   rows <- regmatches(x, m)[[1]]

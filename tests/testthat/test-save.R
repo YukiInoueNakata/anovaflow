@@ -89,3 +89,18 @@ test_that("tables written to Word follow the rules of the style and lose gt's ca
   nb <- function(f) { x <- read_xml_txt(f); lengths(regmatches(x, gregexpr("<w:bottom w:val=\"single\"", x))) }
   expect_lt(nb(f4), nb(f3))
 })
+
+test_that("gt's RTF-style groups in Word are turned into run properties", {
+  x <- paste0("<w:p><w:r><w:rPr><w:i/></w:rPr><w:t>e</w:t></w:r>",
+              "{\\sub <w:r><w:rPr><w:sz w:val=\"20\"/></w:rPr><w:t>p</w:t></w:r>}",
+              "{\\super <w:r><w:rPr><w:sz w:val=\"20\"/></w:rPr><w:t>2</w:t></w:r>}",
+              "{\\i <w:r><w:t>n</w:t></w:r>}</w:p>")
+  y <- anovasan:::.asn_docx_rtf_groups(x)
+  expect_false(grepl("{\\", y, fixed = TRUE))
+  expect_true(grepl("<w:sz w:val=\"20\"/><w:vertAlign w:val=\"subscript\"/></w:rPr><w:t>p", y, fixed = TRUE))
+  expect_true(grepl("<w:vertAlign w:val=\"superscript\"/></w:rPr><w:t>2", y, fixed = TRUE))
+  expect_true(grepl("<w:r><w:rPr><w:i/></w:rPr><w:t>n", y, fixed = TRUE))
+  # 表を左寄せに
+  z <- anovasan:::.asn_docx_fix_xml("<w:tbl><w:tblPr><w:jc w:val=\"center\"></w:jc></w:tblPr></w:tbl>")
+  expect_true(grepl("<w:jc w:val=\"start\">", z, fixed = TRUE))
+})
