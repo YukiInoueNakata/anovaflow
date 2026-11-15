@@ -81,7 +81,7 @@
 #'   （"err|w1.2"）で，被験者内の効果を指す．"global" の行は被験者内のすべてのセルをまとめたもの
 #' @noRd
 .asn_sphericity <- function(data, id, dv, between = character(0), within_levels = list(),
-                            test = c("mendoza", "mauchly")) {
+                            test = c("mauchly", "mendoza")) {
   test <- match.arg(test)
   data <- as.data.frame(data)
   if (length(within_levels) == 0) {

@@ -14,14 +14,15 @@ make_wide <- function(seed = 1, n = 12) {
 
 test_that("anovasan() on wide data equals the core functions on long data", {
   w <- make_wide()
-  res <- anovasan(w, dv = score, between = group, within = pre:post, id = pid, within_names = "time")
+  res <- anovasan(w, dv = score, between = group, within = pre:post, id = pid, within_names = "time",
+                  sphericity = "none")
   expect_s3_class(res, "anovasan")
   r <- res$results$score
   long <- data.frame(s = rep(w$pid, 3), group = rep(w$group, 3), time = rep(c("pre", "mid", "post"), each = 12),
                      y = c(w$pre, w$mid, w$post))
   core <- anovasan:::.asn_anova_core(long, "s", "y", "group", list(time = c("pre", "mid", "post")))
   expect_equal(r$anova$f, core$f)
-  expect_equal(r$anova$p_corr, core$p)   # 補正しない（check = FALSE の既定）
+  expect_equal(r$anova$p_corr, core$p)   # 補正しない（sphericity = "none"）
   expect_equal(r$n, 12)
   fu <- anovasan:::.asn_followup(long, "s", "y", "group", list(time = c("pre", "mid", "post")))
   expect_equal(r$simple$id, fu$simple$id)
@@ -40,7 +41,8 @@ test_that("the same analysis from long data", {
 
 test_that("asn_stat() formats F and t and accepts IDs or structure", {
   w <- make_wide()
-  res <- anovasan(w, dv = score, between = group, within = pre:post, id = pid, within_names = "time")
+  res <- anovasan(w, dv = score, between = group, within = pre:post, id = pid, within_names = "time",
+                  sphericity = "none")
   a <- res$results$score$anova
   k <- which(a$effect == "group:time")
   expected <- sprintf("*F*(2, 20) = %.2f, *p* = %s, *η*~p~^2^ = %s", a$f[k],
@@ -54,10 +56,26 @@ test_that("asn_stat() formats F and t and accepts IDs or structure", {
   expect_error(asn_stat(res, "anova/nothing"), "No result")
 })
 
-test_that("check = TRUE corrects sphericity by GG when the test has p < .05", {
+test_that("the default corrects every within-subject effect by GG; check does not change it", {
   case <- ref_s$AsBC232
   d <- case$data
-  res <- anovasan(d, dv = y, between = A, within = c(B, C), id = s, format = "long", check = TRUE)
+  for (ck in c(FALSE, TRUE)) {
+    res <- anovasan(d, dv = y, between = A, within = c(B, C), id = s, format = "long", check = ck)
+    r <- res$results$y
+    expect_equal(r$sphericity_method, "gg")
+    expect_true(all(r$sphericity$test == "mauchly"))
+    a <- r$anova
+    for (k in which(a$type == "effect" & grepl("B|C", a$effect))) {
+      j <- match(a$error_id[k], r$sphericity$effect_id)
+      expect_equal(a$epsilon[k], min(1, r$sphericity$gg[j]))
+    }
+  }
+})
+
+test_that("sphericity = 'auto_gg' corrects by GG only when the test has p < .05", {
+  case <- ref_s$AsBC232
+  d <- case$data
+  res <- anovasan(d, dv = y, between = A, within = c(B, C), id = s, format = "long", sphericity = "auto_gg")
   r <- res$results$y
   sph <- r$sphericity
   a <- r$anova
@@ -70,7 +88,6 @@ test_that("check = TRUE corrects sphericity by GG when the test has p < .05", {
     }
   }
   expect_equal(r$sphericity_method, "auto_gg")
-  # 個別の指定は check より優先する
   res2 <- anovasan(d, dv = y, between = A, within = c(B, C), id = s, format = "long", check = TRUE, sphericity = "none")
   expect_true(all(res2$results$y$anova$epsilon[res2$results$y$anova$type == "effect"] == 1))
 })
@@ -105,10 +122,13 @@ test_that("a one-line note is kept for severe violations when check = FALSE", {
   w$t1 <- base + stats::rnorm(n, 0, 0.1)
   w$t2 <- base + stats::rnorm(n, 0, 0.1)
   w$t3 <- stats::rnorm(n, 0, 5)   # 球面性が大きく崩れる
-  res <- anovasan(w, dv = y, within = t1:t3, id = id, within_names = "time")
+  res <- anovasan(w, dv = y, within = t1:t3, id = id, within_names = "time", sphericity = "none")
   expect_true(any(grepl("^sphericity:time", res$results$y$notes)))
-  res <- anovasan(w, dv = y, within = t1:t3, id = id, within_names = "time", check = TRUE)
+  res <- anovasan(w, dv = y, within = t1:t3, id = id, within_names = "time", sphericity = "none", check = TRUE)
   expect_length(res$results$y$notes, 0)
+  # 補正するとき（既定の GG）は球面性の注意を出さない
+  res <- anovasan(w, dv = y, within = t1:t3, id = id, within_names = "time")
+  expect_false(any(grepl("^sphericity", res$results$y$notes)))
 })
 
 test_that("print() shows the tables and the list in Japanese and English", {

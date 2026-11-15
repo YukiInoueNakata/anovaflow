@@ -62,8 +62,9 @@ res
 | `type` | 3 | 平方和のタイプ（2 も選べる） |
 | `post_alpha` | .05 | 下位検定に進む基準（ANOVA君は .10） |
 | `posthoc` | `"shaffer"` | 多重比較の調整（`"holm"`・`"bonferroni"`・`"none"`） |
-| `check` | `FALSE` | `TRUE` で前提の確認を表に出し，球面性の検定が p < .05 の効果を GG で補正，等分散性の検定が p < .05 なら Welch 型の多重比較にする |
-| `sphericity` | `NULL` | 補正を個別に指定（`"gg"`・`"hf"`・`"auto_gg"` など） |
+| `sphericity` | `"gg"` | 球面性の補正．既定は被験者内の効果をすべて Greenhouse-Geisser で補正する．`"none"`（補正しない．ANOVA君の既定）・`"auto_gg"`（検定が p < .05 の効果だけ GG）・`"hf"` など |
+| `sph_test` | `"mauchly"` | 球面性の検定．`"mendoza"` で Mendoza の多標本の検定（ANOVA君の既定） |
+| `check` | `FALSE` | `TRUE` で前提の確認を表に出し，等分散性の検定が p < .05 なら Welch 型の多重比較にする |
 | `measured` | なし | 一般化 η² で測定した要因（例 性別）とみなす要因 |
 
 ## 4. 結果の取り出し
@@ -164,6 +165,7 @@ Rscript から日本語の図を PDF に描くと，フォントが無いとい�
 数値は ANOVA君と照らすテストで確かめています．次の点が違います．
 
 - 下位検定に進む基準の既定が p < .05 です（ANOVA君は p < .10）．`post_alpha = .10` で同じになります．
+- 球面性の補正の既定が，常に Greenhouse-Geisser です（ANOVA君は補正なし）．`sphericity = "none"` で同じになります．球面性の検定の既定は Mauchly の検定です（ANOVA君は Mendoza の検定）．`sph_test = "mendoza"` で同じになります．
 - Mendoza の多標本の球面性検定で群の人数がそろわないとき，論文の式のとおりに計算するので，値が違うことがあります．
 - 3 要因以上の交互作用も，自動で単純交互作用・単純単純主効果・多重比較まで分解します．
 - 自動の下位検定は探索的な分解で，検定の集まり全体の誤りの率は制御していません．必要なら，結果の生の p を `p.adjust()` で補正してください．

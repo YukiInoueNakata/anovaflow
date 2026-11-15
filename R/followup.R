@@ -57,7 +57,7 @@
 .asn_followup <- function(data, id, dv, between = character(0), within_levels = list(), type = 3,
                           post_alpha = 0.05, method = "shaffer", welch = FALSE,
                           error = c("auto", "subset"), anova_tab = NULL,
-                          sphericity = "none", sph_test = "mendoza", sph_alpha = 0.05) {
+                          sphericity = "none", sph_test = "mauchly", sph_alpha = 0.05) {
   error <- match.arg(error)
   data <- as.data.frame(data)
   if (is.null(anova_tab)) {

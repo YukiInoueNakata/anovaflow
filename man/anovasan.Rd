@@ -21,8 +21,8 @@ anovasan(
   post_alpha = 0.05,
   posthoc = c("shaffer", "holm", "bonferroni", "none"),
   posthoc_welch = NULL,
-  sphericity = NULL,
-  sph_test = c("mendoza", "mauchly"),
+  sphericity = "gg",
+  sph_test = c("mauchly", "mendoza"),
   sph_alpha = 0.05,
   check = FALSE,
   error_term = c("auto", "subset"),
@@ -68,16 +68,18 @@ group per factor, a table of columns and levels, or the order of levels.}
 
 \item{posthoc_welch}{Use Welch-type statistics in multiple comparisons. \code{NULL} follows \code{check}.}
 
-\item{sphericity}{Sphericity correction: \code{"none"}, \code{"gg"}, \code{"hf"}, \code{"cm"}, \code{"lb"} or \code{"auto_gg"}.
-\code{NULL} follows \code{check}.}
+\item{sphericity}{Sphericity correction: \code{"gg"} (default; Greenhouse-Geisser for every within-subject
+effect), \code{"none"}, \code{"hf"}, \code{"cm"}, \code{"lb"} or \code{"auto_gg"} (GG only when the sphericity test has
+p < \code{sph_alpha}). anovakun's default corresponds to \code{"none"}.}
 
-\item{sph_test}{Sphericity test: \code{"mendoza"} (default) or \code{"mauchly"}.}
+\item{sph_test}{Sphericity test: \code{"mauchly"} (default) or \code{"mendoza"} (Mendoza's multisample
+test, anovakun's default).}
 
 \item{sph_alpha}{Threshold of the sphericity test for \code{sphericity = "auto_gg"} (default .05;
 anovakun's \code{auto = TRUE} uses .10).}
 
-\item{check}{If \code{TRUE}, assumptions are shown and acted upon (GG correction when the
-sphericity test has p < .05; Welch-type comparisons when the Brown-Forsythe test has p < .05).}
+\item{check}{If \code{TRUE}, assumptions are shown and acted upon (Welch-type comparisons when the
+Brown-Forsythe test has p < .05). The sphericity correction is set by \code{sphericity}.}
 
 \item{error_term}{\code{"auto"} (overall error in between-only designs) or \code{"subset"}.}
 

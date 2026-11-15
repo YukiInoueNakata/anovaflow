@@ -78,7 +78,7 @@
 #' @param error "auto"（design.md 2.4 の規則）か "subset"（いつも取り出したデータの誤差）
 #' @param sphericity 補正の方法（.asn_choose_epsilon）．被験者内の要因を含む効果で，分けたデータで計算し直した
 #'   球面性検定とイプシロンを使う（原版も分けたデータで計算し直す）
-#' @param sph_test 球面性検定の種類（"mendoza" か "mauchly"）
+#' @param sph_test 球面性検定の種類（"mauchly" か "mendoza"）
 #' @param sph_alpha sphericity = "auto_gg" の判定の基準
 #' @param context 分解の文脈（.asn_decomp_context）．分解を何段も続けるとき，最初の全体の計画から作ったものを
 #'   渡す（design.md 2.4）．NULL なら data を最初の全体の計画とみなして作る
@@ -90,7 +90,7 @@
 .asn_simple_effects <- function(data, id, dv, between = character(0), within_levels = list(), effect,
                                 type = 3, error = c("auto", "subset"), context = NULL,
                                 sphericity = c("none", "gg", "hf", "cm", "lb", "auto_gg"),
-                                sph_test = c("mendoza", "mauchly"), sph_alpha = 0.05) {
+                                sph_test = c("mauchly", "mendoza"), sph_alpha = 0.05) {
   error <- match.arg(error)
   sphericity <- match.arg(sphericity)
   sph_test <- match.arg(sph_test)

@@ -137,8 +137,8 @@ test_that("Mendoza groups are not merged by level names with separators (review 
   long2$A <- c(a.b = "a1", a = "a2")[long$A]
   long2$B <- c(c = "b1", b.c = "b2")[long$B]
   wl <- list(W = c("w1", "w2", "w3"))
-  got <- anovasan:::.asn_sphericity(long, "s", "y", c("A", "B"), wl)
-  ref <- anovasan:::.asn_sphericity(long2, "s", "y", c("A", "B"), wl)
+  got <- anovasan:::.asn_sphericity(long, "s", "y", c("A", "B"), wl, test = "mendoza")
+  ref <- anovasan:::.asn_sphericity(long2, "s", "y", c("A", "B"), wl, test = "mendoza")
   expect_equal(got$statistic, ref$statistic)
   expect_equal(got$df, ref$df)
   expect_equal(ref$df, 4 * 2 * 3 / 2 - 1)   # 群は 4 つ

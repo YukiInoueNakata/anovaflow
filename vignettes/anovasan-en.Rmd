@@ -41,7 +41,7 @@ res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, i
 res
 ```
 
-Main options: `type` (3 or 2), `post_alpha` (threshold for follow-up tests, default .05; ANOVA-kun uses .10), `posthoc` (`"shaffer"`, `"holm"`, `"bonferroni"`, `"none"`), `check = TRUE` (shows assumption checks, corrects sphericity by Greenhouse-Geisser when Mendoza's test has p < .05 and uses Welch-type comparisons when the Brown-Forsythe test has p < .05), `measured` (measured factors for generalized eta squared).
+Main options: `type` (3 or 2), `post_alpha` (threshold for follow-up tests, default .05; ANOVA-kun uses .10), `posthoc` (`"shaffer"`, `"holm"`, `"bonferroni"`, `"none"`), `sphericity` (default `"gg"`: every within-subject effect is corrected by Greenhouse-Geisser; `"none"`, `"auto_gg"` for correction only when the test has p < .05, `"hf"` and others), `sph_test` (default `"mauchly"`; `"mendoza"` for Mendoza's multisample test), `check = TRUE` (shows assumption checks and uses Welch-type comparisons when the Brown-Forsythe test has p < .05), `measured` (measured factors for generalized eta squared).
 
 ## Extract results
 
@@ -74,6 +74,7 @@ Error bars: `"sd"` (default), `"se"`, `"ci"`, `"cin"` (Cousineau-Morey) and `"ci
 ## Differences from ANOVA-kun
 
 - Follow-up tests are run for p < .05 by default (ANOVA-kun: p < .10); `post_alpha = .10` gives the same set.
+- Sphericity is corrected by Greenhouse-Geisser by default (ANOVA-kun: no correction); `sphericity = "none"` gives the same. The default sphericity test is Mauchly's (ANOVA-kun: Mendoza's); `sph_test = "mendoza"` gives the same.
 - Mendoza's multisample sphericity test follows equation (3) of Mendoza (1980) when group sizes differ, so it can differ from ANOVA-kun.
 - Interactions of three or more factors are decomposed automatically down to multiple comparisons.
 - Follow-up tests are exploratory; the error rate over all of them is not controlled. Adjust the raw p-values with `p.adjust()` if needed.

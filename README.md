@@ -55,7 +55,8 @@ R Markdown の本文では `` `r asn_stat(res, "anova/group:time")` `` のよう
 - 平方和: `type = 3`（既定）か `2`．
 - 下位検定に進む基準: `post_alpha = .05`（ANOVA君の既定は p < .10）．
 - 多重比較の調整: `posthoc = "shaffer"`（既定）・`"holm"`・`"bonferroni"`・`"none"`．
-- 前提の確認: `check = TRUE` で，球面性の検定（Mendoza の多標本の検定）が p < .05 の効果を Greenhouse-Geisser で補正し，等分散性の検定（Brown-Forsythe）が p < .05 なら Welch 型の多重比較にします．個別に `sphericity`・`posthoc_welch` でも指定できます．
+- 球面性の補正: 既定で，被験者内の効果をすべて Greenhouse-Geisser で補正します（`sphericity = "gg"`）．補正しないなら `"none"`，検定が p < .05 の効果だけ補正するなら `"auto_gg"`，ほかに `"hf"`・`"cm"`・`"lb"` を選べます．球面性の検定は Mauchly の検定が既定で，`sph_test = "mendoza"` で Mendoza の多標本の検定（ANOVA君の既定）にできます．
+- 前提の確認: `check = TRUE` で前提の確認を表に出し，等分散性の検定（Brown-Forsythe）が p < .05 なら Welch 型の多重比較にします．個別に `posthoc_welch` でも指定できます．
 - 一般化 η² の測定した要因: `measured = c("sex")`．
 
 ## ANOVA君との関係
@@ -65,6 +66,7 @@ R Markdown の本文では `` `r asn_stat(res, "anova/group:time")` `` のよう
 次の点は ANOVA君と違います．
 
 - 下位検定に進む基準の既定が p < .05 です（ANOVA君は p < .10）．`post_alpha = .10` で同じになります．
+- 球面性の補正の既定が，常に Greenhouse-Geisser です（ANOVA君の既定は補正なし）．`sphericity = "none"` で同じになります．球面性の検定の既定は Mauchly の検定です（ANOVA君は Mendoza の検定）．`sph_test = "mendoza"` で同じになります．
 - Mendoza の多標本の球面性検定で，群の人数がそろわないとき，論文（Mendoza, 1980）の式 (3) のとおりに計算します．このため ANOVA君と値が違うことがあります．群の人数が自由度以下の群があるときは検定しません．
 - 3 要因以上の交互作用も，自動で単純交互作用・単純単純主効果・多重比較まで分解します．
 

@@ -25,13 +25,15 @@
 #' @param post_alpha Follow-up tests are run for effects with p below this value.
 #' @param posthoc Adjustment of multiple comparisons: `"shaffer"`, `"holm"`, `"bonferroni"` or `"none"`.
 #' @param posthoc_welch Use Welch-type statistics in multiple comparisons. `NULL` follows `check`.
-#' @param sphericity Sphericity correction: `"none"`, `"gg"`, `"hf"`, `"cm"`, `"lb"` or `"auto_gg"`.
-#'   `NULL` follows `check`.
-#' @param sph_test Sphericity test: `"mendoza"` (default) or `"mauchly"`.
+#' @param sphericity Sphericity correction: `"gg"` (default; Greenhouse-Geisser for every within-subject
+#'   effect), `"none"`, `"hf"`, `"cm"`, `"lb"` or `"auto_gg"` (GG only when the sphericity test has
+#'   p < `sph_alpha`). anovakun's default corresponds to `"none"`.
+#' @param sph_test Sphericity test: `"mauchly"` (default) or `"mendoza"` (Mendoza's multisample
+#'   test, anovakun's default).
 #' @param sph_alpha Threshold of the sphericity test for `sphericity = "auto_gg"` (default .05;
 #'   anovakun's `auto = TRUE` uses .10).
-#' @param check If `TRUE`, assumptions are shown and acted upon (GG correction when the
-#'   sphericity test has p < .05; Welch-type comparisons when the Brown-Forsythe test has p < .05).
+#' @param check If `TRUE`, assumptions are shown and acted upon (Welch-type comparisons when the
+#'   Brown-Forsythe test has p < .05). The sphericity correction is set by `sphericity`.
 #' @param error_term `"auto"` (overall error in between-only designs) or `"subset"`.
 #' @param min_n,small_cell Smallest acceptable between-subjects cell and what to do below it.
 #' @param na_strings,decimal_mark,big_mark Conversion of character values of the dependent variable.
@@ -56,7 +58,7 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
                      within_names = NULL, names_sep = "_", names_pattern = NULL, columns = NULL,
                      within_levels = NULL, type = 3, measured = NULL, post_alpha = 0.05,
                      posthoc = c("shaffer", "holm", "bonferroni", "none"), posthoc_welch = NULL,
-                     sphericity = NULL, sph_test = c("mendoza", "mauchly"), sph_alpha = 0.05, check = FALSE,
+                     sphericity = "gg", sph_test = c("mauchly", "mendoza"), sph_alpha = 0.05, check = FALSE,
                      error_term = c("auto", "subset"), min_n = 2, small_cell = c("stop", "warn"),
                      na_strings = character(0), decimal_mark = ".", big_mark = "", non_numeric = c("missing", "stop"),
                      labels = NULL, lang = NULL) {
@@ -66,9 +68,7 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
   sph_test <- match.arg(sph_test)
   error_term <- match.arg(error_term)
   small_cell <- match.arg(small_cell)
-  if (!is.null(sphericity)) {
-    sphericity <- match.arg(sphericity, c("none", "gg", "hf", "cm", "lb", "auto_gg"))
-  }
+  sphericity <- match.arg(sphericity, c("gg", "none", "hf", "cm", "lb", "auto_gg"))
   input <- .asn_prepare(data, rlang::enquo(dv), rlang::enquo(between), rlang::enquo(within), rlang::enquo(id),
                         format = format, within_names = within_names, names_sep = names_sep,
                         names_pattern = names_pattern, columns = columns, within_levels = within_levels,
@@ -121,9 +121,9 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
   type <- settings$type
   core <- .asn_anova_core(d, ".id", v, between, wl, type = type, measured = settings$measured)
 
-  # 球面性（被験者内の要因があるとき）と補正の方法（design.md 2.8）
+  # 球面性（被験者内の要因があるとき）と補正の方法（design.md 2.8．既定は常に GG．2026-11-15 ユーザー決定）
   sph <- if (length(wl)) .asn_sphericity(d, ".id", v, between, wl, test = settings$sph_test) else NULL
-  sph_method <- if (!is.null(settings$sphericity)) settings$sphericity else if (settings$check) "auto_gg" else "none"
+  sph_method <- settings$sphericity
   tab <- .asn_apply_epsilon(core, sph, if (is.null(sph)) "none" else sph_method, sph_alpha = settings$sph_alpha)
 
   # 等分散性と正規性
@@ -140,19 +140,19 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
   fu <- .asn_followup(d, ".id", v, between, wl, type = type, post_alpha = settings$post_alpha,
                       method = settings$posthoc, welch = welch, error = settings$error_term, anova_tab = tab,
                       sphericity = sph_method, sph_test = settings$sph_test, sph_alpha = settings$sph_alpha)
-  notes <- .asn_assumption_notes(sph, levene, settings$check)
+  notes <- .asn_assumption_notes(sph, levene, settings$check, sph_method)
   list(dv = v, data = d, excluded = cc$excluded, cell_n = cc$cell_n, n = length(unique(d$.id)),
        anova = tab, sphericity = sph, sphericity_method = sph_method, levene = levene, normality = normality,
        welch = welch, simple = fu$simple, mc = fu$mc,
        desc = .asn_descriptives(d, ".id", v, between, wl), notes = notes)
 }
 
-# check = FALSE のときの「大きな崩れ」の 1 行の注意（design.md 2.8）．球面性は Global の行と 2 水準の効果を
-# 除き，検定が p < .001 か GG < .75．等分散性は p < .001
-.asn_assumption_notes <- function(sph, levene, check) {
+# check = FALSE のときの「大きな崩れ」の 1 行の注意（design.md 2.8）．球面性は補正しないとき（sphericity = "none"）
+# だけ出す．Global の行と 2 水準の効果を除き，検定が p < .001 か GG < .75．等分散性は p < .001
+.asn_assumption_notes <- function(sph, levene, check, sph_method = "none") {
   if (check) return(character(0))
   out <- character(0)
-  if (!is.null(sph)) {
+  if (!is.null(sph) && identical(sph_method, "none")) {
     s <- sph[sph$effect_id != "global" & sph$lb < 1, ]
     bad <- s$effect[(!is.na(s$p) & s$p < 0.001) | (!is.na(s$gg) & s$gg < 0.75)]
     if (length(bad)) out <- c(out, paste0("sphericity:", paste(bad, collapse = ",")))
