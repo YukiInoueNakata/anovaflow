@@ -40,14 +40,17 @@ asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup",
   out <- character(0)
   emit <- function(...) out <<- c(out, paste0(...), "")
   gt_html <- function(g) as.character(gt::as_raw_html(g, inline_css = TRUE))
+  n_fig <- 0L
   fig_md <- function(p, name) {
     if (!fig) return(invisible(NULL))
     dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
     plots <- if (inherits(p, "ggplot")) list(p) else p
     for (k in seq_along(plots)) {
-      f <- file.path(fig_dir, sprintf("%s_%02d.png", gsub("[^A-Za-z0-9_-]", "_", name), k))
+      # 通し番号と名前のハッシュで，英数字以外の名前（日本語の従属変数名など）でもぶつからない名前にする
+      n_fig <<- n_fig + 1L
+      f <- file.path(fig_dir, paste0(.asn_file_stub(n_fig, paste0(name, "_", k)), ".png"))
       ggplot2::ggsave(f, plots[[k]], width = fig_width, height = fig_height, dpi = 150)
-      emit("![](", f, ")")
+      emit("![](<", gsub("\\", "/", f, fixed = TRUE), ">)")   # 空白を含むパスも Markdown の画像として読めるように < > で囲む
     }
   }
   id_of <- function(v, id) if (multi) paste0(.asn_id_escape(v), "/", id) else id
@@ -82,8 +85,9 @@ asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup",
                            none = list(seq_len(nrow(s))),
                            condition = split(seq_len(nrow(s)), factor(at_key, levels = unique(at_key))))
           for (gi in groups) {
-            emit(gt_html(.asn_table_f(NULL, .asn_lab_effect(lab, s$effect[gi]), at_key[gi], s$df_corr[gi],
-                                      s$df_error_corr[gi], s$f[gi], s$p_corr[gi], s$peta2[gi], tr("simple"))))
+            g <- .asn_table_f(NULL, .asn_lab_effect(lab, s$effect[gi]), at_key[gi], s$df_corr[gi],
+                              s$df_error_corr[gi], s$f[gi], s$p_corr[gi], s$peta2[gi], tr("simple"), lang = lang)
+            emit(gt_html(.asn_finish_table(g, number = getOption("anovasan.number", TRUE))))   # asn_table() と同じ仕上げ
           }
         }
         for (e in unique(col_of(s, "effect"))) {

@@ -37,3 +37,17 @@ test_that("split changes the number of follow-up tables", {
   expect_equal(count_tables("effect"), n_eff + n_mc)
   expect_equal(count_tables("condition"), n_simple + n_mc)
 })
+
+test_that("figure files get distinct names even for non-ASCII dependent variables", {
+  set.seed(2)
+  d <- data.frame(id = 1:8, g = rep(c("a", "b"), 4), y1 = stats::rnorm(8), y2 = stats::rnorm(8))
+  names(d)[3:4] <- c("\u5f97\u70b9", "\u6210\u7e3e")   # 字数の同じ日本語の名前
+  res <- suppressMessages(anovasan(d, between = g, dv = c("\u5f97\u70b9", "\u6210\u7e3e"), id = id, lang = "ja"))
+  dir <- tempfile("rep_")
+  txt <- utils::capture.output(x <- suppressMessages(asn_report(res, fig_dir = dir, sections = "desc")))
+  imgs <- regmatches(x, gregexpr("![[][]][(]<[^>]+>[)]", x))[[1]]
+  expect_length(imgs, 2)
+  expect_false(anyDuplicated(imgs) > 0)
+  expect_length(list.files(dir, pattern = "[.]png$"), 2)
+  expect_match(x, "\u5358\u7d14|Table|\u8868", perl = TRUE)
+})
