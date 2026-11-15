@@ -61,6 +61,12 @@ asn_table(res, "desc")
 asn_fig(res, "mc/time@group=training", error = "cind")
 ```
 
+Tables follow the APA 7th edition and the Japanese Psychological Association's manual (2022): horizontal rules only and none above the title. Titles are made from the dependent variable, the factors and the kind of table, with (*N* = ...) appended (`title_n = FALSE` drops it; `title =` replaces the title). `number = 1` adds a "Table 1" line; `style = "apa"` makes all rules equally thin (the default `"jpa"` thickens the top rule); `stub_label =` renames the leftmost heading; `factor_heads = "each"` puts each column factor's name above its levels. Word files written by `asn_save()` keep these rules.
+
+```{r}
+asn_table(res, "anova", number = 2, style = "apa")
+```
+
 Error bars: `"sd"` (default), `"se"`, `"ci"`, `"cin"` (Cousineau-Morey) and `"cind"` (difference-adjusted). Figure types: line, bar, box and violin; `points = TRUE` overlays participants.
 
 `asn_report(res)` in a chunk with `results = "asis"` writes headings, tables, figures and statistics. `asn_save()` and `asn_save_all()` write Word, PNG and SVG files. `asn_relabel()` and `asn_label_template()` change the displayed names of factors and levels without changing numbers or IDs.

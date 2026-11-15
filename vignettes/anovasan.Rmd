@@ -112,6 +112,20 @@ asn_fig(res, "mc/time@group=training", error = "cind")
 asn_table(res, "desc", stats = "cell")
 ```
 
+表の体裁は，日本心理学会の「執筆・投稿の手びき」（2022 年版）と APA 第 7 版に合わせてあります．
+
+- タイトルは，従属変数・要因・表の種類から自動で付きます．後ろに (*N* = ●) が付きます（`title_n = FALSE` で外す）．`title = "..."` で差し替え，`title = FALSE` で無しにできます．
+- `number = 1` で，タイトルの上の行に「Table 1」が付きます．
+- 罫線は横線だけで，タイトルの上には引きません．`style = "jpa"`（既定）は手びきの見本どおりいちばん上だけ太線，`style = "apa"` はすべて同じ細さです．
+- 左端の列の見出しは `stub_label =` で差し替えられます（例 `stub_label = "変動因"`）．
+- 列に 2 つ以上の要因を置いたとき，`factor_heads = "each"` で要因名を水準の上に段ごとに出せます．
+
+```{r}
+asn_table(res, "anova", number = 2, style = "apa")
+```
+
+Word（`asn_save(res, "desc", "desc.docx")`）に書き出しても，同じ罫線とタイトルになります．
+
 ## 6. R Markdown での見出しつきの出力
 
 `results = "asis"` のチャンクで `asn_report(res)` を呼ぶと，従属変数・節（記述統計・分散分析・下位検定）・有意だった効果の見出しを付けて，表・図・統計値を順に出します．
