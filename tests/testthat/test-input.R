@@ -201,3 +201,11 @@ test_that("the call shown by asn_check() also works with names_pattern", {
   expect_equal(e$design$within_levels$within1, c("pre", "post"))
   expect_false(any(grepl("^'|'$", .asn_sheet_names(paste0(strrep("a", 25), "'suffix")))))
 })
+
+test_that("a failed dependent variable among several in dv = c(...) gives its reason", {
+  d <- data.frame(id = 1:6, g = rep(c("a", "b"), each = 3), y = c(1, 2, 4, 3, 5, 6), x = c(2, 1, 3, 5, 4, 6),
+                  z = c(1, 2, 3, NA, NA, NA))
+  r <- suppressWarnings(suppressMessages(anovasan(d, between = g, dv = c(y, x, z), id = id)))
+  expect_error(asn_table(r, "desc", dv = c("y", "z")), "could not be analysed")
+  expect_s3_class(asn_table(r, "desc", dv = c("y", "x")), "gt_tbl")
+})

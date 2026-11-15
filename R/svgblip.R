@@ -10,12 +10,15 @@
 # 図を PNG（と，書ければ SVG）の一時ファイルに書く
 .asn_fig_files <- function(p, width, height, dpi) {
   png <- tempfile(fileext = ".png")
-  ggplot2::ggsave(png, p, width = width, height = height, dpi = dpi, bg = "white")
+  ok <- FALSE
+  on.exit(if (!ok) unlink(c(png, svg)), add = TRUE)   # 途中で止まったら作りかけのファイルを消す
   svg <- NA_character_
+  ggplot2::ggsave(png, p, width = width, height = height, dpi = dpi, bg = "white")
   if (requireNamespace("svglite", quietly = TRUE)) {
     svg <- tempfile(fileext = ".svg")
     ggplot2::ggsave(svg, p, width = width, height = height, bg = "white", device = svglite::svglite)
   }
+  ok <- TRUE
   list(png = png, svg = svg)
 }
 

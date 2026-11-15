@@ -578,8 +578,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   if (!id %in% c("desc", "anova") || length(dvs) < 2) return(NULL)
   if (is.null(dv)) return(dvs)
   if (length(dv) < 2) return(NULL)
-  bad <- setdiff(dv, dvs)
-  if (length(bad)) stop(gettextf("Unknown dependent variables: %s", paste(bad, collapse = ", ")), call. = FALSE)
+  .asn_check_dv(res, dv)   # 無い名前・分析できなかった従属変数（理由を添えて止める）
   dv
 }
 

@@ -171,8 +171,9 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
         doc <- officer::body_add_par(doc, j$id, style = "heading 2")
         if (j$what == "table") {
           tmp <- tempfile(fileext = ".docx")
+          figs[[length(figs) + 1L]] <- tmp   # 最後（か途中で止まったとき）に消す．officer は文書を書くときに読む
           .asn_gtsave_docx(asn_table(res, j$id), tmp, page = "portrait")   # 1 つの文書なので向きは変えない
-          doc <- officer::body_add_docx(doc, tmp)   # officer は文書を書くときに読むので，ここでは消さない
+          doc <- officer::body_add_docx(doc, tmp)
         } else {
           p <- asn_fig(res, j$id)
           for (pp in if (inherits(p, "ggplot")) list(p) else p) {
@@ -185,7 +186,8 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
         done <- done + 1L
       }
       print(doc, target = f)
-      .asn_ooxml_add_svg(f, vapply(figs, `[[`, "", "png"), vapply(figs, `[[`, "", "svg"))
+      ff <- Filter(is.list, figs)   # 図の組（表の一時ファイルは文字で入っている）
+      .asn_ooxml_add_svg(f, vapply(ff, `[[`, "", "png"), vapply(ff, `[[`, "", "svg"))
     }
     if ("xlsx" %in% format) {
       f <- file.path(dir, "anovasan_results.xlsx")

@@ -176,8 +176,9 @@ asn_stat <- function(res, id = NULL, dv = NULL, effect = NULL, at = NULL, pair =
   bad <- setdiff(as.character(dv), names(res$results))
   if (!length(bad)) return(invisible(NULL))
   f <- res$failed
-  if (!is.null(f) && bad[1] %in% f$dv) {
-    stop(gettextf("'%s' could not be analysed: %s", bad[1], f$reason[match(bad[1], f$dv)]), call. = FALSE)
+  hit <- if (is.null(f)) character(0) else intersect(bad, f$dv)
+  if (length(hit)) {
+    stop(gettextf("'%s' could not be analysed: %s", hit[1], f$reason[match(hit[1], f$dv)]), call. = FALSE)
   }
   stop(gettextf("Unknown dependent variables: %s", paste(bad, collapse = ", ")), call. = FALSE)
 }
