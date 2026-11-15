@@ -127,3 +127,32 @@ test_that("factor_heads = 'each' puts each factor name above its levels", {
   sp0 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B))[["_spanners"]]
   expect_true(any(vapply(sp0$spanner_label, as.character, "") == "C / B"))
 })
+
+test_that("style switches the rules and number adds a table number line", {
+  res <- make_res()
+  o_j <- asn_table(res, "desc")[["_options"]]
+  o_a <- asn_table(res, "desc", style = "apa")[["_options"]]
+  w <- function(o) o$value[[which(o$parameter == "column_labels_border_top_width")]]
+  expect_equal(w(o_j), "2px")
+  expect_equal(w(o_a), "1px")
+  h <- asn_table(res, "anova", style = "apa", number = 2)[["_heading"]]
+  expect_match(as.character(h$title), "**Table 2**", fixed = TRUE)
+  expect_match(as.character(h$subtitle), "Analysis of Variance for score", fixed = TRUE)
+  h_j <- asn_table(res, "anova", number = 2)[["_heading"]]
+  expect_equal(as.character(h_j$title), "Table 2")
+  expect_null(asn_table(res, "anova")[["_heading"]]$subtitle)
+  expect_equal(as.character(asn_table(res, "anova", title = FALSE, number = 4)[["_heading"]]$title), "Table 4")
+})
+
+test_that("stub columns have headings", {
+  res <- make_res()
+  lb <- function(g, col) {
+    b <- g[["_boxhead"]]
+    as.character(b$column_label[[which(b$var == col)]])
+  }
+  expect_equal(lb(asn_table(res, "anova"), "effect"), "Source")
+  g <- asn_table(res, "simple/time@*")
+  expect_equal(lb(g, "at"), "Condition")
+  expect_equal(lb(asn_table(res, "mc/time@group=exp"), "pair"), "Pair")
+  expect_equal(lb(asn_table(make_res("ja"), "anova"), "effect"), anovasan:::.asn_tr("source", "ja"))
+})

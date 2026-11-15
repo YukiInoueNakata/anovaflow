@@ -20,7 +20,9 @@ asn_table(
   gap = 0,
   factor_heads = c("combined", "each"),
   title = NULL,
-  title_n = TRUE
+  title_n = TRUE,
+  style = c("jpa", "apa"),
+  number = NULL
 )
 }
 \arguments{
@@ -55,6 +57,12 @@ factor's name in its own row above its levels (\code{C}, then \verb{c1 c2}, then
 factors and the kind of table; a string replaces it; \code{FALSE} gives no title.}
 
 \item{title_n}{Add (\emph{N} = ...) after the title (descriptive and ANOVA tables).}
+
+\item{style}{Rules of the table: \code{"jpa"} (default; the samples of the Japanese Psychological
+Association's manual, 2022: a thick rule at the top and thin rules elsewhere) or \code{"apa"} (the
+APA Style samples: all rules equally thin).}
+
+\item{number}{Table number. When given, a line "Table 1" (bold in \code{"apa"}) is put above the title.}
 }
 \value{
 A \code{gt_tbl} object.

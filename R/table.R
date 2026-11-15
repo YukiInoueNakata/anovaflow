@@ -39,6 +39,21 @@
 }
 .asn_add_title <- function(g, title) if (is.null(title)) g else gt::tab_header(g, title = title)
 
+# 仕上げ（design.md 13 節）:
+# - style = "jpa": 日本心理学会の手びき（2022）の見本どおり，いちばん上の線だけ太く．
+#   style = "apa": APA Style の見本どおり，線はすべて同じ細さ．
+# - number: 表の番号の行（"Table 1"）をタイトルの上に出す．APA は太字，jpa は細字．タイトルはその下の行
+.asn_finish_table <- function(g, style = "jpa", number = NULL) {
+  if (style == "apa") g <- gt::tab_options(g, column_labels.border.top.width = gt::px(1))
+  if (!is.null(number)) {
+    num <- paste0("Table ", number)
+    num <- if (style == "apa") gt::md(paste0("**", num, "**")) else num
+    ttl <- g[["_heading"]]$title
+    g <- if (is.null(ttl)) gt::tab_header(g, title = num) else gt::tab_header(g, title = num, subtitle = ttl)
+  }
+  g
+}
+
 .asn_num <- function(x, digits = 2) ifelse(is.na(x), "", formatC(x, digits = digits, format = "f"))
 
 # 記述統計の表（design.md 5.1・5.2・6）
@@ -256,7 +271,7 @@
 }
 
 # 分散分析・単純主効果の F の表
-.asn_table_f <- function(src, effect, at, df1, df2, f, p, peta2, title, digits = 2) {
+.asn_table_f <- function(src, effect, at, df1, df2, f, p, peta2, title, digits = 2, lang = "en") {
   out <- data.frame(effect = effect, stringsAsFactors = FALSE)
   if (!is.null(at)) out$at <- at
   out$df <- paste0(.asn_fmt_df(df1), ", ", .asn_fmt_df(df2))
@@ -264,12 +279,12 @@
   out$p <- .asn_p_txt(p)
   out$peta2 <- .asn_strip0(.asn_num(peta2, digits))
   g <- gt::gt(out)
-  labs <- list(effect = "", df = gt::md("*df*"), F = gt::md("*F*"), p = gt::md("*p*"),
+  labs <- list(effect = .asn_tr("source", lang), df = gt::md("*df*"), F = gt::md("*F*"), p = gt::md("*p*"),
                peta2 = gt::md("*\u03b7*<sub>p</sub><sup>2</sup>"))
-  if (!is.null(at)) labs$at <- ""
+  if (!is.null(at)) labs$at <- .asn_tr("at_col", lang)
   g <- gt::cols_label(g, .list = labs)
   g <- .asn_add_title(g, title)
-  g <- gt::cols_align(g, align = "center", columns = -"effect")
+  g <- gt::cols_align(g, align = "center", columns = -c("effect", if (!is.null(at)) "at"))
   .asn_gt_apa(g)
 }
 
@@ -282,14 +297,14 @@
                     p_adj = .asn_p_txt(m$p_adj), stringsAsFactors = FALSE)
   if (all(at == "")) out$at <- NULL
   g <- gt::gt(out)
-  labs <- list(pair = "", diff = "Diff.", t = gt::md("*t*"), df = gt::md("*df*"), p = gt::md("*p*"),
+  labs <- list(pair = .asn_tr("pair", lang), diff = "Diff.", t = gt::md("*t*"), df = gt::md("*df*"), p = gt::md("*p*"),
                p_adj = gt::md("*p*<sub>adj</sub>"))
-  if (!is.null(out$at)) labs$at <- ""
+  if (!is.null(out$at)) labs$at <- .asn_tr("at_col", lang)
   g <- gt::cols_label(g, .list = labs)
   g <- .asn_add_title(g, title)
   g <- gt::tab_source_note(g, paste0(.asn_tr("adjust", lang), ": ", .asn_tr(paste0("adj_", m$adjust[1]), lang),
                                      if (m$statistic[1] == "welch") paste0("; ", .asn_tr("welch_used", lang))))
-  g <- gt::cols_align(g, align = "center", columns = -"pair")
+  g <- gt::cols_align(g, align = "center", columns = -c("pair", if (!is.null(out$at)) "at"))
   .asn_gt_apa(g)
 }
 
@@ -315,6 +330,10 @@
 #' @param title Title of the table. `NULL` (default) makes one from the dependent variable, the
 #'   factors and the kind of table; a string replaces it; `FALSE` gives no title.
 #' @param title_n Add (*N* = ...) after the title (descriptive and ANOVA tables).
+#' @param style Rules of the table: `"jpa"` (default; the samples of the Japanese Psychological
+#'   Association's manual, 2022: a thick rule at the top and thin rules elsewhere) or `"apa"` (the
+#'   APA Style samples: all rules equally thin).
+#' @param number Table number. When given, a line "Table 1" (bold in `"apa"`) is put above the title.
 #' @param digits Number of decimals.
 #' @return A `gt_tbl` object.
 #' @examples
@@ -327,9 +346,11 @@
 asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pair = NULL, show_n = TRUE,
                       digits = 2, table_rows = NULL, table_cols = NULL, stats = c("side", "stack", "cell"),
                       spanner_lines = TRUE, gap = 0, factor_heads = c("combined", "each"), title = NULL,
-                      title_n = TRUE) {
+                      title_n = TRUE, style = c("jpa", "apa"), number = NULL) {
   stats <- match.arg(stats)
   factor_heads <- match.arg(factor_heads)
+  style <- match.arg(style)
+  fin <- function(g) .asn_finish_table(g, style, number)
   tr_q <- rlang::enquo(table_rows)
   tc_q <- rlang::enquo(table_cols)
   table_rows <- if (rlang::quo_is_null(tr_q)) NULL else .asn_names_of(tr_q, NULL)
@@ -346,10 +367,10 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   }
   r <- res$results[[row$dv]]
   lab <- res$labels
-  if (row$kind == "desc") return(.asn_table_desc(r, res$design, show_n = show_n, digits = digits, lang = lang,
+  if (row$kind == "desc") return(fin(.asn_table_desc(r, res$design, show_n = show_n, digits = digits, lang = lang,
                                                  lab = lab, table_rows = table_rows, table_cols = table_cols,
                                                  stats = stats, spanner_lines = spanner_lines, gap = gap,
-                                                 factor_heads = factor_heads, title = title, title_n = title_n))
+                                                 factor_heads = factor_heads, title = title, title_n = title_n)))
   dv_lab <- .asn_lab_dv(lab, row$dv)
   make_title <- function(text, n = NULL) {
     if (isFALSE(title)) return(NULL)
@@ -358,16 +379,16 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   a <- r$anova
   if (row$kind == "anova") {
     k <- if (is.na(row$ref)) which(a$type == "effect" & a$status == "tested") else row$ref
-    return(.asn_table_f(NULL, .asn_lab_effect(lab, a$effect[k]), NULL, a$df_corr[k], a$df_error_corr[k], a$f[k],
+    return(fin(.asn_table_f(NULL, .asn_lab_effect(lab, a$effect[k]), NULL, a$df_corr[k], a$df_error_corr[k], a$f[k],
                         a$p_corr[k], a$peta2[k],
-                        make_title(sprintf(.asn_tr("title_anova", lang), dv_lab), r$n), digits))
+                        make_title(sprintf(.asn_tr("title_anova", lang), dv_lab), r$n), digits, lang)))
   }
   if (row$kind == "simple") {
     s <- r$simple
     k <- if (!is.na(row$ref)) row$ref else which(s$effect == row$effect)
     at_txt <- vapply(s$at[k], function(a) .asn_lab_at(lab, a), "")
-    return(.asn_table_f(NULL, .asn_lab_effect(lab, s$effect[k]), at_txt, s$df_corr[k], s$df_error_corr[k], s$f[k], s$p_corr[k],
-                        s$peta2[k], make_title(sprintf(.asn_tr("title_simple", lang), dv_lab)), digits))
+    return(fin(.asn_table_f(NULL, .asn_lab_effect(lab, s$effect[k]), at_txt, s$df_corr[k], s$df_error_corr[k], s$f[k], s$p_corr[k],
+                        s$peta2[k], make_title(sprintf(.asn_tr("title_simple", lang), dv_lab)), digits, lang)))
   }
   m <- r$mc
   k <- if (row$kind == "pair") row$ref else if (row$at == "*") which(m$effect == row$effect & lengths(m$at) > 0)
@@ -375,5 +396,5 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   eff <- .asn_lab_effect(lab, row$effect)
   ats <- unique(vapply(m$at[k], function(a) .asn_lab_at(lab, a), ""))
   if (length(ats) == 1 && nzchar(ats)) eff <- paste0(eff, " (", ats, ")")
-  .asn_table_mc(m[k, ], make_title(sprintf(.asn_tr("title_mc", lang), dv_lab, eff)), digits, lang, lab)
+  fin(.asn_table_mc(m[k, ], make_title(sprintf(.asn_tr("title_mc", lang), dv_lab, eff)), digits, lang, lab))
 }
