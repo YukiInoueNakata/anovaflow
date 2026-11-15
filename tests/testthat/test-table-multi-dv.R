@@ -24,7 +24,7 @@ test_that("without dv, the descriptive table puts the dependent variables as the
   k <- which(r$g == "exp" & r$time == "post")
   expect_equal(d$M_4[2], sprintf("%.2f", r$mean[k]))
   ttl <- tbl_title(g)
-  expect_match(ttl, "anx and dep by g and time (N = 12)", fixed = TRUE)
+  expect_match(ttl, "Anx and Dep by G and Time (N = 12)", fixed = TRUE)
   expect_match(d$.r_g[1], "(<i>n</i> = 6)", fixed = TRUE)   # 人数がそろえば行に n
   # dv を 1 つ指定すれば今までどおり．2 つ以上の指定はまとめる．知らない名前はエラー
   expect_false(any(grepl("dep", vapply(asn_table(res, "desc", dv = "anx")[["_spanners"]]$spanner_label,

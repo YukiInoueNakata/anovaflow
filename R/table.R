@@ -44,6 +44,35 @@
   sub("^(\\s*)([-+])(\\s)", "\\1\\\\\\2\\3", x, perl = TRUE)        # 行の頭の "- " "+ "
 }
 
+# 英語の自動のタイトルを APA の Title Case にする（2026-11-15 ユーザー「APA を既定に」）．
+# 先頭の語，コロンの後の語，4 文字以上の語と主な語は頭を大文字に，3 文字以下の冠詞・接続詞・前置詞は小文字のまま．
+# 要因名・従属変数名・水準名も同じ規則で頭だけ大文字にする．大文字を含む語（pH・iPhone・SD）と，文字で始まらない
+# 語（(*N* など）は書いたとおり．ハイフンでつないだ語はそれぞれの部分に当てる（Self-Report）．
+# 利用者が title = で渡した文字には当てない．options(anovasan.title_case = FALSE) で止められる
+.asn_title_case <- function(x, lang = "en") {
+  if (lang != "en" || !isTRUE(getOption("anovasan.title_case", TRUE))) return(x)
+  minor <- c("a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet", "as", "at", "by", "in", "of", "off",
+             "on", "per", "to", "up", "via", "vs", "vs.")
+  cap <- function(w) {   # 頭の括弧・引用符の後の最初の字
+    if (!grepl("^[(\"']*[a-z]", w) || grepl("[A-Z]", w)) return(w)
+    k <- regexpr("[a-z]", w)
+    paste0(substr(w, 1, k - 1), toupper(substr(w, k, k)), substring(w, k + 1))
+  }
+  core <- function(w) gsub("^[(\"']+|[)\"',.:;]+$", "", w)   # 小さい語かの判定は括弧と句読点を除いて
+  words <- strsplit(x, " ", fixed = TRUE)[[1]]
+  first <- TRUE
+  for (i in seq_along(words)) {
+    w <- words[i]
+    if (nzchar(w)) {
+      if (first || !(tolower(core(w)) %in% minor)) {
+        words[i] <- paste(vapply(strsplit(w, "-", fixed = TRUE)[[1]], cap, ""), collapse = "-")
+      }
+      first <- grepl(":$", w)
+    }
+  }
+  paste(words, collapse = " ")
+}
+
 # 要因名などを並べる（英語は "A and B"・"A, B, and C"，日本語は中黒）
 .asn_join_names <- function(x, lang = "en") {
   if (lang == "ja") return(paste(x, collapse = "\u30fb"))
@@ -353,8 +382,8 @@
   }
   if (is.null(title)) {
     fs <- .asn_lab_factor(lab, setdiff(all_f, ".dv"))   # 表の並べ方によらず計画の順（従属変数の段は除く）
-    title <- sprintf(.asn_tr("title_desc", lang), .asn_md_escape(.asn_lab_dv(lab, r$dv)),
-                     .asn_join_names(.asn_md_escape(fs), lang))
+    title <- .asn_title_case(sprintf(.asn_tr("title_desc", lang), .asn_md_escape(.asn_lab_dv(lab, r$dv)),
+                                     .asn_join_names(.asn_md_escape(fs), lang)), lang)
   }
   g <- .asn_add_title(g, .asn_title(title, r$n, lang, title_n))
   if (length(gaps)) g <- gt::cols_align(g, align = "center", columns = gt::all_of(gaps))
@@ -503,7 +532,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   dv_lab <- .asn_md_escape(.asn_lab_dv(lab, row$dv))   # タイトル（Markdown）にだけ使う
   make_title <- function(text, n = NULL) {
     if (isFALSE(title)) return(NULL)
-    .asn_title(if (is.null(title)) text else title, n, lang, title_n)
+    .asn_title(if (is.null(title)) .asn_title_case(text, lang) else title, n, lang, title_n)
   }
   a <- r$anova
   if (row$kind == "anova") {
@@ -617,7 +646,7 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   glab <- .asn_md_escape(dv_lab)
   if (!same_n) glab <- paste0(glab, " (*N* = ", ns, ")")
   ttl <- if (isFALSE(title)) NULL else .asn_title(
-    if (is.null(title)) sprintf(.asn_tr("title_anova", lang), .asn_join_names(.asn_md_escape(dv_lab), lang)) else title,
+    if (is.null(title)) .asn_title_case(sprintf(.asn_tr("title_anova", lang), .asn_join_names(.asn_md_escape(dv_lab), lang)), lang) else title,
     if (same_n) ns[[1]] else NULL, lang, title_n)
   .asn_table_f(NULL, tb$effect, NULL, tb$df1, tb$df2, tb$f, tb$p, tb$peta2, ttl, digits, lang,
                group = tb$grp, group_labels = glab)
