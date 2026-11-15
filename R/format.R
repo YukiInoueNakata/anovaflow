@@ -16,7 +16,11 @@
                 ifelse(round(p, 3) >= 1, "> .999", paste("=", .asn_strip0(sprintf("%.3f", p))))))
 }
 
-.asn_fmt_es <- function(x) ifelse(is.na(x), "NA", .asn_strip0(sprintf("%.2f", x)))
+.asn_fmt_es <- function(x) {
+  r <- round(x, 2)
+  r[!is.na(r) & r == 0] <- 0   # 数値の誤差で小さな負の値になっても "-.00" と書かない
+  ifelse(is.na(x), "NA", .asn_strip0(sprintf("%.2f", r)))
+}
 
 # 記号（style ごと）
 .asn_sym <- function(what, style) {

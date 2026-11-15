@@ -19,6 +19,15 @@ ANOVA君を作り公開してこられた井関龍太氏に感謝します．
 
 anovakun: \url{https://riseki.cloudfree.jp/?ANOVA\%E5\%90\%9B}
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/YukiInoueNakata/anovasan}
+  \item \url{https://yukiinouenakata.github.io/anovasan/}
+  \item Report bugs at \url{https://github.com/YukiInoueNakata/anovasan/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Yuki Inoue Nakata \email{dj.y.nakata@gmail.com}
 

@@ -10,6 +10,8 @@
 #'
 #' @inheritParams anovasan
 #' @param show_all If `TRUE`, also show the frequency table of the dependent variable.
+#' @param non_numeric,labels As in [anovasan()]: with `non_numeric = "stop"`, values that could not be read
+#'   as numbers are reported as a problem; `labels` is checked against the data.
 #' @return An object of class `asn_check` (printed).
 #' @examples
 #' asn_check(asn_example, dv = score, between = group, within = pre:follow, id = id,
@@ -18,9 +20,10 @@
 asn_check <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, format = c("wide", "long"),
                       within_names = NULL, names_sep = "_", names_pattern = NULL, columns = NULL,
                       within_levels = NULL, min_n = 2, small_cell = c("stop", "warn"),
-                      na_strings = character(0), decimal_mark = ".", big_mark = "", show_all = FALSE,
-                      lang = NULL) {
+                      na_strings = character(0), decimal_mark = ".", big_mark = "", non_numeric = c("missing", "stop"),
+                      labels = NULL, show_all = FALSE, lang = NULL) {
   format <- match.arg(format)
+  non_numeric <- match.arg(non_numeric)
   small_cell <- match.arg(small_cell)
   lang <- .asn_lang(lang)
   input <- tryCatch(
@@ -34,6 +37,23 @@ asn_check <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL,
                           show_all = show_all), class = "asn_check"))
   }
   problems <- character(0)
+  # 数値にできなかった値: non_numeric = "stop" なら anovasan() はここで止まる
+  cv <- input$conversions
+  if (non_numeric == "stop" && !is.null(cv)) {
+    bad <- cv[cv$kind %in% c("non_numeric", "comma_ambiguous"), ]
+    if (nrow(bad)) {
+      tab <- table(paste0(bad$dv, ": \"", bad$original, "\""))
+      problems <- c(problems, gettextf("Values that could not be read as numbers (stopped): %s. See asn_check() for details.",
+                                       paste0(names(tab), " (", as.integer(tab), ")", collapse = ", ")))
+    }
+  }
+  # ラベル辞書とデータの食い違い（anovasan() では警告になる）
+  if (!is.null(labels)) {
+    b <- input$design$between
+    lv <- c(stats::setNames(lapply(b, function(f) levels(input$long[[f]])), b), input$design$within_levels)
+    problems <- c(problems, tryCatch(suppressWarnings(.asn_check_labels(.asn_read_labels(labels), input$design, lv)),
+                                     error = function(e) conditionMessage(e)))
+  }
   per_dv <- lapply(stats::setNames(input$design$dv, input$design$dv), function(v) {
     # 人数の少ないセルは止めずに集める（anovasan() は small_cell = "stop" ならここで止まる）
     stop_note <- if (small_cell == "stop") " (anovasan() stops here with small_cell = \"stop\")" else ""

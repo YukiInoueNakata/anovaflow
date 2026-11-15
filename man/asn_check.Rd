@@ -21,6 +21,8 @@ asn_check(
   na_strings = character(0),
   decimal_mark = ".",
   big_mark = "",
+  non_numeric = c("missing", "stop"),
+  labels = NULL,
   show_all = FALSE,
   lang = NULL
 )
@@ -52,6 +54,9 @@ group per factor, a table of columns and levels, or the order of levels.}
 \item{min_n, small_cell}{Smallest acceptable between-subjects cell and what to do below it.}
 
 \item{na_strings, decimal_mark, big_mark}{Conversion of character values of the dependent variable.}
+
+\item{non_numeric, labels}{As in \code{\link[=anovasan]{anovasan()}}: with \code{non_numeric = "stop"}, values that could not be read
+as numbers are reported as a problem; \code{labels} is checked against the data.}
 
 \item{show_all}{If \code{TRUE}, also show the frequency table of the dependent variable.}
 

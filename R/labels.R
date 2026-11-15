@@ -56,23 +56,23 @@
   msgs <- character(0)
   key <- paste(lab$kind, lab$factor, lab$level, sep = "\r")
   if (anyDuplicated(key)) {
-    msgs <- c(msgs, sprintf("Duplicated entries in labels: %s",
+    msgs <- c(msgs, gettextf("Duplicated entries in labels: %s",
                             paste(unique(paste(lab$factor, lab$level)[duplicated(key)]), collapse = "; ")))
   }
   factors <- c(design$between, names(design$within_levels))
   unknown_f <- setdiff(unique(lab$factor[lab$kind %in% c("factor", "level")]), factors)
-  if (length(unknown_f)) msgs <- c(msgs, sprintf("Labels for factors not in the design: %s", paste(unknown_f, collapse = ", ")))
+  if (length(unknown_f)) msgs <- c(msgs, gettextf("Labels for factors not in the design: %s", paste(unknown_f, collapse = ", ")))
   unknown_dv <- setdiff(lab$factor[lab$kind == "dv"], design$dv)
-  if (length(unknown_dv)) msgs <- c(msgs, sprintf("Labels for dependent variables not in the data: %s",
+  if (length(unknown_dv)) msgs <- c(msgs, gettextf("Labels for dependent variables not in the data: %s",
                                                   paste(unknown_dv, collapse = ", ")))
   for (f in intersect(factors, unique(lab$factor[lab$kind == "level"]))) {
     l <- lab[lab$kind == "level" & lab$factor == f, ]
     data_lv <- level_values[[f]]
     miss <- setdiff(data_lv, l$level)
     extra <- setdiff(l$level, data_lv)
-    if (length(miss)) msgs <- c(msgs, sprintf("Levels of '%s' without labels: %s", f, paste(miss, collapse = ", ")))
-    if (length(extra)) msgs <- c(msgs, sprintf("Labels for levels of '%s' not in the data: %s", f, paste(extra, collapse = ", ")))
-    if (anyDuplicated(l$label)) msgs <- c(msgs, sprintf("Two levels of '%s' share a label: %s", f,
+    if (length(miss)) msgs <- c(msgs, gettextf("Levels of '%s' without labels: %s", f, paste(miss, collapse = ", ")))
+    if (length(extra)) msgs <- c(msgs, gettextf("Labels for levels of '%s' not in the data: %s", f, paste(extra, collapse = ", ")))
+    if (anyDuplicated(l$label)) msgs <- c(msgs, gettextf("Two levels of '%s' share a label: %s", f,
                                                         paste(unique(l$label[duplicated(l$label)]), collapse = ", ")))
   }
   for (m in msgs) warning(m, call. = FALSE)
