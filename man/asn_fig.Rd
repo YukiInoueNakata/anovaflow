@@ -50,6 +50,11 @@ Plots means with error bars for a result ID from \code{\link[=asn_list]{asn_list
 (\code{"desc"}), an effect (\code{"anova/group:time"}), simple effects (\code{"simple/time@*"},
 \code{"simple/time@group=ctrl"}) or the means compared in multiple comparisons.
 }
+\details{
+With several dependent variables, \code{"desc"} without \code{dv} (or with two or more names in \code{dv})
+gives one figure with a panel for each dependent variable (each with its own y scale). The
+(n = ...) labels are dropped when the group sizes differ between dependent variables.
+}
 \examples{
 res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")

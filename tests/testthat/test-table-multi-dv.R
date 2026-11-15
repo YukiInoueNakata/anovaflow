@@ -81,3 +81,30 @@ test_that("Word: grouped ANOVA tables open, and effect rows get a paragraph inde
   x2 <- readChar(f2, 0)   # 書けること
   expect_true(file.exists(f2))
 })
+
+test_that("without dv, the descriptive figure has one panel per dependent variable with its own y scale", {
+  res <- multi_res(drop = FALSE)
+  p <- suppressMessages(asn_fig(res, "desc"))
+  expect_s3_class(p, "ggplot")
+  expect_equal(levels(p$data$.dv), c("anx", "dep"))
+  expect_s3_class(p$facet, "FacetWrap")
+  expect_identical(p$facet$params$free$y, TRUE)
+  expect_equal(p$labels$y, "Mean")
+  b <- ggplot2::ggplot_build(p)
+  expect_equal(length(unique(b$layout$layout$PANEL)), 2)
+  # 群の人数がそろえば (n = ) を出し，そろわなければ出さない
+  lab_n <- function(q) {
+    sc <- q$scales$get_scales("linetype")
+    paste(sc$labels, collapse = " ")
+  }
+  expect_match(lab_n(p), "(n = 6)", fixed = TRUE)
+  p2 <- suppressMessages(asn_fig(multi_res(drop = TRUE), "desc"))
+  expect_false(grepl("(n =", lab_n(p2), fixed = TRUE))
+  # 箱ひげ図も描ける．"anova" に図は無い
+  expect_s3_class(suppressMessages(asn_fig(res, "desc", type = "box")), "ggplot")
+  expect_error(asn_fig(res, "anova"), "no figure")
+  # asn_save() の PNG は図
+  skip_if_not_installed("ragg")
+  f <- tempfile(fileext = ".png")
+  expect_no_error(suppressMessages(asn_save(res, "desc", f)))
+})

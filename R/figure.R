@@ -145,7 +145,18 @@
                                  shape = 21, colour = "grey30", fill = "grey70", show.legend = FALSE)
   }
   p <- p + ggplot2::scale_x_discrete(labels = relabel(roles$x))
-  if (!is.null(roles$panel)) {
+  multi <- ".dv" %in% names(d)
+  if (multi) {
+    # 従属変数をまとめた図: 従属変数ごとのパネル．縦軸の目盛りは従属変数ごとに変える（単位や大きさが違うため）
+    if (!is.null(roles$panel)) {
+      panel_lab <- relabel(roles$panel)
+      p <- p + ggplot2::facet_grid(rows = ggplot2::vars(.data$.dv), cols = ggplot2::vars(.data[[roles$panel]]),
+                                   scales = "free_y",
+                                   labeller = ggplot2::labeller(.cols = ggplot2::as_labeller(panel_lab)))
+    } else {
+      p <- p + ggplot2::facet_wrap(ggplot2::vars(.data$.dv), scales = "free_y")
+    }
+  } else if (!is.null(roles$panel)) {
     panel_lab <- relabel(roles$panel)
     p <- p + ggplot2::facet_wrap(ggplot2::vars(.data[[roles$panel]]), labeller = ggplot2::as_labeller(panel_lab))
   }
@@ -161,6 +172,10 @@
 #' Plots means with error bars for a result ID from [asn_list()]: the whole design
 #' (`"desc"`), an effect (`"anova/group:time"`), simple effects (`"simple/time@*"`,
 #' `"simple/time@group=ctrl"`) or the means compared in multiple comparisons.
+#'
+#' With several dependent variables, `"desc"` without `dv` (or with two or more names in `dv`)
+#' gives one figure with a panel for each dependent variable (each with its own y scale). The
+#' (n = ...) labels are dropped when the group sizes differ between dependent variables.
 #'
 #' @inheritParams asn_stat
 #' @param dv,effect,at The result by structure (see [asn_stat()]).
@@ -190,6 +205,12 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   lang <- res$settings$lang
   between <- res$design$between
   wn <- names(res$design$within_levels)
+  multi <- .asn_multi_dvs(res, id, dv)
+  if (!is.null(multi)) {
+    if (id != "desc") stop(sprintf("'%s' has no figure.", id), call. = FALSE)
+    return(.asn_fig_multi(res, multi, error = error, type = type, fig_x = fig_x, fig_trace = fig_trace,
+                          fig_panel = fig_panel, show_n = show_n, points = points))
+  }
   sp <- .asn_split_dv(res, id, dv)
   if (identical(sp$bare, "desc")) {
     v <- sp$dv
@@ -281,5 +302,87 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
       ggplot2::ggtitle(paste(c(title_at, k), collapse = ", "))
   })
   if (length(out) > 20) message(sprintf("%d figures were made.", length(out)))
+  stats::setNames(out, unique(split_key))
+}
+
+# 従属変数をまとめた図（2026-11-15 ユーザー提案）: 従属変数ごとにパネルを分け，縦軸の目盛りは従属変数ごと．
+# パネルの中の要因の役割は 1 つの従属変数の図と同じ．群の人数が従属変数のあいだでそろわなければ (n = ●) を出さない
+.asn_fig_multi <- function(res, dvs, error, type, fig_x = NULL, fig_trace = NULL, fig_panel = NULL, show_n = TRUE,
+                           points = FALSE) {
+  lang <- res$settings$lang
+  lab <- res$labels
+  between <- res$design$between
+  wl <- res$design$within_levels
+  wn <- names(wl)
+  keep <- c(between, wn)
+  dv_lab <- make.unique(vapply(dvs, function(v) .asn_lab_dv(lab, v), ""), sep = " ")
+  descs <- list()
+  raws <- list()
+  notes <- character(0)
+  n_by <- list()
+  for (i in seq_along(dvs)) {
+    r <- res$results[[dvs[i]]]
+    d <- r$data
+    desc <- .asn_descriptives(d, ".id", dvs[i], between, wl, keep = keep)
+    pooled <- any(desc$pooled_between)
+    err_kind <- if (error == "sd" && pooled) "se" else error
+    note_key <- if (error == "sd" && pooled) "error_sd_to_se" else paste0("error_", err_kind)
+    if (err_kind %in% c("cin", "cind") && all(is.na(desc$cin_lower))) {
+      err_kind <- "ci"
+      note_key <- "error_cin_to_ci"
+    }
+    desc$.err <- switch(err_kind, sd = desc$sd, se = desc$se, ci = desc$ci_upper - desc$mean,
+                        cin = desc$cin_upper - desc$mean, cind = desc$cind_upper - desc$mean)
+    notes <- c(notes, note_key)
+    ids <- d[!duplicated(d$.id), , drop = FALSE]
+    n_by[[i]] <- lapply(stats::setNames(between, between), function(f) table(as.character(ids[[f]])))
+    if (type %in% c("box", "violin") || points) {
+      raw <- .asn_subject_scores(d, dvs[i], between, wl, keep)
+      for (f in keep) raw[[f]] <- .asn_lab_level(lab, f, raw[[f]])
+      raw$.dv <- dv_lab[i]
+      raws[[i]] <- raw
+    }
+    for (f in keep) desc[[f]] <- .asn_lab_level(lab, f, desc[[f]])
+    desc$.dv <- dv_lab[i]
+    descs[[i]] <- desc
+  }
+  if (error %in% c("sd", "se") && length(wn) && !isTRUE(getOption("anovasan.hint_cind_shown"))) {
+    options(anovasan.hint_cind_shown = TRUE)
+    message(.asn_tr("hint_cind", lang))
+  }
+  cols <- Reduce(intersect, lapply(descs, names))
+  desc <- do.call(rbind, lapply(descs, function(x) x[, cols, drop = FALSE]))
+  desc$.dv <- factor(desc$.dv, levels = dv_lab)
+  caption <- .asn_wrap(paste(vapply(unique(notes), function(k) .asn_tr(k, lang), ""), collapse = " "))
+  raw <- NULL
+  if (length(raws)) {
+    rc <- Reduce(intersect, lapply(raws, names))
+    raw <- do.call(rbind, lapply(raws, function(x) x[, rc, drop = FALSE]))
+    raw$.dv <- factor(raw$.dv, levels = dv_lab)
+    attr(raw, "points") <- points
+    attr(raw, "caption") <- .asn_wrap(.asn_tr(paste0("note_", type), lang))
+  }
+  # 被験者間の水準の下の (n = ●): 従属変数のあいだで人数がそろうときだけ
+  n_lab <- list()
+  same_n <- all(vapply(n_by, function(x) identical(x, n_by[[1]]), TRUE))
+  if (show_n && same_n) {
+    for (f in between) {
+      lv <- unique(as.character(desc[[f]]))
+      tb <- n_by[[1]][[f]]
+      names(tb) <- .asn_lab_level(lab, f, names(tb))
+      n_lab[[f]] <- stats::setNames(paste0(lv, intToUtf8(10), "(n = ", as.integer(tb[lv]), ")"), lv)
+    }
+  }
+  roles <- .asn_fig_roles(keep, wn, fig_x, fig_trace, fig_panel)
+  ylab <- .asn_tr("fig_mean", lang)
+  if (length(roles$split) == 0) return(.asn_plot_one(desc, roles, ylab, error, type, caption, n_lab, lab, raw))
+  split_key <- do.call(paste, c(lapply(roles$split, function(f) paste0(f, " = ", desc[[f]])), sep = ", "))
+  out <- lapply(unique(split_key), function(k) {
+    rk <- if (is.null(raw)) NULL else {
+      sk <- do.call(paste, c(lapply(roles$split, function(f) paste0(f, " = ", raw[[f]])), sep = ", "))
+      structure(raw[sk == k, , drop = FALSE], points = points, caption = attr(raw, "caption"))
+    }
+    .asn_plot_one(desc[split_key == k, ], roles, ylab, error, type, caption, n_lab, lab, rk) + ggplot2::ggtitle(k)
+  })
   stats::setNames(out, unique(split_key))
 }

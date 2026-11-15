@@ -54,3 +54,4 @@ title_anova,Analysis of Variance for %1$s,%1$sの分散分析表
 title_simple,Simple Effects and Decomposition of Interactions for %1$s,%1$sの単純主効果と交互作用の分解
 title_mc,Multiple Comparisons of %2$s for %1$s,%1$sにおける%2$sの多重比較
 at_col,Condition,条件
+fig_mean,Mean,平均値
