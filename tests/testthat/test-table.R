@@ -155,4 +155,6 @@ test_that("stub columns have headings", {
   expect_equal(lb(g, "at"), "Condition")
   expect_equal(lb(asn_table(res, "mc/time@group=exp"), "pair"), "Pair")
   expect_equal(lb(asn_table(make_res("ja"), "anova"), "effect"), anovasan:::.asn_tr("source", "ja"))
+  expect_equal(lb(asn_table(res, "anova", stub_label = "Effect"), "effect"), "Effect")
+  expect_equal(lb(asn_table(res, "mc/time@group=exp", stub_label = "Comparison"), "pair"), "Comparison")
 })

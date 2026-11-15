@@ -22,7 +22,8 @@ asn_table(
   title = NULL,
   title_n = TRUE,
   style = c("jpa", "apa"),
-  number = NULL
+  number = NULL,
+  stub_label = NULL
 )
 }
 \arguments{
@@ -63,6 +64,9 @@ Association's manual, 2022: a thick rule at the top and thin rules elsewhere) or
 APA Style samples: all rules equally thin).}
 
 \item{number}{Table number. When given, a line "Table 1" (bold in \code{"apa"}) is put above the title.}
+
+\item{stub_label}{Heading of the effect or pair column (the leftmost column of descriptive tables), replacing the default (\code{"Source"} in ANOVA and
+simple-effect tables, \code{"Pair"} in multiple comparisons, the factor name in descriptive tables).}
 }
 \value{
 A \code{gt_tbl} object.
