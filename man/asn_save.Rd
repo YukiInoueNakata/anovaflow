@@ -17,9 +17,11 @@ asn_save(
 )
 }
 \arguments{
-\item{res}{An \code{anovasan} object.}
+\item{res}{An \code{anovasan} object, or a table from \code{\link[=asn_table]{asn_table()}} or a figure from \code{\link[=asn_fig]{asn_fig()}}
+that you have modified (then \code{id} is not needed). Word files keep the package's rules,
+spacing and fonts, which may override some changes made with gt (see the vignette).}
 
-\item{id}{A result ID from \code{\link[=asn_list]{asn_list()}}. Alternatively give \code{effect}, \code{at} and \code{pair}.}
+\item{id}{A result ID from \code{\link[=asn_list]{asn_list()}}.}
 
 \item{file}{Output file. The extension chooses the format: \code{png}, \code{svg}, \code{pdf}
 (figures; \code{png} also for tables), \code{html} or \code{docx} (tables; \code{docx} also for figures).}

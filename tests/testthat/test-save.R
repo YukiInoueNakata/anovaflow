@@ -204,3 +204,25 @@ test_that("wide tables get a landscape Word page, and tables too wide even for i
   # 日本語は全角の幅で数える
   expect_equal(anovasan:::.asn_text_twips("条件 (n)"), 2 * 200 + 50 + 67 + 100 + 67)
 })
+
+test_that("asn_save() takes a modified gt table or ggplot directly, keeping the Word style info", {
+  skip_if_not_installed("zip")
+  res <- make_res()
+  g <- asn_table(res, "desc") |>
+    gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_body(columns = 1)) |>
+    gt::tab_options(table.font.size = gt::px(14))
+  expect_false(is.null(attr(g, "asn_docx")))           # gt の関数を足しても Word 用の情報が残る
+  f <- tempfile(fileext = ".docx")
+  expect_equal(asn_save(g, file = f), f)
+  ex <- tempfile("x_")
+  utils::unzip(f, exdir = ex)
+  x <- readChar(file.path(ex, "word", "document.xml"), 1e7, useBytes = TRUE)
+  expect_match(x, "<w:b[ /]", perl = TRUE)                 # 太字は保たれる
+  expect_true(grepl("Times New Roman", x, fixed = TRUE)) # 字体は anovasan の指定
+  p <- suppressMessages(asn_fig(res, "desc")) + ggplot2::labs(y = "Score (points)")
+  f2 <- tempfile(fileext = ".svg")
+  skip_if_not_installed("svglite")
+  expect_equal(asn_save(p, file = f2), f2)
+  expect_true(file.exists(f2))
+  expect_error(asn_save(p, file = tempfile(fileext = ".html")), "Figures can be saved")
+})

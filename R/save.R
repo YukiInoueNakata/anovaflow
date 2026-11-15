@@ -28,7 +28,10 @@
 
 #' Save a table or figure
 #'
-#' @inheritParams asn_stat
+#' @param res An `anovasan` object, or a table from [asn_table()] or a figure from [asn_fig()]
+#'   that you have modified (then `id` is not needed). Word files keep the package's rules,
+#'   spacing and fonts, which may override some changes made with gt (see the vignette).
+#' @param id A result ID from [asn_list()].
 #' @param file Output file. The extension chooses the format: `png`, `svg`, `pdf`
 #'   (figures; `png` also for tables), `html` or `docx` (tables; `docx` also for figures).
 #' @param what `"table"` or `"fig"`. By default a figure for `png`/`svg`/`pdf` when the
@@ -46,11 +49,15 @@
 #' }
 #' @export
 asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 300, overwrite = FALSE, ...) {
-  stopifnot(inherits(res, "anovasan"))
   if (file.exists(file) && !overwrite) {
     stop(sprintf("'%s' exists. Use overwrite = TRUE.", file), call. = FALSE)
   }
   ext <- tolower(tools::file_ext(file))
+  # 手を加えた表（gt）や図（ggplot）をそのまま渡したとき（2026-11-15．微調整の後も Word の体裁を保つため）
+  if (inherits(res, "gt_tbl") || inherits(res, "ggplot")) {
+    return(.asn_save_object(res, file, ext, width, height, dpi))
+  }
+  stopifnot(inherits(res, "anovasan"))
   # ... のうち dv だけを評価する（list(...) にすると table_rows = A のような裸の名前まで評価して止まる）
   dots <- rlang::enquos(...)
   dv <- if ("dv" %in% names(dots)) rlang::eval_tidy(dots[["dv"]]) else NULL
@@ -68,21 +75,29 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
     if (!inherits(p, "ggplot")) {
       stop("This ID gives several figures; save them with asn_save_all() or ggplot2::ggsave().", call. = FALSE)
     }
+    .asn_save_object(p, file, ext, width, height, dpi)
+  } else {
+    .asn_save_object(asn_table(res, id, ...), file, ext, width, height, dpi)
+  }
+}
+
+# 表（gt）か図（ggplot）を 1 つ書き出す．表の Word は R/docx.R が体裁を直す（表に付けた属性 asn_docx を読む）
+.asn_save_object <- function(x, file, ext, width, height, dpi) {
+  if (inherits(x, "ggplot")) {
     if (ext == "docx") {
       .asn_need("officer", "write Word files")
-      doc <- officer::body_add_gg(officer::read_docx(), p, width = width, height = height, res = dpi)
+      doc <- officer::body_add_gg(officer::read_docx(), x, width = width, height = height, res = dpi)
       print(doc, target = file)
     } else if (ext %in% c("png", "svg", "pdf")) {
       if (ext == "svg") .asn_need("svglite", "write SVG files")
-      ggplot2::ggsave(file, p, width = width, height = height, dpi = dpi, bg = "white")
+      ggplot2::ggsave(file, x, width = width, height = height, dpi = dpi, bg = "white")
     } else {
       stop("Figures can be saved as png, svg, pdf or docx.", call. = FALSE)
     }
   } else {
-    g <- asn_table(res, id, ...)
     if (!ext %in% c("html", "png", "docx")) stop("Tables can be saved as html, png or docx.", call. = FALSE)
     if (ext == "png") .asn_need("webshot2", "write tables as PNG")
-    if (ext == "docx") .asn_gtsave_docx(g, file) else if (ext == "png") .asn_gtsave_png(g, file) else gt::gtsave(g, file)
+    if (ext == "docx") .asn_gtsave_docx(x, file) else if (ext == "png") .asn_gtsave_png(x, file) else gt::gtsave(x, file)
   }
   invisible(file)
 }

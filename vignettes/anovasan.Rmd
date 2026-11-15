@@ -30,7 +30,7 @@ head(asn_example)
 
 `group`（統制群・訓練群）が被験者間の要因，`pre`・`post`・`follow` の 3 つの列が被験者内の要因（時期）の水準です．
 
-wide のデータでは，被験者内の列を `within =` で選び，その要因の名前を `within_names =` で付けます．従属変数の名前は `dv =` で付けます（列ではなく名前なので，引用符なしでも文字列でもかまいません）．
+wide のデータでは，被験者内の列を `within =` で選び，その要因の名前を `within_names =` で付けます．`within_names` を省くと，列名を `_` で分けて要因の数を推し量り，仮の名前（`within1`，`within2`）を付けて知らせます．`asn_check()` は，仮の名前を入れた `anovasan()` の呼び出しを示すので，名前を書き換えて貼れば分析に進めます．従属変数の名前は `dv =` で付けます（列ではなく名前なので，引用符なしでも文字列でもかまいません）．
 
 被験者内の要因が 2 つ以上あるときは，列名に水準を区切って書いておきます（例: `b1_c1`, `b1_c2`, `b2_c1`, `b2_c2`）．区切りの文字は `names_sep =`（既定 `"_"`），区切りの無い列名には `names_pattern =`（正規表現），規則の無い列名には `columns =`（列と水準の対応表），列の並び順で決めるときは `within_levels =` を使います．
 
@@ -164,7 +164,48 @@ asn_save_all(res, "out", format = c("docx", "svg"))   # まとめて
 
 Rscript から日本語の図を PDF に描くと，フォントが無いという警告が出ることがあります．そのときは PNG か SVG に書き出すか，`lang = "en"` で英語の出力にしてください．
 
-## 9. ANOVA君との違い
+## 9. 微調整の仕方
+
+`asn_table()` は gt の表，`asn_fig()` は ggplot の図を返します．どちらも R のリストなので，どの設定になっているかを読み出せ，上から関数を足して変えられます．読み出した設定を LLM に見せて「この線を消すには」と聞くのも手です．
+
+**図（ggplot）**
+
+- 読む: `p$labels`（軸の名前・凡例の見出し・注），`p$theme`（体裁），`p$scales`（目盛りと凡例），`p$layers`（線・点・エラーバーとその大きさ），`ggplot2::ggplot_build(p)$data`（計算後の値）．
+- 変える: `+` で足したものが前の設定に勝ちます．
+
+```{r, eval = FALSE}
+p <- asn_fig(res, "desc")
+p$labels
+p + ggplot2::labs(y = "得点") +
+  ggplot2::scale_y_continuous(limits = c(0, 20)) +
+  ggplot2::theme(legend.position = "bottom")
+```
+
+線の太さのように層（`geom_line()` など）に固定した値は，足すだけでは変わりません．そのときは `p$layers[[1]]$aes_params$linewidth <- 1` のように層の中を直します．
+
+**表（gt）**
+
+- 読む: `g[["_options"]]`（体裁の全項目と値の表），`g[["_styles"]]`（セルごとの書式），`g[["_heading"]]`（番号の行とタイトル），`g[["_spanners"]]`（まとまりの見出し），`g[["_data"]]`（中身の文字）．
+- 変える: `gt::tab_options()`・`gt::tab_style()`・`gt::cols_label()`・`gt::tab_footnote()` などを足します．
+
+```{r, eval = FALSE}
+g <- asn_table(res, "anova")
+subset(g[["_options"]], grepl("border", parameter))[, c("parameter", "value")]
+g <- g |> gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_body(rows = 1))
+```
+
+**手を加えたものの書き出し**
+
+手を加えた表や図は，`asn_save()` にそのまま渡せます（ID は要りません）．
+
+```{r, eval = FALSE}
+asn_save(g, file = "anova.docx")
+asn_save(p + ggplot2::labs(y = "得点"), file = "desc.png")
+```
+
+Word の表は，書き出すときに anovasan の体裁に直します．そのため，gt で変えた次の項目は Word では保たれません: 罫線（太さ・位置），セルの余白と段落の間隔，字体（`font =` で指定したもの），タイトルの色と大きさ．本文の字の大きさは gt の Word の書き出しの都合で 10 pt になります．太字・斜体・見出しの文字・中身の文字・注は保たれます．HTML と PNG には gt で変えたものがそのまま出ます．
+
+## 10. ANOVA君との違い
 
 数値は ANOVA君と照らすテストで確かめています．次の点が違います．
 

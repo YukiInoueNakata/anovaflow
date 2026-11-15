@@ -24,7 +24,7 @@ anovasan runs between-, within- and mixed-design analyses of variance and the fo
 head(asn_example)
 ```
 
-In wide data, select the measurement columns with `within =` and name the within-subject factor(s) with `within_names =`. With two or more within-subject factors, column names carry the levels separated by `names_sep` (default `"_"`, e.g. `b1_c1`), or use `names_pattern`, `columns` or `within_levels`.
+In wide data, select the measurement columns with `within =` and name the within-subject factor(s) with `within_names =`. Without `within_names`, the factors are guessed from the column names (split by `names_sep`) and named `within1`, `within2`, ... with a message; `asn_check()` prints the `anovasan()` call to paste with your own names. With two or more within-subject factors, column names carry the levels separated by `names_sep` (default `"_"`, e.g. `b1_c1`), or use `names_pattern`, `columns` or `within_levels`.
 
 ## Check the input
 
@@ -70,6 +70,14 @@ asn_table(res, "anova", number = 2, style = "apa")
 Error bars: `"sd"` (default), `"se"`, `"ci"`, `"cin"` (Cousineau-Morey) and `"cind"` (difference-adjusted). Figure types: line, bar, box and violin; `points = TRUE` overlays participants.
 
 `asn_report(res)` in a chunk with `results = "asis"` writes headings, tables, figures and statistics. `asn_save()` and `asn_save_all()` write Word, PNG and SVG files. `asn_relabel()` and `asn_label_template()` change the displayed names of factors and levels without changing numbers or IDs.
+
+## Fine-tuning tables and figures
+
+`asn_table()` returns a gt table and `asn_fig()` a ggplot. Both are R lists, so their settings can be read and changed by adding functions (you can also show the settings to an LLM and ask how to change them).
+
+- Figures: read `p$labels`, `p$theme`, `p$scales`, `p$layers` and `ggplot2::ggplot_build(p)$data`; add `ggplot2::labs()`, `ggplot2::theme()` or `ggplot2::scale_y_continuous()` (later additions win). Values fixed in a layer, such as line width, are changed in `p$layers[[i]]$aes_params`.
+- Tables: read `g[["_options"]]` (every option and its value), `g[["_styles"]]`, `g[["_heading"]]`, `g[["_spanners"]]` and `g[["_data"]]`; add `gt::tab_options()`, `gt::tab_style()`, `gt::cols_label()` or `gt::tab_footnote()`.
+- Modified objects can be passed to `asn_save()` directly: `asn_save(g, file = "anova.docx")`. Word tables are rewritten to the package's style, so changes to rules, cell padding and paragraph spacing, fonts and the title's colour and size are not kept in Word (the body text is 10 pt); bold, italics, labels, cell text and notes are kept. HTML and PNG show all gt changes.
 
 ## Differences from ANOVA-kun
 
