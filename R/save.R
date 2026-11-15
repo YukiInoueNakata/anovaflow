@@ -1,7 +1,7 @@
 # 書き出し（design.md 9）
 #
 # - 図: png・svg・pdf（ggplot2::ggsave．svg は svglite）．Word は officer で図を貼る．
-# - 表: html・png（gt::gtsave．png は webshot2 と Chrome 系のブラウザが要る）・docx（gt::gtsave）．
+# - 表: html・png（gt::gtsave．png は webshot2 と Chrome 系のブラウザが要る）・docx（gt::gtsave の後で .asn_docx_fix が罫線とタイトルを直す．R/docx.R）．
 # - まとめて書き出すとき，docx は 1 つのファイル（officer）にまとめ，png・svg は結果ごとのファイルにする．
 #   ファイル名は ID をそのまま使わず，通し番号 + ID の記号を "_" に替えたもの + ID の短いハッシュにする．
 #   ID とファイルの対応表を返し，同じ内容を CSV でも書き出す．
@@ -78,7 +78,7 @@ asn_save <- function(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 
     g <- asn_table(res, id, ...)
     if (!ext %in% c("html", "png", "docx")) stop("Tables can be saved as html, png or docx.", call. = FALSE)
     if (ext == "png") .asn_need("webshot2", "write tables as PNG")
-    gt::gtsave(g, file)
+    if (ext == "docx") .asn_gtsave_docx(g, file) else gt::gtsave(g, file)
   }
   invisible(file)
 }
@@ -137,7 +137,7 @@ asn_save_all <- function(res, dir, format = c("docx", "png", "svg"), overwrite =
         doc <- officer::body_add_par(doc, j$id, style = "heading 2")
         if (j$what == "table") {
           tmp <- tempfile(fileext = ".docx")
-          gt::gtsave(asn_table(res, j$id), tmp)
+          .asn_gtsave_docx(asn_table(res, j$id), tmp)
           doc <- officer::body_add_docx(doc, tmp)
         } else {
           p <- asn_fig(res, j$id)

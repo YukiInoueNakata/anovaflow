@@ -57,3 +57,35 @@ test_that("file names avoid characters not allowed on Windows", {
   expect_match(stub, "^03_mc_time_group_ctrl_pre_post_[0-9a-f]{6}$")
   expect_false(identical(anovasan:::.asn_short_hash("a/b"), anovasan:::.asn_short_hash("a_b")))
 })
+
+test_that("tables written to Word follow the rules of the style and lose gt's caption number", {
+  skip_if_not_installed("zip")
+  res <- make_res()
+  d <- tempfile("asn_docx_test_")
+  dir.create(d)
+  read_xml_txt <- function(f) {
+    ex <- tempfile("x_")
+    utils::unzip(f, exdir = ex)
+    p <- file.path(ex, "word", "document.xml")
+    readChar(p, file.size(p), useBytes = TRUE)
+  }
+  f1 <- file.path(d, "a.docx")
+  asn_save(res, "anova", f1, number = 2)
+  x <- read_xml_txt(f1)
+  expect_false(grepl("SEQ Table", x, fixed = TRUE))
+  expect_false(grepl("D3D3D3", x, fixed = TRUE))
+  expect_true(grepl(">Table 2<", x, fixed = TRUE))
+  expect_true(grepl("w:sz=\"8\"", x, fixed = TRUE))            # いちばん上の太線（jpa）
+  expect_equal(lengths(regmatches(x, gregexpr("<w:bottom w:val=\"single\"", x))), 2 * 5)  # 見出しの下と表の最後（5 列）
+  f2 <- file.path(d, "b.docx")
+  asn_save(res, "anova", f2, style = "apa")
+  x2 <- read_xml_txt(f2)
+  expect_false(grepl("w:sz=\"8\"", x2, fixed = TRUE))          # apa はすべて細線
+  expect_false(grepl(">Table ", x2, fixed = TRUE))             # number が無ければ番号の行も無い
+  # spanner_lines = FALSE なら，まとまりの見出しの下の線を消し，列の見出しの下と表の最後だけ
+  f3 <- file.path(d, "c.docx"); f4 <- file.path(d, "e.docx")
+  asn_save(res, "desc", f3)
+  asn_save(res, "desc", f4, spanner_lines = FALSE)
+  nb <- function(f) { x <- read_xml_txt(f); lengths(regmatches(x, gregexpr("<w:bottom w:val=\"single\"", x))) }
+  expect_lt(nb(f4), nb(f3))
+})
