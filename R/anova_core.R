@@ -125,6 +125,7 @@
     lv <- levels(x)
     return(lv[lv %in% present])
   }
+  if (is.numeric(x)) return(as.character(sort(unique(x[!is.na(x)]))))   # 数値の水準は小さい順（3, 1, 2 と出ても 1, 2, 3）
   present
 }
 

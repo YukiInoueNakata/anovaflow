@@ -292,6 +292,15 @@
 
   # 要因の型（数値の要因は因子に直して記録）
   factor_conv <- character(0)
+  # 因子の水準として定義されているが行の無い水準（落として進め，知らせる．design.md 1.5）
+  unused <- list()
+  for (f in c(between_n, if (format == "long") names(wl))) {
+    x <- long[[f]]
+    if (is.factor(x)) {
+      miss <- setdiff(levels(x), as.character(x[!is.na(x)]))
+      if (length(miss)) unused[[f]] <- miss
+    }
+  }
   for (f in between_n) {
     fc <- .asn_as_factor_col(long[[f]])
     if (fc$converted) factor_conv <- c(factor_conv, f)
@@ -314,7 +323,7 @@
   conv <- if (length(conversions)) do.call(rbind, conversions) else NULL
   structure(list(long = long, design = list(between = between_n, within_levels = wl, dv = dv_n),
                  map = map, conversions = conv, factor_conversions = factor_conv, format = format,
-                 within_guessed = within_guessed),
+                 within_guessed = within_guessed, unused_levels = unused),
             class = "asn_input")
 }
 

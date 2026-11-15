@@ -43,6 +43,10 @@ print.anovasan <- function(x, lang = NULL, ...) {
   wl <- x$design$within_levels
   lab <- x$labels
   at_lab <- function(a) vapply(a, function(z) .asn_lab_at(lab, z, sep = ","), "")
+  if (!is.null(x$failed) && nrow(x$failed)) {
+    .asn_rule(tr("dv_failed"))
+    for (k in seq_len(nrow(x$failed))) cat(.asn_lab_dv(lab, x$failed$dv[k]), ": ", x$failed$reason[k], "\n", sep = "")
+  }
   for (v in names(x$results)) {
     r <- x$results[[v]]
     .asn_rule(paste0(tr("dv"), ": ", .asn_lab_dv(lab, v)))

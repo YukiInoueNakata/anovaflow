@@ -92,6 +92,11 @@ print.asn_check <- function(x, ...) {
   if (length(inp$factor_conversions)) {
     cat(tr("factor_conv"), ": ", paste(inp$factor_conversions, collapse = ", "), "\n", sep = "")
   }
+  if (length(inp$unused_levels)) {
+    ul <- inp$unused_levels
+    cat(tr("unused_levels"), ": ", paste0(names(ul), ": ", vapply(ul, paste, "", collapse = ", "), collapse = "; "),
+        "\n", sep = "")
+  }
   .asn_rule(tr("dv_values"))
   for (v in inp$design$dv) {
     y <- long[[v]]

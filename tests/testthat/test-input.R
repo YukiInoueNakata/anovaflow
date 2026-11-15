@@ -155,3 +155,22 @@ test_that("names that clash with the internal id or with factors are stopped", {
   l <- data.frame(id = rep(1:3, 2), t = rep(c("a", "b"), each = 3), y = 1:6)
   expect_error(anovasan(l, within = t, dv = t, id = id, format = "long"), "same name as a factor")
 })
+
+test_that("unused factor levels are dropped with a message and numeric levels are sorted", {
+  d <- data.frame(id = 1:6, g = factor(c("a", "a", "a", "b", "b", "b"), levels = c("a", "b", "c")), y = c(1, 2, 4, 3, 5, 6))
+  expect_message(res <- anovasan(d, between = g, dv = y, id = id), "no rows were dropped")
+  expect_equal(levels(res$results$y$data$g), c("a", "b"))
+  expect_output(print(asn_check(d, between = g, dv = y, id = id)), "c")
+  n <- data.frame(id = 1:6, g = c(3, 1, 2, 3, 1, 2), y = c(1, 2, 4, 3, 5, 6))
+  r2 <- suppressMessages(anovasan(n, between = g, dv = y, id = id, small_cell = "warn"))
+  expect_equal(levels(r2$results$y$data$g), c("1", "2", "3"))
+})
+
+test_that("with several dependent variables, one that cannot be analysed is left out with a warning", {
+  d <- data.frame(id = 1:6, g = rep(c("a", "b"), each = 3), y = c(1, 2, 4, 3, 5, 6), z = c(1, 2, 3, NA, NA, NA))
+  expect_warning(res <- suppressMessages(anovasan(d, between = g, dv = c(y, z), id = id)), "left out")
+  expect_equal(names(res$results), "y")
+  expect_equal(res$failed$dv, "z")
+  expect_output(print(res), "z")
+  expect_error(suppressMessages(anovasan(d, between = g, dv = z, id = id)))   # 1 つだけなら止める
+})

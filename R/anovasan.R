@@ -97,13 +97,38 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
                    check = check,
                    error_term = error_term, min_n = min_n, small_cell = small_cell,
                    lang = .asn_lang(lang))
-  results <- lapply(stats::setNames(input$design$dv, input$design$dv), function(v) .asn_analyze_dv(input, v, settings))
+  ul <- input$unused_levels
+  if (length(ul)) {
+    message(gettextf("Levels defined in the data but with no rows were dropped: %s",
+                     paste0(names(ul), ": ", vapply(ul, paste, "", collapse = ", "), collapse = "; ")))
+  }
+  dvs <- input$design$dv
+  if (length(dvs) == 1) {
+    results <- stats::setNames(list(.asn_analyze_dv(input, dvs, settings)), dvs)
+    failed <- NULL
+  } else {
+    # 従属変数が複数なら，止める条件（人数 0 のセルなど）に当たった従属変数だけを理由つきで外し，ほかは続ける
+    tried <- lapply(stats::setNames(dvs, dvs), function(v) {
+      tryCatch(.asn_analyze_dv(input, v, settings), error = function(e) e)
+    })
+    bad <- vapply(tried, function(x) inherits(x, "error"), TRUE)
+    if (all(bad)) stop(conditionMessage(tried[[1]]), call. = FALSE)
+    failed <- if (any(bad)) {
+      data.frame(dv = names(tried)[bad], reason = vapply(tried[bad], conditionMessage, ""), stringsAsFactors = FALSE)
+    }
+    results <- tried[!bad]
+    if (any(bad)) {
+      warning(gettextf("These dependent variables could not be analysed and were left out (see res$failed): %s",
+                       paste0(failed$dv, " (", failed$reason, ")", collapse = "; ")), call. = FALSE)
+    }
+  }
   n_ex <- vapply(results, function(r) nrow(r$excluded), 1L)
   if (any(n_ex > 0)) {
     message(gettextf("Excluded participants with missing values: %s. See res$results$<dv>$excluded.",
                     paste0(names(n_ex)[n_ex > 0], " (", n_ex[n_ex > 0], ")", collapse = ", ")))
   }
-  res <- structure(list(input = input, design = input$design, settings = settings, results = results, labels = NULL),
+  res <- structure(list(input = input, design = input$design, settings = settings, results = results, labels = NULL,
+                        failed = failed),
                    class = "anovasan")
   if (!is.null(labels)) res <- asn_relabel(res, labels)
   res
