@@ -9,3 +9,8 @@
 ^data-raw$
 ^references$
 ^Rplots\.pdf$
+^_pkgdown\.yml$
+^site$
+^pkgdown$
+^\.github$
+^\.playwright-mcp$

@@ -58,7 +58,7 @@ In R Markdown, write `` `r knitr::inline_expr('asn_stat(res, "anova/group:time")
 
 ## Tables and figures
 
-```{r}
+```{r, fig.alt = "Line chart of mean scores across time in the training group, with difference-adjusted normalized confidence intervals as error bars."}
 asn_table(res, "desc")
 asn_fig(res, "mc/time@group=training", error = "cind")
 ```

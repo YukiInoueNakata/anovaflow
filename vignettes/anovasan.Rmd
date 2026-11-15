@@ -102,7 +102,7 @@ asn_table(res, "desc")
 asn_table(res, "mc/time@group=training")
 ```
 
-```{r}
+```{r, fig.alt = c("群ごとに，時期による得点の平均を折れ線で示した図．エラーバーは標準偏差．", "訓練群の時期による得点の平均を示した図．エラーバーは差分調整した正規化信頼区間．")}
 asn_fig(res, "desc")
 asn_fig(res, "mc/time@group=training", error = "cind")
 ```

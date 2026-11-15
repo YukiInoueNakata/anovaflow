@@ -71,3 +71,9 @@ Meta/
 Rplots.pdf
 tests/testthat/_problems/
 tests/testthat/testthat-problems.rds
+
+# pkgdown のサイト（手元で作る．公開は GitHub Actions が gh-pages に作る）
+site/
+
+# playwright の記録（画面の確かめ）
+.playwright-mcp/
