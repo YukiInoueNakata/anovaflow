@@ -155,6 +155,29 @@ test_that("factor_heads = 'side' (default) puts factor names between row heading
   expect_length(anovasan:::.asn_table_row_gap(g), 0)
 })
 
+test_that("stacked M and SD keep each SD right under its M, with n on the SD row", {
+  ref_s <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))
+  case <- ref_s$ABsC232
+  res <- anovasan(case$data, dv = "y", between = c("A", "B"), within = "C", id = "s", format = "long", lang = "en")
+  g <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B), stats = "stack")
+  d <- g[["_data"]]
+  expect_equal(nrow(d), 4)
+  expect_false(any(grepl("<br>", d$.r_A, fixed = TRUE)))        # M の行の見出しは 1 行
+  expect_equal(d$.r_A[c(1, 3)], c("a1", "a2"))
+  expect_match(d$.r_A[2], "(<i>n</i> = 15)", fixed = TRUE)      # n は SD の行に
+  expect_true(startsWith(d$V_1[2], "("))
+  # 列に要因があっても，数値の列の見出しに M (SD) を出す
+  lab <- vapply(g[["_boxhead"]]$column_label[g[["_boxhead"]]$var == "V_1"], as.character, "")
+  expect_match(lab, "*M* (*SD*)", fixed = TRUE)
+  lab_c <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B), stats = "cell")[["_boxhead"]]
+  expect_match(as.character(lab_c$column_label[lab_c$var == "V_1"][[1]]), "*M* (*SD*)", fixed = TRUE)
+  # 行に 2 要因: 空きは a2 の M の行（本文の 7 行目）の上
+  g2 <- asn_table(res, "desc", table_rows = c(A, B), table_cols = C, stats = "stack")
+  expect_equal(anovasan:::.asn_table_row_gap(g2), 7L)
+  d2 <- g2[["_data"]]
+  expect_equal(d2$.r_B[1:2], c("b1", "(<i>n</i> = 5)"))
+})
+
 test_that("style switches the rules and number adds a table number line", {
   res <- make_res()
   o_j <- asn_table(res, "desc")[["_options"]]

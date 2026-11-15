@@ -132,12 +132,15 @@
   # 行の見出し（要因ごとに 1 列．被験者間の要因があれば一番内側の見出しの下に n）
   stub <- data.frame(row.names = seq_len(n_rows))
   for (f in rows_f) stub[[paste0(".r_", f)]] <- .asn_lab_level(lab, f, rc[[f]])
+  n_col <- NULL
   if (show_n && any(rows_f %in% between)) {
-    # 一番内側の被験者間の要因の見出しの下に，その組の人数
+    # 一番内側の被験者間の要因の見出しの下に，その組の人数．stack では SD の行の見出しに置く
+    # （M の行を 2 行にすると，SD が M のすぐ下に来ない）
     last_b <- rows_f[max(which(rows_f %in% between))]
-    col <- paste0(".r_", last_b)
+    n_col <- paste0(".r_", last_b)
     nn <- vapply(seq_len(n_rows), function(i) n_of(rows_f, as.list(rc[i, , drop = FALSE])), 1L)
-    stub[[col]] <- paste0(stub[[col]], "<br>(<i>n</i> = ", nn, ")")
+    n_txt <- paste0("(<i>n</i> = ", nn, ")")
+    if (stats != "stack") stub[[n_col]] <- paste0(stub[[n_col]], "<br>", n_txt)
   }
   # 行の要因が 2 つ以上なら，一番外側の要因の水準が変わる行の上を少し空ける（まとまりを見分けやすく）
   row_gap <- integer(0)
@@ -171,6 +174,7 @@
   if (stats == "stack") {
     stub <- stub[rep(seq_len(n_rows), each = 2), , drop = FALSE]
     if (ncol(stub)) stub[seq(2, nrow(stub), by = 2), ] <- ""
+    if (!is.null(n_col)) stub[[n_col]][seq(2, nrow(stub), by = 2)] <- n_txt
   }
   out <- cbind(stub, as.data.frame(vals, stringsAsFactors = FALSE))
   if (!ncol(stub)) out <- cbind(data.frame(.r_ = rep("", nrow(out))), out)
@@ -224,9 +228,10 @@
       g <- gt::cols_label(g, .list = stats::setNames(list(gt::md("*M*"), gt::md("*SD*")), value_cols(j)))
     }
   } else {
-    hdr <- if (stats == "cell") gt::md("*M* (*SD*)") else gt::md("*M*<br>(*SD*)")
-    for (j in seq_len(n_cols)) g <- gt::cols_label(g, .list = stats::setNames(list(if (length(cols_f)) "" else hdr),
-                                                                              value_cols(j)))
+    # 数値の列の見出しに M (SD) を出す（列に要因があっても．空欄だと数値が何の組か表に書かれない）．
+    # stack で列に要因が無いときだけ，数値の並びに合わせて 2 行にする
+    hdr <- if (stats == "stack" && !length(cols_f)) gt::md("*M*<br>(*SD*)") else gt::md("*M* (*SD*)")
+    for (j in seq_len(n_cols)) g <- gt::cols_label(g, .list = stats::setNames(list(hdr), value_cols(j)))
   }
   # 列の見出し: 各段の見出しを，その範囲の最初の列から最後の列まで（間のすき間の列も含めて）掛ける．
   # 段は一番内側の要因が 1，外側ほど大きい（gt の level）．

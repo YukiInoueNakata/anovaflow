@@ -114,6 +114,15 @@ test_that("Word tables with two row factors open (no cell without a paragraph) a
   hc <- regmatches(head1, gregexpr("(?s)<w:tc>.*?</w:tc>", head1, perl = TRUE))[[1]]
   expect_false(any(grepl("<w:bottom w:val=\"single\"", hc[1:3], fixed = TRUE)))
   expect_true(any(grepl("<w:bottom w:val=\"single\"", hc[-(1:3)], fixed = TRUE)))
+  # M と SD を縦に並べた表（SD の行の見出しが空になる）も，段落の無いセルを残さない
+  f2 <- file.path(d, "st.docx")
+  asn_save(res, "desc", f2, table_rows = A, table_cols = c(C, B), stats = "stack", show_n = FALSE)
+  ex2 <- tempfile("x_")
+  utils::unzip(f2, exdir = ex2)
+  p2 <- file.path(ex2, "word", "document.xml")
+  x2 <- readChar(p2, file.size(p2), useBytes = TRUE)
+  cells2 <- regmatches(x2, gregexpr("(?s)<w:tc>.*?</w:tc>", x2, perl = TRUE))[[1]]
+  expect_true(all(grepl("<w:p[ >]", cells2)))
 })
 
 test_that("gt's RTF-style groups in Word are turned into run properties", {
