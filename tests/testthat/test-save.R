@@ -185,3 +185,20 @@ test_that("wide tables are not cut off at the right edge of PNG files", {
   w <- sum(as.integer(b[17:20]) * 256^(3:0))
   expect_gt(w, 2 * 992)
 })
+
+test_that("wide tables get a landscape Word page, and tables too wide even for it get a warning", {
+  cell <- function(txt) paste0("<w:tc><w:p><w:r><w:t xml:space=\"default\">", txt, "</w:t></w:r></w:p></w:tc>")
+  doc <- function(n_cols) {
+    row <- paste0("<w:tr>", paste(rep(cell("10.43"), n_cols), collapse = ""), "</w:tr>")
+    paste0("<w:document><w:body><w:tbl>", row, row, "</w:tbl><w:sectPr><w:footnotePr/></w:sectPr></w:body></w:document>")
+  }
+  # 1 列は「10.43」（字の幅 450 twip）＋余白 120 = 570 twip ≒ 1 cm
+  expect_equal(anovasan:::.asn_docx_table_width(doc(3)), 3 * 570)
+  narrow <- doc(10)
+  expect_identical(anovasan:::.asn_docx_page_for_width(narrow), narrow)          # 縦に収まる（約 10 cm）
+  expect_message(wide <- anovasan:::.asn_docx_page_for_width(doc(20)), "landscape")   # 約 20 cm
+  expect_match(wide, "<w:footnotePr/><w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>", fixed = TRUE)
+  expect_warning(anovasan:::.asn_docx_page_for_width(doc(30)), "stats = \"stack\"")   # 約 30 cm
+  # 日本語は全角の幅で数える
+  expect_equal(anovasan:::.asn_text_twips("条件 (n)"), 2 * 200 + 50 + 67 + 100 + 67)
+})

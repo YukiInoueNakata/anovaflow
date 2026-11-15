@@ -190,6 +190,7 @@
   x <- readChar(f, file.size(f), useBytes = TRUE)
   Encoding(x) <- "UTF-8"
   x <- .asn_docx_fix_xml(x, style, spanner_lines, fonts, side_col, row_gap)
+  x <- .asn_docx_page_for_width(x)
   con <- file(f, open = "wb")
   writeBin(charToRaw(enc2utf8(x)), con)
   close(con)
@@ -198,4 +199,80 @@
   unlink(out)
   zip::zip(out, files = files, root = dir, mode = "mirror")
   invisible(file)
+}
+
+# ---- 表の幅とページの向き（2026-11-15 ユーザー決定） ----
+# Word は，ページの本文の幅に収まらない表の列を細く詰め，字を 1〜2 字ずつ折り返して読めなくする
+# （折り返し禁止・自動調整・列の定義を足しても直らなかった）．そこで表の幅を見積もり，
+# 縦のページに収まらなければ横向き（A4）にし，横向きにも収まらなければ警告する．
+.asn_twips_portrait <- 9026    # A4 縦（11906）と Letter 縦（12240）のうち狭い A4 から，左右の余白 1440 ずつを引いた幅
+.asn_twips_landscape <- 13958  # A4 横（16838）から左右の余白を引いた幅
+
+# 10 pt の字の幅（twip．1 pt = 20）の見積もり．Times New Roman の数字・小文字はおよそ 5 pt，ピリオド・コンマ・
+# 空白は 2.5 pt，括弧は 3.3 pt，大文字は 7 pt，日本語（全角）は 10 pt
+.asn_text_twips <- function(txt) {
+  cp <- utf8ToInt(enc2utf8(txt))
+  if (!length(cp) || anyNA(cp)) return(0)
+  ch <- intToUtf8(cp, multiple = TRUE)
+  w <- ifelse(cp >= 128, 200,
+              ifelse(ch %in% c(".", ",", " ", ":", ";"), 50,
+                     ifelse(ch %in% c("(", ")", "[", "]"), 67,
+                            ifelse(ch %in% LETTERS, 140, 100))))
+  sum(w)
+}
+
+# 表の幅の見積もり（twip．1 cm = 567）: 列ごとに，1 列だけのセルの字の幅の最大に，セルの左右の余白 120 を足す
+.asn_docx_table_width <- function(x) {
+  rows <- regmatches(x, gregexpr("(?s)<w:tr\\b.*?</w:tr>", x, perl = TRUE))[[1]]
+  if (!length(rows)) return(0)
+  w <- numeric(0)
+  for (r in rows) {
+    cells <- regmatches(r, gregexpr("(?s)<w:tc>.*?</w:tc>", r, perl = TRUE))[[1]]
+    pos <- 0
+    for (cell in cells) {
+      span <- if (grepl("<w:gridSpan", cell, fixed = TRUE)) {
+        as.integer(sub("(?s).*<w:gridSpan w:val=\"([0-9]+)\".*", "\\1", cell, perl = TRUE))
+      } else 1L
+      if (span == 1L) {
+        paras <- regmatches(cell, gregexpr("(?s)<w:p\\b.*?</w:p>", cell, perl = TRUE))[[1]]
+        len <- 0
+        for (p in paras) {
+          ts <- regmatches(p, gregexpr("<w:t(?:\\s[^>]*)?>[^<]*</w:t>", p, perl = TRUE))[[1]]
+          txt <- paste(gsub("<[^>]*>", "", ts), collapse = "")
+          len <- max(len, .asn_text_twips(txt))
+        }
+        k <- pos + 1
+        if (length(w) < k) w[k] <- 0
+        w[k] <- max(w[k], len + 120, na.rm = TRUE)
+      }
+      pos <- pos + span
+    }
+    if (length(w) < pos) w[(length(w) + 1):pos] <- 0
+  }
+  sum(w, na.rm = TRUE)
+}
+
+.asn_docx_page_for_width <- function(x) {
+  w <- .asn_docx_table_width(x)
+  if (w <= .asn_twips_portrait) return(x)
+  cm <- function(t) sprintf("%.0f cm", t / 567)
+  if (w > .asn_twips_landscape) {
+    warning(sprintf(paste0("The table is about %s wide, wider than a landscape page (%s), so Word squeezes its ",
+                           "columns. Put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows)."),
+                    cm(w), cm(.asn_twips_landscape)), call. = FALSE)
+  } else {
+    message(sprintf("The table is about %s wide, so the Word page is set to landscape (A4).", cm(w)))
+  }
+  sect <- paste0("<w:sectPr><w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>",
+                 "<w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" ",
+                 "w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>")
+  if (grepl("<w:sectPr", x, fixed = TRUE)) {
+    # gt のページの設定（脚注の番号の振り方だけ）を残し，その後ろにページの大きさ・向き・余白を足す
+    # （sectPr の子の順: footnotePr → pgSz → pgMar）．すでに pgSz・pgMar があれば除く
+    x <- gsub("(?s)<w:pgSz\\b[^>]*/>|<w:pgMar\\b[^>]*/>", "", x, perl = TRUE)
+    x <- sub("</w:sectPr>", sub("^<w:sectPr>", "", sect), x, fixed = TRUE)
+  } else {
+    x <- sub("</w:body>", paste0(sect, "</w:body>"), x, fixed = TRUE)
+  }
+  x
 }
