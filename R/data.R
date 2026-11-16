@@ -65,7 +65,9 @@
 #' @format A data frame with 16 rows and 9 columns:
 #' \describe{
 #'   \item{id}{Participant ID.}
-#'   \item{congruent_read_right, ..., incongruent_name_left}{Reaction times in milliseconds.}
+#'   \item{congruent_read_right, congruent_read_left, congruent_name_right, congruent_name_left,
+#'     incongruent_read_right, incongruent_read_left, incongruent_name_right, incongruent_name_left}{Reaction
+#'     times in milliseconds.}
 #' }
 #' @examples
 #' res <- anovasan(asn_within3, dv = rt, within = -id, id = id,

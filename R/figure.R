@@ -85,8 +85,8 @@
   limit <- width * 0.8
   wid <- function(x) sum(ifelse(utf8ToInt(x) < 128, 0.6, 1))
   tok <- regmatches(text, gregexpr("[!-~]+| +|[^ -~]", text, perl = TRUE))[[1]]
-  no_head <- "^[、。，．）」』：；,.)]$"
-  open_end <- "[（「『(]$"
+  no_head <- "^[\u3001\u3002\uff0c\uff0e\uff09\u300d\u300f\uff1a\uff1b,.)]$"
+  open_end <- "[\uff08\u300c\u300e(]$"
   op <- "^[<>=]$"
   # 切れない並びを 1 つのまとまりにする（前の空白はまとまりの頭に持たせる）
   units <- character(0); pend <- ""; prev <- ""
