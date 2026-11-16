@@ -135,8 +135,8 @@ asn_list <- function(res) {
 #' @param es Effect size: `"peta2"` (default), `"geta2"`, `"eta2"` or `"none"`.
 #' @param style `"markdown"` (default) or `"unicode"`.
 #' @param mse Add the mean square of the error term (*MS*e = error SS / error df, as in the
-#'   ANOVA table) after *F*, as is common in Japanese journals. The default can be changed with
-#'   `options(anovasan.mse = TRUE)`. Ignored for multiple comparisons.
+#'   ANOVA table) after *F*, as is common in Japanese journals (default). The default can be changed with
+#'   `options(anovasan.mse = FALSE)`. Ignored for multiple comparisons.
 #' @return A character string.
 #' @examples
 #' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
@@ -147,7 +147,7 @@ asn_list <- function(res) {
 #' @export
 asn_stat <- function(res, id = NULL, dv = NULL, effect = NULL, at = NULL, pair = NULL,
                      es = c("peta2", "geta2", "eta2", "none"), style = c("markdown", "unicode"),
-                     mse = getOption("anovasan.mse", FALSE)) {
+                     mse = getOption("anovasan.mse", TRUE)) {
   stopifnot(inherits(res, "anovasan"))
   es <- match.arg(es)
   style <- match.arg(style)

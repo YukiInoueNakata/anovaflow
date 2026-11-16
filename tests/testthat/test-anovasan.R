@@ -45,7 +45,8 @@ test_that("asn_stat() formats F and t and accepts IDs or structure", {
                   sphericity = "none")
   a <- res$results$score$anova
   k <- which(a$effect == "group:time")
-  expected <- sprintf("*F*(2, 20) = %.2f, *p* = %s, *η*~p~^2^ = %s", a$f[k],
+  expected <- sprintf("*F*(2, 20) = %.2f, *MS*~e~ = %.2f, *p* = %s, *η*~p~^2^ = %s", a$f[k],
+                      a$ss_error[k] / a$df_error[k],
                       sub("^0", "", sprintf("%.3f", a$p[k])), sub("^0", "", sprintf("%.2f", a$peta2[k])))
   expect_equal(asn_stat(res, "anova/group:time"), expected)
   expect_equal(asn_stat(res, effect = c("group", "time")), expected)

@@ -21,16 +21,16 @@ remotes::install_github("YukiInoueNakata/anovasan")
 ```r
 library(anovasan)
 
-# wide のデータ: 1 行が 1 人．被験者内の条件は列（例 pre, mid, post）
-res <- anovasan(dat, dv = score, between = group, within = pre:post, id = pid,
+# 例のデータ asn_example（wide: 1 行が 1 人．被験者内の条件 pre, post, follow が列）
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")
 res                         # ANOVA君風の表と，取り出せる結果の一覧
 
 asn_list(res)               # 取り出せる結果の一覧（ID と使える形）
 asn_stat(res, "anova/group:time")
-#> *F*(2, 20) = 6.48, *p* = .007, *η*~p~^2^ = .39
+#> *F*(1.73, 38.15) = 9.99, *MS*~e~ = 1.48, *p* < .001, *η*~p~^2^ = .31
 asn_table(res, "desc")      # 記述統計の表（gt）
-asn_fig(res, "simple/time@group=exp")   # 図（ggplot）
+asn_fig(res, "simple/time@group=training")   # 図（ggplot）
 ```
 
 R Markdown の本文では `` `r asn_stat(res, "anova/group:time")` `` のように書くと，数値を手で写さずに済みます．`results = "asis"` のチャンクで `asn_report(res)` を呼ぶと，見出しつきで表・図・統計値を順に出します．

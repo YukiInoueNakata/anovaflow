@@ -13,7 +13,7 @@ asn_stat(
   pair = NULL,
   es = c("peta2", "geta2", "eta2", "none"),
   style = c("markdown", "unicode"),
-  mse = getOption("anovasan.mse", FALSE)
+  mse = getOption("anovasan.mse", TRUE)
 )
 }
 \arguments{
@@ -29,8 +29,8 @@ asn_stat(
 \item{style}{\code{"markdown"} (default) or \code{"unicode"}.}
 
 \item{mse}{Add the mean square of the error term (\emph{MS}e = error SS / error df, as in the
-ANOVA table) after \emph{F}, as is common in Japanese journals. The default can be changed with
-\code{options(anovasan.mse = TRUE)}. Ignored for multiple comparisons.}
+ANOVA table) after \emph{F}, as is common in Japanese journals (default). The default can be changed with
+\code{options(anovasan.mse = FALSE)}. Ignored for multiple comparisons.}
 }
 \value{
 A character string.
