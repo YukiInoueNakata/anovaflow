@@ -1,0 +1,109 @@
+---
+title: "Two-way within-subjects design"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
+options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+```
+
+## When to use it
+
+Use this design when you measure **the same people** under every condition made by combining two factors.
+
+Example: 24 people memorize concrete words (for example, "apple") and abstract words (for example, "freedom"), and you count how many they can recall right away, after 1 day, and after 1 week. Everyone takes part in all 6 conditions: word type (2) × delay (3).
+
+The ANOVA table shows two main effects and the interaction. If the interaction is significant, you go on to simple effects (the same idea as in the [two-way between-subjects design](design-2b-en.html)).
+
+## Getting ready
+
+```{r}
+library(anovasan)
+```
+
+## The example data
+
+```{r}
+head(asn_within2)
+```
+
+`asn_within2` is a made-up practice dataset. Each row is one person, and the numbers of words recalled in the six conditions are lined up side by side (wide).
+
+| Column | Meaning |
+|---|---|
+| `id` | Participant number |
+| `group` | Memorization strategy (not used on this page) |
+| `concrete_immediate` | Concrete words, recalled right away |
+| `concrete_day` | Concrete words, after 1 day |
+| `concrete_week` | Concrete words, after 1 week |
+| `abstract_immediate`, `abstract_day`, `abstract_week` | Abstract words, right away, after 1 day, and after 1 week |
+
+What matters is that the column names have the form **"wordtype_delay"**. anovasan splits each column name into two at `_`, and reads the first part as a level of the first factor and the second part as a level of the second factor.
+
+## 1. Check the data
+
+```{r}
+asn_check(asn_within2, within = concrete_immediate:abstract_week, id = id,
+          within_names = c("word", "delay"))
+```
+
+| What you wrote | Meaning |
+|---|---|
+| `within = concrete_immediate:abstract_week` | The columns of the within-subjects conditions (the 6 columns from `concrete_immediate` to `abstract_week`) |
+| `id = id` | The column of participant numbers |
+| `within_names = c("word", "delay")` | The names of the factors. The part of the column name before `_` is `word` (word type), and the part after it is `delay`. The order matches the order of the parts in the column names |
+
+In the "Columns and conditions" table, be sure to check which combination of `word` and `delay` each of the six columns became.
+
+If the column names have no `_`, or follow no rule, you can specify the correspondence with `names_pattern =` or `columns =` (see "[FAQ](faq-en.html)").
+
+## 2. Run the analysis
+
+```{r}
+res <- anovasan(asn_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,
+                within_names = c("word", "delay"))
+```
+
+`dv = recall` is the name you give to the dependent variable (in wide data, it does not choose a column; if you leave it out, it becomes `y`).
+
+## 3. Read the results
+
+```{r}
+res
+```
+
+1. **Descriptive statistics**: the means of the six conditions of word type × delay. Recall falls over time for both kinds of words, and more steeply for abstract words.
+2. **ANOVA table**: all three of `word`, `delay`, and `word × delay` are significant. In a within-subjects design, each effect has its own error (such as `Error:word`).
+3. **Sphericity test and epsilons**: effects that include `delay`, which has three levels, have their degrees of freedom corrected with the Greenhouse-Geisser method (so `df` has decimals). `word` has two levels and needs no correction, so its epsilon is 1. The first row, `Global`, is a test over all within-subject conditions, shown for reference.
+4. **Simple effects and decomposition of interactions**: the effect of word type at each delay (concrete words are recalled better at every delay), and the effect of delay for each word type.
+5. **Multiple comparisons**: for delay (3 levels), which pairs differ.
+
+## 4. Write it in your paper
+
+```{r}
+asn_stat(res, "anova/word:delay")
+asn_stat(res, "simple/word@delay=week")
+```
+
+> The interaction between word type and delay was significant, `r asn_stat(res, "anova/word:delay")`. After 1 week, concrete words were recalled more than abstract words, `r asn_stat(res, "simple/word@delay=week")`.
+
+## 5. Tables and figures
+
+```{r}
+asn_table(res, "desc")
+```
+
+```{r, fig.alt = "Figure showing the mean number of words recalled at each delay, with separate lines for word type."}
+asn_fig(res, "desc", fig_x = delay, error = "cind")
+```
+
+`fig_x = delay` puts delay on the horizontal axis. In figures that compare within-subjects conditions, we recommend `error = "cind"`.
+
+## Using your own data
+
+The easiest way is to name your columns in the form "level of factor 1_level of factor 2" (for example, `a1_b1`, `a1_b2`, `a2_b1`, `a2_b2`).
+
+```{r, eval = FALSE}
+res <- anovasan(mydata, dv = dv_name, within = first_column:last_column, id = id_column,
+                within_names = c("factor1_name", "factor2_name"))
+```

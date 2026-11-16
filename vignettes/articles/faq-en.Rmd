@@ -1,0 +1,238 @@
+---
+title: "Frequently asked questions"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
+options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+```
+
+The examples on this page use the following results `res` (the example of [the two-factor mixed design](design-2m-en.html)).
+
+```{r}
+library(anovasan)
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+```
+
+The table returned by `asn_table()` is a gt table, and the figure returned by `asn_fig()` is a ggplot figure. Both can be adjusted by adding functions after them (`+` for figures, `|>` for tables). You can save the adjusted result directly with `asn_save()`.
+
+## Tables
+
+### I want to change or remove the table title
+
+```{r}
+asn_table(res, "anova", title = "Analysis of Variance of Scores")
+```
+
+- `title = "..."`: replace the title
+- `title = FALSE`: remove the title
+- `title_n = FALSE`: remove only the (*N* = 24) at the end of the title
+
+### I want to change the "Table" line to "Table 2", or remove it
+
+```{r}
+asn_table(res, "desc", number = 2)
+```
+
+`number = FALSE` removes it. To always remove it, run `options(anovasan.number = FALSE)` first.
+
+### I want to change the number of decimal places
+
+```{r}
+asn_table(res, "desc", digits = 1)
+```
+
+### I want to put the SD under the mean, or in the same cell
+
+`stats = "stack"` puts the SD in parentheses on the line below the mean, and `stats = "cell"` puts both in one cell, as in "10.27 (1.80)". This is also useful when there are many columns and the table does not fit the width of a Word page.
+
+```{r}
+asn_table(res, "desc", stats = "cell")
+```
+
+### I want to swap the factors placed in the rows and columns
+
+```{r}
+asn_table(res, "desc", table_rows = time, table_cols = group)
+```
+
+By default, between-subjects factors are in the rows and within-subjects factors are in the columns.
+
+### I want to change the heading in the top left corner (such as "Factor")
+
+```{r}
+asn_table(res, "anova", stub_label = "Source")
+```
+
+### I want the rules as in the APA examples (all the same thickness)
+
+Use `style = "apa"`. The default `"jpa"` makes only the top rule thick, as in the examples in the Japanese Psychological Association's manual.
+
+### I want to remove the (n = 12)
+
+Use `asn_table(res, "desc", show_n = FALSE)`. In figures, `asn_fig(res, "desc", show_n = FALSE)` removes it.
+
+### I want to add a note to the table
+
+```{r}
+asn_table(res, "anova") |>
+  gt::tab_source_note("Note. Degrees of freedom were corrected with the Greenhouse-Geisser method.")
+```
+
+## Figures
+
+### I want to add a title to the figure or change the axis names
+
+```{r, fig.alt = "A figure of the mean scores at each time point, with a title and a vertical axis name added."}
+asn_fig(res, "desc") +
+  ggplot2::labs(title = "Change in scores", y = "Score (points)", x = "Time")
+```
+
+To change factor names and level names, a label dictionary is more convenient because it works on both tables and figures (see [Changing displayed names](labels-en.html)).
+
+### I want to set the range of the vertical axis
+
+```{r, fig.alt = "A figure of the mean scores at each time point, with the vertical axis running from 0 to 20."}
+asn_fig(res, "desc") + ggplot2::coord_cartesian(ylim = c(0, 20))
+```
+
+`ggplot2::scale_y_continuous(limits = c(0, 20))` also sets the range, but error bars that extend outside the range disappear. `coord_cartesian()` is safer.
+
+### I want to swap the horizontal axis and the lines (legend)
+
+```{r, fig.alt = "A figure showing the mean scores for each group, with a separate line for each time point."}
+asn_fig(res, "desc", fig_x = group, fig_trace = time)
+```
+
+With `fig_panel =` you can also choose a factor for splitting the figure into panels (small figures).
+
+### I want a bar graph or a box plot
+
+Use `type = "bar"` (bar graph), `type = "box"` (box plot) or `type = "violin"` (violin plot). With `points = TRUE` you can overlay each person's values.
+
+```{r, fig.alt = "A bar graph of the mean scores at each time point."}
+asn_fig(res, "desc", type = "bar")
+```
+
+### I want the error bars to show the standard error or a confidence interval
+
+Use `error = "se"` (standard error), `error = "ci"` (95% confidence interval) or `error = "cind"` (difference-adjusted normalized confidence interval). For figures that compare within-subjects conditions, `"cind"` is recommended.
+
+### I want to remove the lines and stars in a multiple comparison figure
+
+Use `asn_fig(res, "mc/time@group=training", sig_lines = FALSE)`.
+
+### I want to put the legend at the bottom, or make the text larger
+
+```{r, fig.alt = "A figure with the legend at the bottom and larger text."}
+asn_fig(res, "desc") +
+  ggplot2::theme(legend.position = "bottom", text = ggplot2::element_text(size = 14))
+```
+
+### I want to save the figure in a different size
+
+```{r, eval = FALSE}
+asn_save(res, "desc", "desc.png", width = 6, height = 4)   # in inches
+```
+
+### I want to edit a figure pasted into Word
+
+For a figure saved to Word (.docx) with `asn_save()`, right-click the figure in Word and choose "Convert to Shape"; you can then edit the lines and text one by one (Microsoft 365 and Office 2016 or later; the svglite package is required).
+
+## Statistics for the text
+
+### I want to remove the MSe
+
+Use `asn_stat(res, "anova/time", mse = FALSE)`. To always remove it, run `options(anovasan.mse = FALSE)` first.
+
+### I want to report generalized η²
+
+```{r}
+asn_stat(res, "anova/group:time", es = "geta2")
+```
+
+When there are factors that were not manipulated (only measured), such as sex or age, specify them in the analysis, as in `measured = sex`. They are used in computing the generalized η².
+
+### I want to paste into Word without using R Markdown
+
+With `style = "unicode"`, you get text that does not use italic markup and the like.
+
+```{r}
+asn_stat(res, "anova/group:time", style = "unicode")
+```
+
+### I do not know which IDs there are
+
+`asn_list(res)` gives the list. It is also shown at the end when you print `res`. For how to read IDs, see "[Turning results into text, tables and figures](results-en.html)".
+
+## Analysis settings
+
+### The interaction is not significant, but I also want to see the simple effects
+
+Follow-up tests are run only for effects whose *p* is smaller than `post_alpha` (default .05). To run them for all effects, use `post_alpha = 1`.
+
+```{r, eval = FALSE}
+res_all <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                    within_names = "time", post_alpha = 1)
+```
+
+### I want the same settings as ANOVA-kun
+
+```{r, eval = FALSE}
+res_ak <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                   within_names = "time", post_alpha = .10, sphericity = "none", sph_test = "mendoza")
+```
+
+| Argument | anovasan default | ANOVA-kun default |
+|---|---|---|
+| `post_alpha` | .05 | .10 |
+| `sphericity` (correction for sphericity) | `"gg"` (always Greenhouse-Geisser) | `"none"` (no correction) |
+| `sph_test` (test of sphericity) | `"mauchly"` | `"mendoza"` |
+
+### The degrees of freedom are decimals, such as 1.73
+
+When a within-subjects factor has three or more levels, the correction for sphericity (Greenhouse-Geisser) makes the degrees of freedom smaller. That is why they are decimals. Report them as decimals in your paper too, and state the correction method. For no correction, use `sphericity = "none"`.
+
+### I want to change the method of multiple comparisons
+
+Use `posthoc = "holm"` (Holm), `"bonferroni"` (Bonferroni) or `"none"` (no adjustment). The default is Shaffer's method.
+
+### I want to change the type of sums of squares
+
+The default is Type III. `type = 2` gives Type II. If the number of people in each cell is the same, both give the same results.
+
+### The variances of the groups may not be equal
+
+With `check = TRUE`, the results of the checks of the assumptions (homogeneity of variance and sphericity) are shown, and if the test of homogeneity of variance (Brown-Forsythe) gives *p* < .05, Welch-type multiple comparisons are used.
+
+## Data and errors
+
+### I was told there are "Values that could not be read as numbers"
+
+A score column contains values that cannot be read as numbers (full-width digits, words such as "absent", or commas as in `1,234`). Use `asn_check()` to find where they are, and correct the original data. By default, such values are treated as missing and a warning tells you about them. To stop instead, use `non_numeric = "stop"`.
+
+### The analysis stops, saying "Some between-subjects cells have fewer than ... participants"
+
+The analysis stops when a combination of between-subjects levels (a cell) has one person or fewer. Check it in the "Participants per between-subjects cell" section in the output of `asn_check()`. To continue anyway, `small_cell = "warn"` gives only a warning.
+
+### How are people with missing values handled?
+
+A person with even one missing value on a dependent variable is excluded from the analysis of that dependent variable. You can see the excluded people with `res$results$score$excluded` (`score` is the name of the dependent variable).
+
+### I want the tables and figures in English
+
+```{r, eval = FALSE}
+res_en <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                   within_names = "time", lang = "en")
+```
+
+To use English every time you start R, run `options(anovasan.lang = "en")` first.
+
+### I want the error messages in English (or Japanese)
+
+Error and warning messages follow R's language setting. `Sys.setenv(LANGUAGE = "en")` gives English and `Sys.setenv(LANGUAGE = "ja")` gives Japanese.
+
+### I want to report in my paper that I used anovasan
+
+`citation("anovasan")` shows how to cite it. You can find the version you used with `packageVersion("anovasan")`.

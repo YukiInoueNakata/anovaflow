@@ -1,0 +1,108 @@
+---
+title: "Two-way mixed design (1 between x 1 within)"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
+options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+```
+
+## When to use it
+
+This design has one **between-subjects factor** (the groups people were divided into) and one **within-subjects factor** (conditions under which the same people are measured several times). It is very common in psychology experiments.
+
+Example: dividing 24 people into a control group and a training group of 12 each, and measuring everyone's score before practice (pre), right after it (post), and some time later (follow-up). Whether "only the training group's scores went up" is examined with the group × time interaction.
+
+## Getting ready
+
+```{r}
+library(anovasan)
+```
+
+## The example data
+
+```{r}
+head(asn_example)
+```
+
+`asn_example` is a made-up practice dataset. Each row is one person (wide).
+
+| Column | Meaning |
+|---|---|
+| `id` | Participant number |
+| `group` | Group (`control`, `training`). The between-subjects factor |
+| `sex` | Sex (not used on this page) |
+| `pre`, `post`, `follow` | Scores at pre, post, and follow-up. These three columns make up the within-subjects factor "time" |
+
+## 1. Check the data
+
+```{r}
+asn_check(asn_example, between = group, within = pre:follow, id = id, within_names = "time")
+```
+
+| What you wrote | Meaning |
+|---|---|
+| `between = group` | The column of the between-subjects factor |
+| `within = pre:follow` | The columns of the within-subjects conditions (from `pre` to `follow`) |
+| `id = id` | The column of participant numbers |
+| `within_names = "time"` | The name of the factor that brings the three columns together |
+
+## 2. Run the analysis
+
+```{r}
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+```
+
+`dv = score` is the name you give to the dependent variable (in wide data, it does not choose a column; if you leave it out, it becomes `y`).
+
+## 3. Read the results
+
+```{r}
+res
+```
+
+1. **Descriptive statistics**: the six means of group × time. Only the training group's scores are higher at post and follow-up.
+2. **ANOVA table**: the upper half (`group` and `Error`) is the between-subjects part, and the lower half (`time`, `group × time`, and `Error:time`) is the within-subjects part. Each part is tested with its own error. `group × time` (the interaction) is significant.
+3. **Sphericity test and epsilons**: effects that include time (3 levels) are corrected with the Greenhouse-Geisser method.
+4. **Simple effects and decomposition of interactions**:
+    - The `group` rows: the group difference at each time. There is no difference at pre, but there are differences at post and follow-up.
+    - The `time` rows: the effect of time in each group. It is not significant in the control group and is significant in the training group.
+5. **Multiple comparisons**: within the training group, which times differ from which (the rows with `at` = `group = training`). The rows with an empty `at` compare the times for the main effect of time. When the interaction is significant, you usually interpret the comparisons within the simple effects.
+
+## 4. Write it in your paper
+
+```{r}
+asn_stat(res, "anova/group:time")
+asn_stat(res, "simple/time@group=training")
+asn_stat(res, "simple/time@group=control")
+asn_stat(res, "mc/time@group=training/pre-post")
+```
+
+> The interaction between group and time was significant, `r asn_stat(res, "anova/group:time")`. The simple effect of time was significant in the training group, `r asn_stat(res, "simple/time@group=training")`, but not in the control group, `r asn_stat(res, "simple/time@group=control")`. In the training group, scores were higher at post-test than at pre-test, `r asn_stat(res, "mc/time@group=training/pre-post")`.
+
+## 5. Tables and figures
+
+```{r}
+asn_table(res, "desc")
+asn_table(res, "anova")
+```
+
+```{r, fig.alt = "Figure showing the mean score at each time, with separate lines for each group."}
+asn_fig(res, "desc")
+```
+
+```{r, fig.alt = "Mean scores of the training group at each time, with lines connecting the pairs that differ significantly."}
+asn_fig(res, "mc/time@group=training", error = "cind")
+```
+
+The second figure shows the multiple comparisons for the training group. Pairs that differ significantly are connected with lines and stars (you can remove them with `sig_lines = FALSE`).
+
+## Using your own data
+
+```{r, eval = FALSE}
+res <- anovasan(mydata, dv = dv_name, between = group_column, within = first_condition_column:last_condition_column,
+                id = id_column, within_names = "factor_name")
+```
+
+For long data, use `within = condition_column, dv = score_column, format = "long"` (see "[Data shapes and reading data](data-shape-en.html)").

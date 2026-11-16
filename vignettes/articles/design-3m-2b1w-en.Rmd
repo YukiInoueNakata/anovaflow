@@ -1,0 +1,93 @@
+---
+title: "Three-way mixed design (2 between x 1 within)"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3.5)
+options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+```
+
+## When to use it
+
+This design has two between-subjects factors and one within-subjects factor.
+
+Example: 24 people, divided into a control group and a training group (group) and into women and men (sex), are measured three times: before, after, and at follow-up. When you want to know "whether the effect of training differs by sex", you look at the three-way interaction of group × sex × time.
+
+## Getting ready
+
+```{r}
+library(anovasan)
+```
+
+## The example data
+
+```{r}
+head(asn_example)
+```
+
+| Column | Meaning |
+|---|---|
+| `id` | Participant number |
+| `group` | Group (`control` for the control group, `training` for the training group). Between-subjects |
+| `sex` | Sex (`female`, `male`). Between-subjects |
+| `pre`, `post`, `follow` | Scores before, after, and at follow-up. The within-subjects factor "time" |
+
+## 1. Check the data
+
+```{r}
+asn_check(asn_example, between = c(group, sex), within = pre:follow, id = id, within_names = "time")
+```
+
+There are two between-subjects factors, so write `between = c(group, sex)`. Check the number of people in the 4 cells of group × sex (here, 6 each).
+
+## 2. Run the analysis
+
+```{r}
+res <- anovasan(asn_example, dv = score, between = c(group, sex), within = pre:follow, id = id,
+                within_names = "time", measured = sex)
+```
+
+`measured = sex` says that "sex is not a manipulated factor but a measured one (one that cannot be assigned)". It is used only to calculate the effect size generalized η² (`geta2`). Add it when you report generalized η² with factors such as sex or age group.
+
+## 3. Read the results
+
+```{r}
+res
+```
+
+1. **ANOVA table**: the upper half (`group`, `sex`, `group × sex`, `Error`) is the between-subjects part, and the lower half is the within-subjects part.
+    - The three-way interaction `group × sex × time` is not significant. In other words, you cannot say that "the effect of training differs by sex".
+    - The two-way interaction `group × time` is significant, so anovasan goes on to its simple effects.
+2. **Simple effects**: for group × time, you get the same kind of breakdown as in the [two-way mixed design](design-2m-en.html). These results combine (average over) the sexes.
+3. **Multiple comparisons**: for example, the comparisons of time points within the training group.
+
+When the three-way interaction is significant, it is broken down in the order simple interactions (for example, group × time for each sex) → simple simple effects (see the [three-way between-subjects design](design-3b-en.html)).
+
+## 4. Write it in your paper
+
+```{r}
+asn_stat(res, "anova/group:sex:time")
+asn_stat(res, "anova/group:time")
+asn_stat(res, "simple/time@group=training")
+```
+
+> The three-way interaction was not significant, `r asn_stat(res, "anova/group:sex:time")`. Because the interaction between group and time was significant, `r asn_stat(res, "anova/group:time")`, we examined the simple effects; the effect of time was significant in the training group, `r asn_stat(res, "simple/time@group=training")`.
+
+To write generalized η², use `asn_stat(res, "anova/group:time", es = "geta2")`.
+
+## 5. Tables and figures
+
+```{r}
+asn_table(res, "desc")
+```
+
+```{r, fig.alt = "Figure showing the mean score at each time point, with separate lines for each group and separate panels for each sex."}
+asn_fig(res, "desc")
+```
+
+## Using your own data
+
+```{r, eval = FALSE}
+res <- anovasan(mydata, dv = dv_name, between = c(factor1_column, factor2_column),
+                within = first_condition_column:last_condition_column, id = id_column, within_names = "factor_name")
+```

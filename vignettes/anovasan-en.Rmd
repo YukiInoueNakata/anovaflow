@@ -1,280 +1,180 @@
 ---
-title: "Getting started with anovasan (English)"
+title: "Getting started with anovasan"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Getting started with anovasan (English)}
+  %\VignetteIndexEntry{Getting started with anovasan}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-library(anovasan)
 options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
 ```
 
-anovasan is an analysis-of-variance package modelled on the output and ease of use of ANOVA-kun (anovakun) by Ryuta Iseki. It runs between-, within- and mixed-design analyses of variance and the follow-up tests automatically (simple effects, decomposition of higher-order interactions and multiple comparisons). Every result has an ID that turns it into a statistic for the text, a table or a figure. The computations are written independently from published formulas and checked against ANOVA-kun's results; no code of ANOVA-kun is included.
+## What anovasan can do
 
-## 1. Data: wide and long
+anovasan is a package for running the **analysis of variance** (ANOVA), which is widely used in psychology experiments and surveys, in R. It is modelled on the output and ease of use of "ANOVA-kun" (anovakun) by Ryuta Iseki. (The computations are written independently from the formulas in published papers, and no code from ANOVA-kun is included.)
 
-Data for an analysis of variance come in two shapes. anovasan accepts both and gives the same results for the same data.
+With a single command, it does all of the following:
 
-- **Wide**: one row per participant; within-subject conditions (e.g., pretest, posttest, follow-up) are columns. Each participant fits on one row, so the data are easy to enter and to scan, and this is the shape used by Excel, SPSS and ANOVA-kun. It is the default in anovasan.
-- **Long**: one row per participant and condition; participant, condition and score are each a column. Adding conditions adds rows, not columns, and this is the shape used by the tidyverse, ggplot2, afex and mixed models (also called tidy data).
+- Descriptive statistics (the mean, standard deviation and number of participants for each condition)
+- The ANOVA table
+- **Simple effects** when an interaction is significant (with three factors, down to simple interactions and simple simple effects)
+- **Multiple comparisons** for factors with three or more levels
 
-The example data `asn_example` are wide.
+From the results you can make the statistics you write in the text of a paper (e.g., *F*(1, 22) = 10.00, *MS*~e~ = 3.48, *p* = .005, *η*~p~^2^ = .31), tables and figures in the APA and Japanese Psychological Association styles, and Word and Excel files.
+
+## Map of the guide
+
+| What you want to know | Page to read |
+|---|---|
+| From setting up R to your first analysis | This page |
+| The shape of your data (wide and long) and how to read it in | [Data shapes and reading data](data-shape-en.html) |
+| How to write the analysis for your design and how to read the results | The "Usage by design" table below |
+| Statistics for the text, tables, figures and saving to Word | [Turning results into text, tables and figures](results-en.html) |
+| Changing the names of factors and levels | [Changing displayed names](labels-en.html) |
+| Problems such as "I want to change the table title" | [Frequently asked questions](faq-en.html) |
+| An overview of the functions and arguments | [Functions and arguments](functions-en.html) |
+| Asking ChatGPT or another LLM how to use the package | [When asking an LLM](llm-en.html) |
+
+### Usage by design
+
+A **between-subjects** factor is "groups that people are divided into" (each person belongs to only one group). A **within-subjects** factor is "conditions in which the same person is measured several times" (everyone takes part in every condition). Open the page that matches your design.
+
+| Number of factors | Between-subjects only | Within-subjects only | Mixed (both between and within) |
+|---|---|---|---|
+| 1 | [One between-subjects factor](design-1b-en.html) | [One within-subjects factor](design-1w-en.html) | None |
+| 2 | [Two between-subjects factors](design-2b-en.html) | [Two within-subjects factors](design-2w-en.html) | [1 between x 1 within](design-2m-en.html) |
+| 3 | [Three between-subjects factors](design-3b-en.html) | [Three within-subjects factors](design-3w-en.html) | [2 between x 1 within](design-3m-2b1w-en.html), [1 between x 2 within](design-3m-1b2w-en.html) |
+
+Designs with four or more factors can be analysed in the same way.
+
+## 1. Setting up (only the first time)
+
+### Install R and RStudio
+
+1. Install **R**: go to https://cran.r-project.org/ and download and install the version for your computer (Windows or Mac).
+2. Install **RStudio**: go to https://posit.co/download/rstudio-desktop/ and download and install the free version (RStudio Desktop). RStudio is a window that makes R easier to use.
+3. Open RStudio. If you type a command into the pane labelled "Console" (bottom left, or left) and press Enter, the command runs.
+
+### Install anovasan
+
+Type the following two lines into the Console (press Enter after each line).
+
+```{r, eval = FALSE}
+install.packages("remotes")
+remotes::install_github("YukiInoueNakata/anovasan")
+```
+
+The first line installs a tool for installing packages from GitHub (remotes), and the second line installs anovasan. If you are asked "Update all/some/none?" along the way, it is fine to type `3` (None) and press Enter.
+
+To export to Word, Excel or image files, you need some additional packages. To install them all at once, use the following line.
+
+```{r, eval = FALSE}
+install.packages(c("officer", "zip", "xml2", "openxlsx2", "svglite", "webshot2"))
+```
+
+## 2. What to do each time
+
+Each time you start R (RStudio), run the following line. It is the command that makes the package ready to use.
+
+```{r}
+library(anovasan)
+```
+
+## 3. Your first analysis (5 minutes)
+
+Let's try everything once with the practice data that come with the package.
+
+### Look at the data
 
 ```{r}
 head(asn_example)
 ```
 
-`group` (control, training) is a between-subject factor, and the three columns `pre`, `post` and `follow` are the levels of a within-subject factor (time).
+`asn_example` is the name of fictitious practice data. `head()` is a command that shows the first 6 rows. Each row is one person, and there are the following columns.
 
-The same data in long form look like this (three rows per participant):
+| Column | Meaning |
+|---|---|
+| `id` | Participant number |
+| `group` | Group (`control` = control group, `training` = training group) |
+| `sex` | Sex |
+| `pre`, `post`, `follow` | Scores before the practice (pretest), right after it (posttest) and some time later (follow-up) |
 
-```{r}
-long <- data.frame(
-  id    = rep(asn_example$id, times = 3),
-  group = rep(asn_example$group, times = 3),
-  time  = rep(c("pre", "post", "follow"), each = nrow(asn_example)),
-  score = c(asn_example$pre, asn_example$post, asn_example$follow)
-)
-head(long[order(long$id), ])
-```
+This is a two-factor mixed design with group (2 levels) and time (3 occasions). We want to find out "whether scores improved only in the training group".
 
-With tidyr, `tidyr::pivot_longer(asn_example, cols = pre:follow, names_to = "time", values_to = "score")` gives the same shape.
-
-Wide or long, the results are the same:
+### Check the data
 
 ```{r}
-res_wide <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
-                     within_names = "time")
-res_long <- anovasan(long, dv = score, between = group, within = time, id = id,
-                     format = "long")
-asn_stat(res_wide, "anova/group:time")
-asn_stat(res_long, "anova/group:time")
+asn_check(asn_example, between = group, within = pre:follow, id = id, within_names = "time")
 ```
 
-Only the way the within-subject factors are given differs.
+| What you wrote | Meaning |
+|---|---|
+| `asn_check(` | The function that checks the data. It does not run the analysis; it checks the factors, the numbers of participants, missing values, values that are not numbers, and so on |
+| `asn_example` | The name of the data to use |
+| `between = group` | The column for the between-subjects factor (groups that people are divided into). Here, `group` |
+| `within = pre:follow` | The columns for the within-subjects conditions. `pre:follow` means "the columns from `pre` to `follow`" |
+| `id = id` | The column with the participant numbers (the left side is the name of the argument, the right side is the name of the column) |
+| `within_names = "time"` | The name given to the within-subjects factor made from the three columns |
 
-- **Wide**: select the measurement columns with `within =` and name the within-subject factor(s) with `within_names =`. `dv =` names the dependent variable (a name, not a column, so quoted or unquoted). Without `within_names`, the factors are guessed from the column names (split by `_`) and named `within1`, `within2`, ... with a message; `asn_check()` prints the `anovasan()` call to paste with your own names.
-- **Long**: set `format = "long"` and give `id =` (the participant column), `within =` (the column(s) of the within-subject factors) and `dv =` (the score column). The column names become the factor names.
+If the "Notes" at the end say "No problems found.", you can go on to the analysis.
 
-In wide data with two or more within-subject factors, column names carry the levels separated by a character (e.g., `b1_c1`, `b1_c2`, `b2_c1`, `b2_c2`). Set the separator with `names_sep =` (default `"_"`); use `names_pattern =` (a regular expression) for names without a separator, `columns =` (a table of columns and levels) for names without a rule, or `within_levels =` to assign levels by column order. In long data, make one column per factor and pass `within = c(b, c)`.
-
-Levels are ordered by the columns in wide data and by order of appearance in long data.
-
-## 2. Check the input
-
-`asn_check()` takes the same arguments as the analysis and, without analysing, checks the design, the mapping of columns to conditions, the values and counts of the factors, the values of the dependent variable, type conversions, missing values and cell sizes. Values that are not numbers (full-width digits, words such as "missing", numbers with commas) are reported.
-
-```{r}
-asn_check(asn_example, dv = score, between = group, within = pre:follow, id = id,
-          within_names = "time")
-```
-
-## 3. Analyse
+### Run the analysis
 
 ```{r}
 res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")
+```
+
+Pass the same things as for `asn_check()`, plus `dv = score`, to `anovasan()`.
+
+- `dv = score`: the **name** given to the dependent variable (the score you want to compare). When the conditions are laid out side by side, as in these data, the scores are split across three columns, so `dv =` does not choose a column; it gives a name. This name appears on the vertical axis of figures and in table titles (if you leave it out, the name is `y`). You can leave it out in `asn_check()`. For data with only between-subjects factors, and for long data, `dv =` points to the column with the scores.
+- `res <-`: this means "store the results under the name `res`". Any name will do.
+
+### Look at the results
+
+```{r}
 res
 ```
 
-Printing shows the descriptive statistics, the ANOVA table, simple effects and multiple comparisons, followed by a list of the results that can be extracted.
+From the top, you see the descriptive statistics, the ANOVA table, the test of sphericity, the simple effects, the multiple comparisons and a list of the results you can extract. How to read each of them is explained on the page for each design (for this example, [the two-factor mixed design](design-2m-en.html)).
 
-Main arguments and defaults:
-
-| Argument | Default | Meaning |
-|---|---|---|
-| `type` | 3 | Type of sums of squares (2 is also available) |
-| `post_alpha` | .05 | Threshold for follow-up tests (ANOVA-kun: .10) |
-| `posthoc` | `"shaffer"` | Adjustment for multiple comparisons (`"holm"`, `"bonferroni"`, `"none"`) |
-| `sphericity` | `"gg"` | Sphericity correction. By default every within-subject effect is corrected by Greenhouse-Geisser. `"none"` (no correction; ANOVA-kun's default), `"auto_gg"` (GG only for effects whose test has p < .05), `"hf"` and others |
-| `sph_test` | `"mauchly"` | Sphericity test. `"mendoza"` for Mendoza's multisample test (ANOVA-kun's default) |
-| `check` | `FALSE` | `TRUE` shows assumption checks and uses Welch-type comparisons when the test of equal variances has p < .05 |
-| `measured` | none | Factors treated as measured (e.g., sex) for generalized eta squared |
-
-Tables, figures and reports follow `lang` (or `options(anovasan.lang = )`). Errors and warnings follow R's language setting, like R's own messages (Japanese in a Japanese R). Use `Sys.setenv(LANGUAGE = "en")` for English messages or `Sys.setenv(LANGUAGE = "ja")` for Japanese.
-
-## 4. Extract results
-
-Every result is addressed by an ID. `asn_list()` lists them.
-
-```{r}
-asn_list(res)
-```
-
-`asn_stat()` returns the statistics for the text as a string (APA style, Markdown).
+### Statistics for the text, tables and figures
 
 ```{r}
 asn_stat(res, "anova/group:time")
-asn_stat(res, "simple/time@group=training")
-asn_stat(res, "mc/time@group=training/pre-post")
-```
-
-In R Markdown, writing `` `r knitr::inline_expr('asn_stat(res, "anova/group:time")')` `` in the text inserts the numbers: the interaction was significant (`r asn_stat(res, "anova/group:time")`). Nothing is copied by hand, so nothing is mistyped.
-
-### Addressing results by "which effect, under which condition"
-
-An ID is a single string such as `"simple/time@group=training"`. The same result can also be addressed by its parts:
-
-| Argument | Meaning | Example |
-|---|---|---|
-| `effect =` | The effect (factor name; an interaction is `"group:time"`) | `effect = "time"` |
-| `at =` | Levels at which other factors are held (a named list). Omit it for the effect in the ANOVA table | `at = list(group = "training")` |
-| `pair =` | The two levels compared in a multiple comparison | `pair = c("pre", "post")` |
-
-The two lines below address the same result: whether scores differ across time (pretest, posttest, follow-up) within the training group only, that is, the simple effect of time in the training group.
-
-```{r}
-asn_stat(res, "simple/time@group=training")                      # by ID
-asn_stat(res, effect = "time", at = list(group = "training"))    # by structure
-```
-
-Without `at`, this is the main effect of time over both groups (the ANOVA-table row `anova/time`). Adding `pair` gives the comparison of pretest and posttest within the training group.
-
-```{r}
-asn_stat(res, effect = "time")
-asn_stat(res, effect = "time", at = list(group = "training"), pair = c("pre", "post"))
-```
-
-Addressing by structure is handy because levels can be passed as variables. With IDs the string has to be built, as in `paste0("simple/time@group=", g)`; with structure only the level changes, so the same statistic can be listed for each group.
-
-```{r}
-for (g in levels(asn_example$group)) {
-  cat(g, ": ", asn_stat(res, effect = "time", at = list(group = g)), "\n", sep = "")
-}
-```
-
-Time has no significant effect in the control group but a significant one in the training group. Internally the arguments are turned back into an ID, so addressing a result that was not computed stops with an error that names that ID (`asn_list()` lists all IDs).
-
-## 5. Tables and figures
-
-Tables are gt tables and figures are ggplots, in APA style.
-
-```{r}
 asn_table(res, "desc")
-asn_table(res, "mc/time@group=training")
 ```
 
-```{r, fig.alt = c("Line chart of mean scores across time for each group, with standard deviations as error bars.", "Line chart of mean scores across time in the training group, with difference-adjusted normalized confidence intervals as error bars.")}
+```{r, fig.alt = "A figure showing the mean scores at each time point, with a separate line for each group."}
 asn_fig(res, "desc")
-asn_fig(res, "mc/time@group=training", error = "cind")
 ```
 
-Choose error bars with `error =`: the standard deviation (`"sd"`, default), the standard error (`"se"`), 95% confidence intervals (`"ci"`), Cousineau-Morey normalized confidence intervals (`"cin"`) and difference-adjusted normalized confidence intervals (`"cind"`). `"cind"` suits figures that compare within-subject conditions. `type =` chooses a line, bar, box or violin plot, and `points = TRUE` overlays the participants' values.
+- `asn_stat(res, "anova/group:time")`: turns the row of the ANOVA table for the group x time interaction into the form you write in a paper.
+- `asn_table(res, "desc")`: the table of descriptive statistics.
+- `asn_fig(res, "desc")`: the figure of the means.
 
-The layout of the descriptive table is set by `table_rows`, `table_cols` and `stats`.
+`"anova/group:time"` and `"desc"` are the **IDs** (name tags) of the results. You can see the list of IDs at the end of the output when you print `res`, or with `asn_list(res)`. For details, see "[Turning results into text, tables and figures](results-en.html)".
 
-```{r}
-asn_table(res, "desc", stats = "cell")
-```
+## 4. Analysing your own data
 
-Tables follow the APA 7th edition and the Japanese Psychological Association's manual (2022).
-
-- Titles are made from the dependent variable, the factors and the kind of table, in APA title case (`options(anovasan.title_case = FALSE)` keeps names as written), with (*N* = ...) appended (`title_n = FALSE` drops it). `title = "..."` replaces the title and `title = FALSE` removes it.
-- A "Table" line goes above the title (the number is left to the document). `number = 2` gives "Table 2"; `number = FALSE` or `options(anovasan.number = FALSE)` drops it.
-- Rules are horizontal only, with none above the title. `style = "jpa"` (default) thickens the top rule as in the JPA manual; `style = "apa"` makes all rules equally thin.
-- `stub_label =` renames the leftmost heading.
-- Column factor names sit between the row headings and the numbers, level with their row of levels (`factor_heads = "side"`, default). `factor_heads = "combined"` gives one top row such as `C / B`, and `"each"` puts each name above its levels.
-- Column groups are separated by 2 mm gaps that break the rules under the headings (`gap = 2`; `gap = 0` for none).
-- With two or more row factors, extra space is left where the outermost row factor changes.
-- With several dependent variables, `asn_table(res, "desc")` and `asn_table(res, "anova")` without `dv` give one table: the dependent variables become the outermost column factor of the descriptive table, and the ANOVA table groups (and indents) the effects by dependent variable. When N differs between them, N (and the n of the groups) goes to the notes or the group headings. A single dependent variable is chosen with `dv = "anx"` or `"anx/desc"`. Figures work the same way: `asn_fig(res, "desc")` gives one figure with a panel (and y scale) for each dependent variable.
-- A table too wide for a portrait page is written to Word on a landscape (A4) page; if it is too wide even for that, a warning suggests `stats = "stack"` (SD under M) or moving factors to the rows (`table_rows`). `asn_save_all()` writes one Word document, so it keeps portrait pages and only warns.
-
-```{r}
-asn_table(res, "anova", number = 2, style = "apa")
-```
-
-Word files (`asn_save(res, "desc", "desc.docx")`) keep the same rules and titles.
-
-## 6. Output with headings in R Markdown
-
-`asn_report(res)` in a chunk with `results = "asis"` writes headings for the dependent variables, sections (descriptive statistics, ANOVA, follow-up tests) and significant effects, followed by the tables, figures and statistics.
-
-````
-```{r, results = "asis"}`r ''`
-asn_report(res)
-```
-````
-
-## 7. Display labels
-
-Names of factors, levels and dependent variables can be changed for display only. Numbers and IDs stay the same.
-
-```{r}
-lab <- list(group = list(name = "Group", levels = c(control = "Control", training = "Training")),
-            time = list(name = "Time", levels = c(pre = "Pretest", post = "Posttest", follow = "Follow-up")))
-res_lab <- asn_relabel(res, lab)
-asn_table(res_lab, "desc")
-```
-
-The dictionary can also be a CSV file. `asn_label_template(res, "labels.csv")` writes a template listing every factor and level (UTF-8 with a BOM, so Excel opens it).
-
-## 8. Export
+1. Make your data in Excel or a similar program. Put one person in each row and one variable (number, group, score in each condition) in each column, and use the first row for the column names. It is safest to use only letters, numbers and `_` in the column names (e.g., `id`, `group`, `pre`, `post`).
+2. Read the data into R (see "[Data shapes and reading data](data-shape-en.html)").
 
 ```{r, eval = FALSE}
-asn_save(res, "desc", "desc.png")            # figure
-asn_save(res, "anova", "anova.docx")         # table (Word)
-asn_save(res, "anova", "anova.xlsx")         # table (Excel)
-asn_save_all(res, "out", format = c("docx", "svg"))   # everything
-asn_save_all(res, "out", format = "xlsx")    # one Excel workbook (one table or figure per sheet)
+mydata <- read.csv("mydata.csv")
 ```
 
-Excel tables keep the heading rows, merged cells and APA rules. Numbers are written as numeric cells, with the decimals kept by the display format (values without a leading zero, such as *p* = ".045", stay text). The italics of *M*, *SD* and (*n* = ...) are kept; Japanese characters are set in Yu Mincho and Latin characters in Times New Roman. Excel export needs the openxlsx2 package.
+3. Look at "Using your own data" on the page for your design, replace the column names with your own, and run it.
 
-Figures in Word and Excel can be edited in Office. Right-click a figure and choose "Convert to Shape": lines, points, axes and text become separate shapes whose colour, width and text can be changed (Microsoft 365 and Office 2016 or later. Figures carry an SVG copy, and older Office versions that cannot read SVG show the same figure as PNG. This needs the svglite package; without it only the PNG is inserted). They do not become charts with data (Excel charts).
+## Differences from ANOVA-kun
 
-When Rscript draws Japanese figures to PDF, a warning about missing fonts may appear. Write PNG or SVG instead, or use `lang = "en"`.
+The numbers are checked by tests that compare them with ANOVA-kun. Some of the default settings are different.
 
-## 9. Fine-tuning tables and figures
-
-`asn_table()` returns a gt table and `asn_fig()` a ggplot. Both are R lists, so their settings can be read and changed by adding functions. Showing the settings to an LLM and asking "how do I remove this line?" also works.
-
-**Figures (ggplot)**
-
-- Read: `p$labels` (axis titles, legend titles, notes), `p$theme` (appearance), `p$scales` (axes and legends), `p$layers` (lines, points, error bars and their sizes), `ggplot2::ggplot_build(p)$data` (computed values).
-- Change: anything added with `+` wins over earlier settings.
-
-```{r, eval = FALSE}
-p <- asn_fig(res, "desc")
-p$labels
-p + ggplot2::labs(y = "Score") +
-  ggplot2::scale_y_continuous(limits = c(0, 20)) +
-  ggplot2::theme(legend.position = "bottom")
-```
-
-Values fixed in a layer (`geom_line()` and so on), such as line width, are not changed by adding. Change them inside the layer, e.g. `p$layers[[1]]$aes_params$linewidth <- 1`.
-
-**Tables (gt)**
-
-- Read: `g[["_options"]]` (every option and its value), `g[["_styles"]]` (formats of cells), `g[["_heading"]]` (the number line and title), `g[["_spanners"]]` (group headings), `g[["_data"]]` (cell text).
-- Change: add `gt::tab_options()`, `gt::tab_style()`, `gt::cols_label()`, `gt::tab_footnote()` and so on.
-
-```{r, eval = FALSE}
-g <- asn_table(res, "anova")
-subset(g[["_options"]], grepl("border", parameter))[, c("parameter", "value")]
-g <- g |> gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_body(rows = 1))
-```
-
-**Saving modified objects**
-
-Modified tables and figures can be passed to `asn_save()` directly (no ID needed).
-
-```{r, eval = FALSE}
-asn_save(g, file = "anova.docx")
-asn_save(p + ggplot2::labs(y = "Score"), file = "desc.png")
-```
-
-Word tables are rewritten to the package's style when saved, so the following gt changes are not kept in Word: rules (width and position), cell padding and paragraph spacing, fonts (set with `font =`), and the title's colour and size. The body text is 10 pt because of gt's Word output. Bold, italics, heading text, cell text and notes are kept. HTML and PNG show all gt changes.
-
-## 10. Differences from ANOVA-kun
-
-The numbers are checked against ANOVA-kun by tests. The differences are:
-
-- Follow-up tests are run for p < .05 by default (ANOVA-kun: p < .10). `post_alpha = .10` gives the same set.
-- Sphericity is always corrected by Greenhouse-Geisser by default (ANOVA-kun: no correction). `sphericity = "none"` gives the same. The default sphericity test is Mauchly's (ANOVA-kun: Mendoza's); `sph_test = "mendoza"` gives the same.
-- Mendoza's multisample sphericity test follows the published formula when group sizes differ, so its values can differ from ANOVA-kun's.
-- Interactions of three or more factors are decomposed automatically down to simple interactions, simple simple effects and multiple comparisons.
-- The automatic follow-up tests are an exploratory decomposition; the error rate over all of them is not controlled. Adjust the raw p-values with `p.adjust()` if needed.
+- The threshold for going on to follow-up tests is *p* < .05 (in ANOVA-kun it is *p* < .10). With `post_alpha = .10` it is the same.
+- The default correction for sphericity is always Greenhouse-Geisser (ANOVA-kun applies no correction). With `sphericity = "none"` it is the same. The default test of sphericity is Mauchly's test (in ANOVA-kun it is Mendoza's test). With `sph_test = "mendoza"` it is the same.
+- In Mendoza's multisample sphericity test, when the group sizes are unequal, anovasan computes it exactly as in the formulas of the paper, so the values may differ.
+- Interactions of three or more factors are also decomposed automatically, down to simple interactions, simple simple effects and multiple comparisons.
+- The automatic follow-up tests are an exploratory decomposition, and the error rate across the whole family of tests is not controlled. If needed, correct the raw *p* values of the results with `p.adjust()`.

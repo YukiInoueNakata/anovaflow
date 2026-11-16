@@ -1,0 +1,92 @@
+---
+title: "Three-way mixed design (1 between x 2 within)"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3.5)
+options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+```
+
+## When to use it
+
+This design has one between-subjects factor and two within-subjects factors.
+
+Example: dividing 24 people into a group that memorizes by "repeating" and a group that memorizes by "imagining", having everyone memorize concrete and abstract words, and counting how many they can recall immediately, 1 day later, and 1 week later. This is memorization method (between-subjects) × word type (within-subjects) × delay (within-subjects).
+
+## Getting ready
+
+```{r}
+library(anovasan)
+```
+
+## The example data
+
+```{r}
+head(asn_within2)
+```
+
+| Column | Meaning |
+|---|---|
+| `id` | Participant number |
+| `group` | Memorization method (`repetition`, `imagery`). Between-subjects |
+| `concrete_immediate` to `abstract_week` | Number of words recalled in the 6 conditions of "word type_delay". Within-subjects |
+
+## 1. Check the data
+
+```{r}
+asn_check(asn_within2, between = group, within = concrete_immediate:abstract_week, id = id,
+          within_names = c("word", "delay"))
+```
+
+| What you wrote | Meaning |
+|---|---|
+| `between = group` | The column of the between-subjects factor |
+| `within = concrete_immediate:abstract_week` | The 6 columns of the within-subjects conditions |
+| `within_names = c("word", "delay")` | The part of the column name before `_` is `word`, and the part after it is `delay` |
+
+## 2. Run the analysis
+
+```{r}
+res <- anovasan(asn_within2, dv = recall, between = group, within = concrete_immediate:abstract_week,
+                id = id, within_names = c("word", "delay"))
+```
+
+## 3. Read the results
+
+```{r}
+res
+```
+
+1. **ANOVA table**: the three-way interaction `group × word × delay` is not significant. All three two-way interactions are significant.
+    - `group × word`: the benefit of memorizing with imagery is larger for concrete words
+    - `group × delay`: the difference between memorization methods grows larger as time passes
+    - `word × delay`: abstract words are forgotten faster
+2. **Simple effects**: simple effects are shown for each significant two-way interaction. For example, the `group` rows (with `at` being `word = concrete` and `word = abstract`) are the differences between memorization methods for each word type. The difference is significant for concrete words and not significant for abstract words.
+3. **Multiple comparisons**: which pairs of delays (3 levels) differ.
+
+## 4. Write it in your paper
+
+```{r}
+asn_stat(res, "anova/group:word")
+asn_stat(res, "simple/group@word=concrete")
+asn_stat(res, "simple/group@word=abstract")
+```
+
+> The interaction between memorization method and word type was significant, `r asn_stat(res, "anova/group:word")`. Analyses of simple effects showed that, for concrete words, the imagery group recalled more words than the repetition group, `r asn_stat(res, "simple/group@word=concrete")`, whereas for abstract words the groups did not differ, `r asn_stat(res, "simple/group@word=abstract")`.
+
+## 5. Tables and figures
+
+```{r}
+asn_table(res, "desc")
+```
+
+```{r, fig.alt = "Figure showing the mean number of words recalled at each delay, with separate lines for each memorization method and separate panels for each word type."}
+asn_fig(res, "desc", fig_x = delay, fig_trace = group, fig_panel = word)
+```
+
+## Using your own data
+
+```{r, eval = FALSE}
+res <- anovasan(mydata, dv = dv_name, between = group_column, within = first_condition_column:last_condition_column,
+                id = id_column, within_names = c("factor1_name", "factor2_name"))
+```

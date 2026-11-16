@@ -1,0 +1,113 @@
+---
+title: "Two-way between-subjects design"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
+options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+```
+
+## When to use it
+
+Use this design when you divide people into groups in two ways at the same time and want to examine the effect of each factor and the effect of the combination of the two factors (the **interaction**). Each person belongs to only one combination.
+
+Example: dividing students into the 3 × 2 = 6 combinations of teaching method (lecture, discussion, self-study) and feedback (no, yes), and comparing their test scores.
+
+The ANOVA table shows three rows.
+
+- **Main effect of teaching method**: ignoring feedback, do the means differ by teaching method?
+- **Main effect of feedback**: ignoring teaching method, do the means differ by whether feedback was given?
+- **Interaction**: does the way feedback works differ by teaching method? (For example, feedback helps with self-study but not with lectures.)
+
+If the interaction is significant, you go on to **simple effects** (looking at the effect of one factor at each level of the other factor). anovasan does this automatically.
+
+## Getting ready
+
+```{r}
+library(anovasan)
+```
+
+## The example data
+
+`asn_between` is a made-up practice dataset (72 people).
+
+```{r}
+head(asn_between)
+```
+
+| Column | Meaning |
+|---|---|
+| `id` | Student number |
+| `method` | Teaching method (`lecture`, `discussion`, `self` for self-study) |
+| `feedback` | Feedback (`no`, `yes`) |
+| `grade` | School year (not used on this page) |
+| `score` | Test score |
+
+## 1. Check the data
+
+```{r}
+asn_check(asn_between, dv = score, between = c(method, feedback))
+```
+
+| What you wrote | Meaning |
+|---|---|
+| `dv = score` | The column of the dependent variable (the scores you want to compare) |
+| `between = c(method, feedback)` | The columns of the between-subjects factors. When there are two or more, put them together with `c( )` |
+
+Under "Participants per between-subjects cell", check the number of people in each of the six combinations (cells). If any cell has one person or fewer, the analysis stops.
+
+## 2. Run the analysis
+
+```{r}
+res <- anovasan(asn_between, dv = score, between = c(method, feedback))
+```
+
+## 3. Read the results
+
+```{r}
+res
+```
+
+1. **Descriptive statistics**: the mean and standard deviation for each of the six combinations.
+2. **ANOVA table**: look at `p` in the three rows `method`, `feedback`, and `method × feedback` (the interaction). Here, all three are significant.
+3. **Simple effects and decomposition of interactions**: because the interaction was significant, this analysis was done automatically.
+    - The `method` rows (where `at` is `feedback = no` and `feedback = yes`): whether teaching method has an effect without feedback and with feedback.
+    - The `feedback` rows (where `at` is `method = ...`): whether feedback has an effect for each teaching method. You can read that it is significant for self-study (`self`) and not significant for lecture.
+4. **Multiple comparisons**: for factors whose simple effect was significant and that have three or more levels (here, teaching method), which pairs differ. The `at` column shows within which condition the comparison was made.
+
+Multiple comparisons for the main effects (rows with an empty `at`) are also shown, but when the interaction is significant, you usually interpret the simple effects instead.
+
+## 4. Write it in your paper
+
+```{r}
+asn_stat(res, "anova/method:feedback")
+asn_stat(res, "simple/feedback@method=self")
+asn_stat(res, "simple/feedback@method=lecture")
+```
+
+How to read the IDs:
+
+- `"anova/method:feedback"`: the interaction row of the ANOVA table (`:` stands for an interaction)
+- `"simple/feedback@method=self"`: the simple effect of `feedback` when `method` is `self` (what comes after `@` means "within which condition")
+
+> The interaction between teaching method and feedback was significant, `r asn_stat(res, "anova/method:feedback")`. Simple effects analyses showed that the effect of feedback was significant for self-study, `r asn_stat(res, "simple/feedback@method=self")`, but not for lecture, `r asn_stat(res, "simple/feedback@method=lecture")`.
+
+## 5. Tables and figures
+
+```{r}
+asn_table(res, "desc")
+```
+
+```{r, fig.alt = "Figure showing the mean score for each teaching method, with separate lines for no feedback and feedback."}
+asn_fig(res, "desc")
+```
+
+To swap the horizontal axis and the lines, use `asn_fig(res, "desc", fig_x = feedback, fig_trace = method)`. You can get a table of the simple effects with `asn_table(res, "simple/feedback@*")` (`*` means "all conditions").
+
+## Using your own data
+
+```{r, eval = FALSE}
+asn_check(mydata, dv = score_column, between = c(factor1_column, factor2_column))
+res <- anovasan(mydata, dv = score_column, between = c(factor1_column, factor2_column))
+res
+```

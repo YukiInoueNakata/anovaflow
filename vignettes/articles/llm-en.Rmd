@@ -1,0 +1,48 @@
+---
+title: "Asking an LLM (ChatGPT and others)"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "")
+```
+
+LLMs such as ChatGPT, Claude, and Gemini may not know how to use a new package like anovasan. If you let them answer without that knowledge, they may make up functions or arguments that do not exist.
+
+So we have prepared a single description of how to use anovasan (written for LLMs). If you **paste it before your question**, you are more likely to get correct code in the answer.
+
+## How to use it
+
+1. Copy the full text of "The description for LLMs" below (the copy button at the top right makes this easy).
+2. Paste it into a new conversation with the LLM, and then write your question.
+
+Example questions:
+
+> The text above describes the R package anovasan. Please read it before answering.
+> In my data, each row is one person, and the columns are id, condition (A or B), before_practice, and after_practice. I want to run a two-way analysis of variance with condition and time. Please tell me the code.
+
+> Please read the description above before answering. I want to set the vertical axis of a figure made with asn_fig() to run from 0 to 100, and set its title to "Accuracy".
+
+> Please read the description above before answering. I got the following error. How can I fix it? (paste the error message)
+
+## Things to be careful about
+
+- LLM answers can be wrong. Before running the code in an answer, check how the data are read (the match between columns and conditions) with `asn_check()`.
+- Do not paste personal information such as names or student numbers, or unpublished research data, into an LLM. Column names and a few rows of made-up data are enough to ask your question.
+- Also check statistical decisions (which analysis to use and how to interpret the results) against your course materials and your supervisor's advice.
+
+## Where to get the description for LLMs
+
+- The full text is at the bottom of this page.
+- In R, the following command copies the same file into your working folder.
+
+```{r, eval = FALSE}
+file.copy(system.file("llm", "anovasan-llm.md", package = "anovasan"), "anovasan-llm.md")
+```
+
+- There is also [llms.txt](../llms.txt), which collects all pages of this site for LLMs (useful when you give the URL to an LLM that can read the web).
+
+## The description for LLMs (full text)
+
+```{r, echo = FALSE}
+cat(readLines(system.file("llm", "anovasan-llm.md", package = "anovasan"), encoding = "UTF-8"), sep = "\n")
+```

@@ -1,0 +1,104 @@
+---
+title: "Three-way between-subjects design"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3.5)
+options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+```
+
+## When to use it
+
+Use this design when you divide people into groups in three ways at the same time. Each person belongs to only one combination.
+
+Example: dividing students into the 12 combinations of teaching method (3) × feedback (2) × school year (2), with 6 students in each, and comparing their test scores.
+
+The ANOVA table has 7 rows: 3 main effects, 3 two-way interactions, and 1 three-way interaction.
+
+When the **three-way interaction** is significant, it means that "the way a two-way interaction appears differs depending on the level of the third factor". anovasan breaks it down automatically in the following order.
+
+1. **Simple interactions**: at each level of the third factor, look at the interaction of the other two factors (for example, teaching method × feedback within each school year)
+2. **Simple simple effects**: at the levels where the simple interaction is significant, look further at the effect of the last factor at each level of one more factor
+3. **Multiple comparisons**: for factors with three or more levels, see which pairs differ
+
+When a two-way interaction is significant, anovasan goes on to simple effects, just as in the [two-way between-subjects design](design-2b-en.html).
+
+## Getting ready
+
+```{r}
+library(anovasan)
+```
+
+## The example data
+
+```{r}
+head(asn_between)
+```
+
+| Column | Meaning |
+|---|---|
+| `id` | Student number |
+| `method` | Teaching method (`lecture`, `discussion`, `self` for self-study) |
+| `feedback` | Feedback (`no`, `yes`) |
+| `grade` | School year (`first` for first year, `second` for second year) |
+| `score` | Test score |
+
+## 1. Check the data
+
+```{r}
+asn_check(asn_between, dv = score, between = c(method, feedback, grade))
+```
+
+`between = c(method, feedback, grade)` specifies the columns of the three factors. Check the number of people in each of the 12 cells.
+
+## 2. Run the analysis
+
+```{r}
+res <- anovasan(asn_between, dv = score, between = c(method, feedback, grade))
+```
+
+## 3. Read the results
+
+The output is long, but the order in which to read it is fixed.
+
+```{r}
+res
+```
+
+1. **ANOVA table**: start from the effect at the bottom, `method × feedback × grade` (the three-way interaction). Here it is significant (*p* = .021).
+2. **Simple effects and decomposition of interactions**:
+    - The `method × feedback` rows (with `at` being `grade = first` and `grade = second`) are the simple interactions. The interaction is not significant in the first year and is significant in the second year.
+    - The rows below them, with `at` such as `feedback = no,grade = second`, are the simple simple effects within the second year. For example, the effect of teaching method in the second year when feedback was given (`feedback = yes,grade = second`).
+    - Because the two-way interaction `method × feedback` is also significant, its simple effects (the rows whose `at` has a single condition, such as `feedback = no`) are also shown.
+3. **Multiple comparisons**: which pairs of teaching methods (3 levels) differ. Use the `at` column to check within which condition each comparison was made.
+
+## 4. Write it in your paper
+
+```{r}
+asn_stat(res, "anova/method:feedback:grade")
+asn_stat(res, "simple/method:feedback@grade=second")
+asn_stat(res, "simple/method:feedback@grade=first")
+asn_stat(res, "simple/method@feedback=yes,grade=second")
+```
+
+How to read the IDs: `"simple/method:feedback@grade=second"` is "the simple interaction of teaching method × feedback within the second year (`grade=second`)", and `"simple/method@feedback=yes,grade=second"` is "the simple simple effect of teaching method within the second year with feedback". After `@`, the fixed conditions are joined with `,`.
+
+> The three-way interaction was significant, `r asn_stat(res, "anova/method:feedback:grade")`. The simple interaction of teaching method and feedback was significant in the second year, `r asn_stat(res, "simple/method:feedback@grade=second")`, but not in the first year, `r asn_stat(res, "simple/method:feedback@grade=first")`.
+
+## 5. Tables and figures
+
+```{r}
+asn_table(res, "desc")
+```
+
+```{r, fig.alt = "Figure showing the mean score for each teaching method, with separate lines for feedback and separate panels for each school year."}
+asn_fig(res, "desc")
+```
+
+The third factor (school year) is split into panels (small figures). You can choose which factor goes on the horizontal axis, the lines, and the panels with `fig_x`, `fig_trace`, and `fig_panel`.
+
+## Using your own data
+
+```{r, eval = FALSE}
+res <- anovasan(mydata, dv = score_column, between = c(factor1_column, factor2_column, factor3_column))
+```
