@@ -223,7 +223,7 @@
 #' @param points Overlay participants' scores.
 #' @param sig_lines For multiple comparisons of one factor, draw lines with asterisks between
 #'   pairs whose adjusted p is below .05 (* p < .05, ** p < .01, *** p < .001).
-#' @param fig_x,fig_trace,fig_panel Factors for the x axis, the lines and the panels.
+#' @param fig_x,fig_trace,fig_panel Factors for the x axis, the lines and the panels (bare names or strings).
 #' @param show_n Show (n = ...) under between-subjects conditions.
 #' @return A ggplot object, or a list of them when some factors are split into separate figures.
 #' @examples
@@ -237,6 +237,11 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
                     type = c("line", "bar", "box", "violin"), fig_x = NULL, fig_trace = NULL, fig_panel = NULL,
                     show_n = TRUE, points = FALSE, sig_lines = TRUE) {
   stopifnot(inherits(res, "anovasan"))
+  # 要因の名前は引用符なしでも文字列でもよい（表の table_rows と同じ）
+  nm <- function(q) if (rlang::quo_is_null(q)) NULL else .asn_names_of(q, NULL)
+  fig_x <- nm(rlang::enquo(fig_x))
+  fig_trace <- nm(rlang::enquo(fig_trace))
+  fig_panel <- nm(rlang::enquo(fig_panel))
   error <- match.arg(error)
   type <- match.arg(type)
   lang <- res$settings$lang

@@ -62,7 +62,8 @@ group per factor, a table of columns and levels, or the order of levels.}
 
 \item{type}{Sums of squares: 3 (default) or 2.}
 
-\item{measured}{Names of measured (not manipulated) factors for generalized eta squared.}
+\item{measured}{Names of measured (not manipulated) factors for generalized eta squared
+(bare names or strings).}
 
 \item{post_alpha}{Follow-up tests are run for effects with p below this value.}
 

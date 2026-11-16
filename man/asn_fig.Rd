@@ -33,7 +33,7 @@ normalized CI) or \code{"cind"} (difference-adjusted normalized CI; Baguley, 201
 \item{type}{\code{"line"} (default), \code{"bar"}, \code{"box"} (box plot) or \code{"violin"}. Box and violin plots
 show participants' scores (averaged over omitted within-subject factors) with the mean as a diamond.}
 
-\item{fig_x, fig_trace, fig_panel}{Factors for the x axis, the lines and the panels.}
+\item{fig_x, fig_trace, fig_panel}{Factors for the x axis, the lines and the panels (bare names or strings).}
 
 \item{show_n}{Show (n = ...) under between-subjects conditions.}
 

@@ -23,7 +23,8 @@
 #'   within-subject levels: a separator (default `"_"`), a regular expression with one
 #'   group per factor, a table of columns and levels, or the order of levels.
 #' @param type Sums of squares: 3 (default) or 2.
-#' @param measured Names of measured (not manipulated) factors for generalized eta squared.
+#' @param measured Names of measured (not manipulated) factors for generalized eta squared
+#'   (bare names or strings).
 #' @param post_alpha Follow-up tests are run for effects with p below this value.
 #' @param posthoc Adjustment of multiple comparisons: `"shaffer"`, `"holm"`, `"bonferroni"` or `"none"`.
 #' @param posthoc_welch Use Welch-type statistics in multiple comparisons. `NULL` follows `check`.
@@ -92,7 +93,9 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
       if (non_numeric == "stop") stop(msg, call. = FALSE) else warning(msg, call. = FALSE)
     }
   }
-  settings <- list(type = type, measured = as.character(measured), post_alpha = post_alpha, posthoc = posthoc,
+  mq <- rlang::enquo(measured)
+  measured <- if (rlang::quo_is_null(mq)) character(0) else .asn_names_of(mq, NULL)
+  settings <- list(type = type, measured = measured, post_alpha = post_alpha, posthoc = posthoc,
                    posthoc_welch = posthoc_welch, sphericity = sphericity, sph_test = sph_test, sph_alpha = sph_alpha,
                    check = check,
                    error_term = error_term, min_n = min_n, small_cell = small_cell,

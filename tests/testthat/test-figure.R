@@ -177,3 +177,18 @@ test_that("多重比較の図の注は印の説明まで折り返す", {
   wid <- vapply(ln, function(x) sum(ifelse(utf8ToInt(x) < 128, 0.6, 1)), 0)
   expect_true(all(wid <= 33))
 })
+
+test_that("図の要因の指定と measured は引用符なしでも文字列でもよい", {
+  res <- anovasan(asn_within2, dv = recall, between = group, within = concrete_immediate:abstract_week,
+                  id = id, within_names = c("word", "delay"))
+  p1 <- suppressMessages(asn_fig(res, "desc", fig_x = delay, fig_trace = group, fig_panel = word))
+  p2 <- suppressMessages(asn_fig(res, "desc", fig_x = "delay", fig_trace = "group", fig_panel = "word"))
+  expect_equal(p1$labels$x, p2$labels$x)
+  expect_equal(ggplot2::ggplot_build(p1)$data[[1]], ggplot2::ggplot_build(p2)$data[[1]])
+  r1 <- anovasan(asn_example, dv = score, between = c(group, sex), within = pre:follow, id = id,
+                 within_names = "time", measured = sex)
+  r2 <- anovasan(asn_example, dv = score, between = c(group, sex), within = pre:follow, id = id,
+                 within_names = "time", measured = "sex")
+  expect_equal(r1$results$score$anova$geta2, r2$results$score$anova$geta2)
+  expect_equal(r1$settings$measured, "sex")
+})
