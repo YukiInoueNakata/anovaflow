@@ -134,6 +134,9 @@ asn_list <- function(res) {
 #'   `effect = "time", at = list(group = "ctrl"), pair = c("pre", "post")`.
 #' @param es Effect size: `"peta2"` (default), `"geta2"`, `"eta2"` or `"none"`.
 #' @param style `"markdown"` (default) or `"unicode"`.
+#' @param mse Add the mean square of the error term (*MS*e = error SS / error df, as in the
+#'   ANOVA table) after *F*, as is common in Japanese journals. The default can be changed with
+#'   `options(anovasan.mse = TRUE)`. Ignored for multiple comparisons.
 #' @return A character string.
 #' @examples
 #' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
@@ -143,7 +146,8 @@ asn_list <- function(res) {
 #' asn_stat(res, effect = "time", at = list(group = "training"), style = "unicode")
 #' @export
 asn_stat <- function(res, id = NULL, dv = NULL, effect = NULL, at = NULL, pair = NULL,
-                     es = c("peta2", "geta2", "eta2", "none"), style = c("markdown", "unicode")) {
+                     es = c("peta2", "geta2", "eta2", "none"), style = c("markdown", "unicode"),
+                     mse = getOption("anovasan.mse", FALSE)) {
   stopifnot(inherits(res, "anovasan"))
   es <- match.arg(es)
   style <- match.arg(style)
@@ -156,14 +160,16 @@ asn_stat <- function(res, id = NULL, dv = NULL, effect = NULL, at = NULL, pair =
     a <- r$anova[row$ref, ]
     if (a$status != "tested") stop(gettextf("'%s' could not be tested (%s).", row$id, a$status), call. = FALSE)
     esv <- if (es == "none") NULL else a[[es]]
-    return(.asn_fmt_f(a$f, a$df_corr, a$df_error_corr, a$p_corr, esv, es, style))
+    msev <- if (isTRUE(mse)) a$ss_error / a$df_error else NULL
+    return(.asn_fmt_f(a$f, a$df_corr, a$df_error_corr, a$p_corr, esv, es, style, msev))
   }
   if (row$part == "simple") {
     s <- r$simple[row$ref, ]
     if (s$status != "tested") stop(gettextf("'%s' could not be tested (%s).", row$id, s$status), call. = FALSE)
     if (es %in% c("geta2", "eta2")) stop("Simple effects report partial eta squared only.", call. = FALSE)
     esv <- if (es == "none") NULL else s$peta2
-    return(.asn_fmt_f(s$f, s$df_corr, s$df_error_corr, s$p_corr, esv, "peta2", style))
+    msev <- if (isTRUE(mse)) s$ss_error / s$df_error else NULL
+    return(.asn_fmt_f(s$f, s$df_corr, s$df_error_corr, s$p_corr, esv, "peta2", style, msev))
   }
   m <- r$mc[row$ref, ]
   if (m$status != "tested") stop(gettextf("'%s' could not be tested (%s).", row$id, m$status), call. = FALSE)

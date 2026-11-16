@@ -33,13 +33,15 @@
          peta2 = if (md) "*\u03b7*~p~^2^" else "\u03b7p\u00b2",
          geta2 = if (md) "*\u03b7*~G~^2^" else "\u03b7G\u00b2",
          eta2 = if (md) "*\u03b7*^2^" else "\u03b7\u00b2",
+         mse = if (md) "*MS*~e~" else "MSe",
          stop("Internal error: unknown symbol."))
 }
 
 # F 検定の 1 行
-.asn_fmt_f <- function(f, df1, df2, p, es = NULL, es_name = "peta2", style = "markdown") {
-  s <- sprintf("%s(%s, %s) = %.2f, %s %s", .asn_sym("F", style), .asn_fmt_df(df1), .asn_fmt_df(df2), f,
-               .asn_sym("p", style), .asn_fmt_p(p))
+.asn_fmt_f <- function(f, df1, df2, p, es = NULL, es_name = "peta2", style = "markdown", mse = NULL) {
+  s <- sprintf("%s(%s, %s) = %.2f", .asn_sym("F", style), .asn_fmt_df(df1), .asn_fmt_df(df2), f)
+  if (!is.null(mse)) s <- paste0(s, ", ", .asn_sym("mse", style), " = ", .asn_fmt_mse(mse))
+  s <- paste0(s, ", ", .asn_sym("p", style), " ", .asn_fmt_p(p))
   if (!is.null(es)) {
     s <- paste0(s, ", ", .asn_sym(es_name, style), " = ", .asn_fmt_es(es))
   }
@@ -50,4 +52,11 @@
 .asn_fmt_t <- function(t, df, p_adj, style = "markdown") {
   sprintf("%s(%s) = %.2f, %s %s", .asn_sym("t", style), .asn_fmt_df(df), abs(t), .asn_sym("p_adj", style),
           .asn_fmt_p(p_adj))
+}
+
+# 誤差の平均平方（小数 2 桁．0.01 未満なら有効数字 2 桁）
+.asn_fmt_mse <- function(x) {
+  if (!is.finite(x)) return("NA")
+  if (abs(x) > 0 && abs(x) < 0.01) return(format(signif(x, 2), scientific = FALSE))
+  formatC(x, format = "f", digits = 2, big.mark = "")
 }
