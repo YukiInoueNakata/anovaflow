@@ -192,3 +192,21 @@ test_that("図の要因の指定と measured は引用符なしでも文字列�
   expect_equal(r1$results$score$anova$geta2, r2$results$score$anova$geta2)
   expect_equal(r1$settings$measured, "sex")
 })
+
+test_that("被験者間の要因が図に 2 つ以上あると，水準の n を外して条件ごとの人数を注に書く", {
+  op <- options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE); on.exit(options(op), add = TRUE)
+  r <- anovasan(asn_between, dv = score, between = c(method, feedback, grade))
+  p <- asn_fig(r, "desc")
+  expect_match(p$labels$caption, "n = 6", fixed = TRUE)
+  b <- ggplot2::ggplot_build(p)
+  expect_false(any(grepl("n = ", unlist(lapply(b$layout$panel_params, function(x) x$x$get_labels())))))
+  r1 <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id, within_names = "time")
+  expect_false(grepl("n = ", asn_fig(r1, "desc")$labels$caption, fixed = TRUE))   # 1 つなら従来どおり
+})
+
+test_that("パネルは水準の順に並ぶ", {
+  r <- anovasan(asn_within2, dv = recall, between = group, within = concrete_immediate:abstract_week,
+                id = id, within_names = c("word", "delay"))
+  p <- suppressMessages(asn_fig(r, "desc", fig_x = delay, fig_trace = group, fig_panel = word))
+  expect_equal(levels(p$data$word), c("concrete", "abstract"))
+})

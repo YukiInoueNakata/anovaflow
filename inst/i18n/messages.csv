@@ -47,6 +47,7 @@ error_cind,Error bars represent difference-adjusted normalized 95% confidence in
 error_cin_to_ci,"Normalized intervals need two or more within-subject conditions; error bars represent 95% confidence intervals.",正規化した信頼区間には被験者内の条件が 2 つ以上要るので，エラーバーは 95% 信頼区間を示す．
 hint_cind,"For comparisons of within-subject conditions, error = ""cind"" (difference-adjusted normalized CI) is suitable.",被験者内の条件どうしの比較には error = ""cind""（差分調整した正規化信頼区間）が向いている．
 note_box,"Boxes show the interquartile range, thick lines the median, diamonds the mean and points participants.",箱は四分位範囲，太線は中央値，◇は平均，点は個人の値を示す．
+note_cell_n,n = %s per condition.,各条件の人数は n = %s．
 note_violin,"Violins show the distribution of participants' scores; diamonds show the mean.",バイオリンは個人の値の分布，◇は平均を示す．
 note_sig,"Lines show pairs with adjusted p < .05 (* p < .05, ** p < .01, *** p < .001).",線は調整済みの p が .05 未満のペアを示す（* p < .05，** p < .01，*** p < .001）．
 title_desc,Means and Standard Deviations of %1$s by %2$s,%2$sごとの%1$sの平均値と標準偏差

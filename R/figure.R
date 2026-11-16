@@ -197,6 +197,16 @@
   } else if (!is.null(roles$panel)) {
     p <- p + ggplot2::facet_wrap(ggplot2::vars(.data[[roles$panel]]), labeller = facet_lab(roles$panel))
   }
+  if (!is.null(roles$panel)) {
+    # パネルの並びを水準の順にする（文字のままだと ABC 順になる）
+    p$data[[roles$panel]] <- factor(p$data[[roles$panel]], levels = unique(as.character(d[[roles$panel]])))
+    for (k in seq_along(p$layers)) {
+      ld <- p$layers[[k]]$data
+      if (is.data.frame(ld) && roles$panel %in% names(ld)) {
+        p$layers[[k]]$data[[roles$panel]] <- factor(ld[[roles$panel]], levels = unique(as.character(d[[roles$panel]])))
+      }
+    }
+  }
   fx <- .asn_lab_factor(lab, roles$x)
   ft <- if (is.null(roles$trace)) NULL else .asn_lab_factor(lab, roles$trace)
   labs <- if (type %in% c("bar", "box", "violin")) ggplot2::labs(x = fx, y = dv_label, fill = ft, caption = caption) else
@@ -325,6 +335,18 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   plot_factors <- setdiff(keep, names(at_vals))
   for (f in keep) desc[[f]] <- .asn_lab_level(lab, f, desc[[f]])
   roles <- .asn_fig_roles(plot_factors, wn, fig_x, fig_trace, fig_panel)
+  # 被験者間の要因が図に 2 つ以上あると，水準ごとの人数（周辺の人数）は 1 点の人数と合わない．
+  # そのときは水準の (n = ●) を外し，条件（セル）ごとの人数を注に書く
+  b_shown <- intersect(plot_factors, b_cur)
+  if (show_n && length(b_shown) >= 2) {
+    n_lab <- list()
+    ids <- d[!duplicated(d$.id), ]
+    cn <- as.integer(table(interaction(ids[b_shown], drop = TRUE)))
+    rng <- if (min(cn) == max(cn)) as.character(cn[1]) else paste0(min(cn), "\u2013", max(cn))
+    caption <- paste0(caption, intToUtf8(10), .asn_wrap(sprintf(.asn_tr("note_cell_n", lang), rng)))
+    if (!is.null(raw)) attr(raw, "caption") <- paste0(attr(raw, "caption"), intToUtf8(10),
+                                                       .asn_wrap(sprintf(.asn_tr("note_cell_n", lang), rng)))
+  }
   title_at <- if (length(at_vals)) .asn_lab_at(lab, at_vals) else NULL
   if (length(roles$split) == 0) {
     p <- .asn_plot_one(desc, roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, raw)
