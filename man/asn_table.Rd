@@ -49,7 +49,7 @@ within-subject factors are columns.}
 \item{spanner_lines}{Draw lines under grouped column headings.}
 
 \item{gap}{Width (mm) of empty columns between groups of columns, so that the lines under
-neighbouring headings do not join: one number, or \code{c(outer = 3, inner = 1.5)}. 0 (default) adds none.}
+neighbouring headings do not join: one number, or \code{c(outer = 3, inner = 1.5)}. The default is 2; 0 adds none.}
 
 \item{factor_heads}{Headings of the factors over the columns of the descriptive table:
 \code{"side"} (default) puts each factor's name to the left of its row of levels, between the row

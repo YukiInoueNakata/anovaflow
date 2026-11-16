@@ -472,7 +472,7 @@
 #'   `"cell"` (`3.25 (0.84)` in one cell).
 #' @param spanner_lines Draw lines under grouped column headings.
 #' @param gap Width (mm) of empty columns between groups of columns, so that the lines under
-#'   neighbouring headings do not join: one number, or `c(outer = 3, inner = 1.5)`. 0 (default) adds none.
+#'   neighbouring headings do not join: one number, or `c(outer = 3, inner = 1.5)`. The default is 2; 0 adds none.
 #' @param factor_heads Headings of the factors over the columns of the descriptive table:
 #'   `"side"` (default) puts each factor's name to the left of its row of levels, between the row
 #'   headings and the numbers; `"combined"` puts all factor names in one top row (`C / B`); `"each"`
