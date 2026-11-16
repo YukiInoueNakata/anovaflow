@@ -9,8 +9,7 @@
   if (is.null(labels)) return(NULL)
   if (is.character(labels) && length(labels) == 1) {
     if (!file.exists(labels)) stop(gettextf("The label file '%s' does not exist.", labels), call. = FALSE)
-    labels <- utils::read.csv(labels, stringsAsFactors = FALSE, check.names = FALSE, fileEncoding = "UTF-8-BOM",
-                              colClasses = "character", na.strings = character(0))
+    labels <- .asn_read_csv_text(labels)
   }
   if (is.data.frame(labels)) {
     need <- c("kind", "factor", "level", "label")
@@ -176,4 +175,16 @@ asn_relabel <- function(res, labels) {
   d <- res$design
   r1 <- res$results[[1]]
   c(stats::setNames(lapply(d$between, function(f) levels(r1$data[[f]])), d$between), d$within_levels)
+}
+
+# 文字の CSV を読む．UTF-8（BOM があってもよい）として読めなければ，日本語の Windows の Excel が保存する
+# Shift-JIS（CP932）として読み直す．値はすべて文字のまま（"01" や "NA" を数や欠損に変えない）
+.asn_read_csv_text <- function(file) {
+  rd <- function(enc) utils::read.csv(file, stringsAsFactors = FALSE, check.names = FALSE, fileEncoding = enc,
+                                      colClasses = "character", na.strings = character(0))
+  raw <- readBin(file, "raw", file.info(file)$size)
+  if (length(raw) >= 3 && all(raw[1:3] == as.raw(c(0xef, 0xbb, 0xbf)))) raw <- raw[-(1:3)]
+  txt <- rawToChar(raw)
+  Encoding(txt) <- "bytes"
+  if (validUTF8(txt)) rd("UTF-8-BOM") else rd("CP932")
 }

@@ -86,3 +86,23 @@ test_that("label lists in the wrong shape give clear errors, and CSV column maps
   res <- anovasan(d, within = c1:c2, id = id, within_names = "time", columns = f)
   expect_equal(res$design$within_levels$time, c("01", "NA"))
 })
+
+test_that("ラベル辞書と列の対応表の CSV は，Excel が保存する Shift-JIS（CP932）でも読める", {
+  res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id, within_names = "time")
+  t <- asn_label_template(res)
+  t$label[t$kind == "level" & t$level == "control"] <- "統制群"
+  t$label[t$kind == "dv"] <- "得点"
+  for (enc in c("CP932", "UTF-8")) {
+    f <- tempfile(fileext = ".csv")
+    utils::write.csv(t, f, row.names = FALSE, fileEncoding = enc)
+    r <- asn_relabel(res, f)
+    expect_equal(r$labels$label[r$labels$kind == "dv"], "得点")
+    expect_equal(r$labels$label[r$labels$level == "control"], "統制群")
+  }
+  d <- data.frame(id = 1:4, c1 = c(1, 2, 3, 4), c2 = c(2, 4, 3, 6))
+  f <- tempfile(fileext = ".csv")
+  utils::write.csv(data.frame(column = c("c1", "c2"), time = c("事前", "事後")), f, row.names = FALSE,
+                   fileEncoding = "CP932")
+  r <- anovasan(d, within = c1:c2, id = id, within_names = "time", columns = f)
+  expect_equal(r$design$within_levels$time, c("事前", "事後"))
+})

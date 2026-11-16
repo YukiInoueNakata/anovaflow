@@ -113,8 +113,7 @@
   }
   if (methods[["columns"]]) {
     tab <- if (is.character(columns) && length(columns) == 1) {
-      utils::read.csv(columns, stringsAsFactors = FALSE, check.names = FALSE, fileEncoding = "UTF-8-BOM",
-                      colClasses = "character", na.strings = character(0))   # 水準名 01 や NA を文字のまま読む
+      .asn_read_csv_text(columns)   # 水準名 01 や NA を文字のまま読む．UTF-8 でなければ CP932
     } else {
       as.data.frame(columns, stringsAsFactors = FALSE)
     }
