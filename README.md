@@ -16,7 +16,17 @@
 remotes::install_github("YukiInoueNakata/anovasan")
 ```
 
-## 使い方
+## 説明書
+
+R を初めて使う人にも分かるように，説明書のサイトを用意しています（日本語と英語）．
+
+- [はじめに](https://yukiinouenakata.github.io/anovasan/articles/anovasan.html): R の準備・インストール・最初の分析
+- 計画ごとの使い方: [1 要因の被験者間](https://yukiinouenakata.github.io/anovasan/articles/design-1b.html)，[1 要因の被験者内](https://yukiinouenakata.github.io/anovasan/articles/design-1w.html)，[2 要因の被験者間](https://yukiinouenakata.github.io/anovasan/articles/design-2b.html)，[2 要因の被験者内](https://yukiinouenakata.github.io/anovasan/articles/design-2w.html)，[2 要因の混合](https://yukiinouenakata.github.io/anovasan/articles/design-2m.html)，[3 要因の被験者間](https://yukiinouenakata.github.io/anovasan/articles/design-3b.html)，[3 要因の被験者内](https://yukiinouenakata.github.io/anovasan/articles/design-3w.html)，[3 要因の混合（間 2 × 内 1）](https://yukiinouenakata.github.io/anovasan/articles/design-3m-2b1w.html)，[3 要因の混合（間 1 × 内 2）](https://yukiinouenakata.github.io/anovasan/articles/design-3m-1b2w.html)
+- [よくある質問](https://yukiinouenakata.github.io/anovasan/articles/faq.html)，[関数と引数の一覧](https://yukiinouenakata.github.io/anovasan/articles/functions.html)
+- [LLM（ChatGPT など）に聞くとき](https://yukiinouenakata.github.io/anovasan/articles/llm.html): 使い方を LLM に理解させるための説明を同梱しています（`inst/llm/anovasan-llm.md`）
+- English: [Getting started](https://yukiinouenakata.github.io/anovasan/articles/anovasan-en.html)
+
+## 使い方の例
 
 ```r
 library(anovasan)
@@ -79,7 +89,8 @@ ANOVA君: https://riseki.cloudfree.jp/?ANOVA%E5%90%9B
 - `R/`: パッケージのコード
 - `tests/testthat/`: テスト．`fixtures/` は ANOVA君の結果の数値（照合の参照）
 - `data-raw/`: 照合の参照を作るスクリプト（説明は `data-raw/README.md`）
-- `docs/`: 設計のメモ
+- `vignettes/`: 説明書（`articles/` はサイトだけに載せるページ）
+- `inst/llm/`: LLM 向けの説明
 - `inst/i18n/`: 出力の言葉（日本語と英語）
 
 ## ライセンス

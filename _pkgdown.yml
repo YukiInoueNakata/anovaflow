@@ -7,22 +7,90 @@ template:
 
 navbar:
   structure:
-    left: [intro, reference, articles, news]
+    left: [intro, designs, guides, reference, english]
     right: [search, github]
   components:
     intro:
-      text: 使い方
+      text: はじめに
       href: articles/anovasan.html
+    designs:
+      text: 計画ごとの使い方
+      menu:
+        - text: "1 要因の被験者間"
+          href: articles/design-1b.html
+        - text: "1 要因の被験者内"
+          href: articles/design-1w.html
+        - text: "2 要因の被験者間"
+          href: articles/design-2b.html
+        - text: "2 要因の被験者内"
+          href: articles/design-2w.html
+        - text: "2 要因の混合（間 1 × 内 1）"
+          href: articles/design-2m.html
+        - text: "3 要因の被験者間"
+          href: articles/design-3b.html
+        - text: "3 要因の被験者内"
+          href: articles/design-3w.html
+        - text: "3 要因の混合（間 2 × 内 1）"
+          href: articles/design-3m-2b1w.html
+        - text: "3 要因の混合（間 1 × 内 2）"
+          href: articles/design-3m-1b2w.html
+    guides:
+      text: 使い方の手引き
+      menu:
+        - text: "データの形と読み込み"
+          href: articles/data-shape.html
+        - text: "結果を本文・表・図にする"
+          href: articles/results.html
+        - text: "表示の名前を変える"
+          href: articles/labels.html
+        - text: "よくある質問"
+          href: articles/faq.html
+        - text: "関数と引数の一覧"
+          href: articles/functions.html
+        - text: "LLM に聞くとき"
+          href: articles/llm.html
     reference:
       text: 関数
       href: reference/index.html
-    articles:
-      text: 説明書
+    english:
+      text: English
       menu:
-        - text: 使い方（日本語）
-          href: articles/anovasan.html
-        - text: Getting started (English)
+        - text: "Getting started"
           href: articles/anovasan-en.html
+        - text: "---"
+        - text: "Designs"
+        - text: "One-way between-subjects"
+          href: articles/design-1b-en.html
+        - text: "One-way within-subjects"
+          href: articles/design-1w-en.html
+        - text: "Two-way between-subjects"
+          href: articles/design-2b-en.html
+        - text: "Two-way within-subjects"
+          href: articles/design-2w-en.html
+        - text: "Two-way mixed (1 between x 1 within)"
+          href: articles/design-2m-en.html
+        - text: "Three-way between-subjects"
+          href: articles/design-3b-en.html
+        - text: "Three-way within-subjects"
+          href: articles/design-3w-en.html
+        - text: "Three-way mixed (2 between x 1 within)"
+          href: articles/design-3m-2b1w-en.html
+        - text: "Three-way mixed (1 between x 2 within)"
+          href: articles/design-3m-1b2w-en.html
+        - text: "---"
+        - text: "Guides"
+        - text: "Data shapes and reading data"
+          href: articles/data-shape-en.html
+        - text: "Results for text, tables and figures"
+          href: articles/results-en.html
+        - text: "Changing display names"
+          href: articles/labels-en.html
+        - text: "Frequently asked questions"
+          href: articles/faq-en.html
+        - text: "Functions and arguments"
+          href: articles/functions-en.html
+        - text: "Asking an LLM"
+          href: articles/llm-en.html
 
 reference:
   - title: 分析（Analysis）
@@ -60,8 +128,47 @@ reference:
       - anovasan-package
 
 articles:
-  - title: 説明書（Manuals）
+  - title: はじめに（Getting started）
     navbar: ~
     contents:
       - anovasan
+  - title: 計画ごとの使い方（Designs）
+    navbar: ~
+    contents:
+      - design-1b
+      - design-1w
+      - design-2b
+      - design-2w
+      - design-2m
+      - design-3b
+      - design-3w
+      - design-3m-2b1w
+      - design-3m-1b2w
+  - title: 使い方の手引き（Guides）
+    navbar: ~
+    contents:
+      - data-shape
+      - results
+      - labels
+      - faq
+      - functions
+      - llm
+  - title: English
+    navbar: ~
+    contents:
       - anovasan-en
+      - design-1b-en
+      - design-1w-en
+      - design-2b-en
+      - design-2w-en
+      - design-2m-en
+      - design-3b-en
+      - design-3w-en
+      - design-3m-2b1w-en
+      - design-3m-1b2w-en
+      - data-shape-en
+      - results-en
+      - labels-en
+      - faq-en
+      - functions-en
+      - llm-en
