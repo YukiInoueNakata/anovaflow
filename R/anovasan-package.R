@@ -6,10 +6,10 @@
 #' are checked against the results of 'anovakun'. anovasan does not contain
 #' the code of 'anovakun'.
 #'
-#' anovasan は，井関龍太氏の ANOVA君（anovakun）の出力と使い勝手に倣って作った
+#' anovasan は，井関龍太先生の ANOVA君（anovakun．<https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>）の出力と使い勝手に倣って作った
 #' 分散分析のパッケージです．計算は論文の式から独自に書いており，ANOVA君の
 #' コードは含みません．数値は ANOVA君の結果と照らして確かめています．
-#' ANOVA君を作り公開してこられた井関龍太氏に感謝します．
+#' ANOVA君を作り公開してこられた井関龍太先生に感謝します．
 #'
 #' anovakun: <https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>
 #'

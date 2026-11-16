@@ -14,7 +14,7 @@ options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
 
 ## What anovasan can do
 
-anovasan is a package for running the **analysis of variance** (ANOVA), which is widely used in psychology experiments and surveys, in R. It is modelled on the output and ease of use of "ANOVA-kun" (anovakun) by Ryuta Iseki. (The computations are written independently from the formulas in published papers, and no code from ANOVA-kun is included.)
+anovasan is a package for running the **analysis of variance** (ANOVA), which is widely used in psychology experiments and surveys, in R. It is modelled on the output and ease of use of "ANOVA-kun" (anovakun, <https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>) by Ryuta Iseki. (The computations are written independently from the formulas in published papers, and no code from ANOVA-kun is included.)
 
 With a single command, it does all of the following:
 

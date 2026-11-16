@@ -1,6 +1,6 @@
 Package: anovasan
 Title: Factorial ANOVA with Automatic Follow-Up Tests in the Style of 'anovakun'
-Version: 0.0.0.9000
+Version: 0.9.1
 Authors@R:
     person("Yuki Inoue", "Nakata", email = "dj.y.nakata@gmail.com",
            role = c("aut", "cre"))

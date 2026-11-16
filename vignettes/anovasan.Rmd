@@ -14,7 +14,7 @@ options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
 
 ## anovasan でできること
 
-anovasan は，心理学の実験や調査でよく使う**分散分析**（ANOVA）を R で行うためのパッケージです．井関龍太氏の「ANOVA君」の出力と使い勝手に倣って作りました（計算は論文の式から独自に書いており，ANOVA君のコードは含みません）．
+anovasan は，心理学の実験や調査でよく使う**分散分析**（ANOVA）を R で行うためのパッケージです．井関龍太先生の「ANOVA君」（<https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>）の出力と使い勝手に倣って作りました（計算は論文の式から独自に書いており，ANOVA君のコードは含みません）．
 
 1 つの命令で，次のことをまとめて行います．
 
