@@ -135,40 +135,40 @@ articles:
   - title: 計画ごとの使い方（Designs）
     navbar: ~
     contents:
-      - design-1b
-      - design-1w
-      - design-2b
-      - design-2w
-      - design-2m
-      - design-3b
-      - design-3w
-      - design-3m-2b1w
-      - design-3m-1b2w
+      - articles/design-1b
+      - articles/design-1w
+      - articles/design-2b
+      - articles/design-2w
+      - articles/design-2m
+      - articles/design-3b
+      - articles/design-3w
+      - articles/design-3m-2b1w
+      - articles/design-3m-1b2w
   - title: 使い方の手引き（Guides）
     navbar: ~
     contents:
-      - data-shape
-      - results
-      - labels
-      - faq
-      - functions
-      - llm
+      - articles/data-shape
+      - articles/results
+      - articles/labels
+      - articles/faq
+      - articles/functions
+      - articles/llm
   - title: English
     navbar: ~
     contents:
       - anovasan-en
-      - design-1b-en
-      - design-1w-en
-      - design-2b-en
-      - design-2w-en
-      - design-2m-en
-      - design-3b-en
-      - design-3w-en
-      - design-3m-2b1w-en
-      - design-3m-1b2w-en
-      - data-shape-en
-      - results-en
-      - labels-en
-      - faq-en
-      - functions-en
-      - llm-en
+      - articles/design-1b-en
+      - articles/design-1w-en
+      - articles/design-2b-en
+      - articles/design-2w-en
+      - articles/design-2m-en
+      - articles/design-3b-en
+      - articles/design-3w-en
+      - articles/design-3m-2b1w-en
+      - articles/design-3m-1b2w-en
+      - articles/data-shape-en
+      - articles/results-en
+      - articles/labels-en
+      - articles/faq-en
+      - articles/functions-en
+      - articles/llm-en
