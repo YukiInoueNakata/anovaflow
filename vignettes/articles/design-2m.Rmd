@@ -1,0 +1,108 @@
+---
+title: "2 要因の混合計画（被験者間 1 × 被験者内 1）"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
+options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+```
+
+## どんなときに使うか
+
+**被験者間の要因**（人を分けたグループ）と**被験者内の要因**（同じ人を何度も測る条件）が 1 つずつある計画です．心理学の実験でとてもよく使われます．
+
+例: 24 人を統制群と訓練群に 12 人ずつ分け，全員の得点を練習の前（事前）・直後（事後）・しばらく後（追跡）に測る．「訓練群だけ得点が伸びたか」は，群 × 時期の交互作用で調べます．
+
+## 準備
+
+```{r}
+library(anovasan)
+```
+
+## 例のデータ
+
+```{r}
+head(asn_example)
+```
+
+`asn_example` は練習用の架空のデータです．1 行が 1 人です（wide）．
+
+| 列 | 意味 |
+|---|---|
+| `id` | 参加者の番号 |
+| `group` | 群（`control` 統制群，`training` 訓練群）．被験者間の要因 |
+| `sex` | 性別（このページでは使いません） |
+| `pre`，`post`，`follow` | 事前・事後・追跡の得点．この 3 列で被験者内の要因「時期」になります |
+
+## 1. データを確かめる
+
+```{r}
+asn_check(asn_example, between = group, within = pre:follow, id = id, within_names = "time")
+```
+
+| 書いたもの | 意味 |
+|---|---|
+| `between = group` | 被験者間の要因の列 |
+| `within = pre:follow` | 被験者内の条件の列（`pre` から `follow` まで） |
+| `id = id` | 参加者の番号の列 |
+| `within_names = "time"` | 3 つの列をまとめた要因の名前 |
+
+## 2. 分析する
+
+```{r}
+res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+```
+
+`dv = score` は従属変数に付ける名前です（wide では列を選ぶものではありません．省くと `y`）．
+
+## 3. 結果を読む
+
+```{r}
+res
+```
+
+1. **記述統計**: 群 × 時期の 6 つの平均．訓練群だけ事後と追跡で高くなっています．
+2. **分散分析表**: 上半分（`group` と `Error`）が被験者間の部分，下半分（`time`・`group × time`・`Error:time`）が被験者内の部分です．それぞれ別の誤差で検定しています．`group × time`（交互作用）が有意です．
+3. **球面性の検定とイプシロン**: 時期（3 水準）を含む効果は Greenhouse-Geisser の方法で補正しています．
+4. **単純主効果**:
+    - `group` の行: 時期ごとの群の差．事前では差が無く，事後と追跡では差があります．
+    - `time` の行: 群ごとの時期の効果．統制群では有意でなく，訓練群では有意です．
+5. **多重比較**: 訓練群の中で，どの時期とどの時期に差があるか．
+
+## 4. 論文の本文に書く
+
+```{r}
+asn_stat(res, "anova/group:time")
+asn_stat(res, "simple/time@group=training")
+asn_stat(res, "simple/time@group=control")
+asn_stat(res, "mc/time@group=training/pre-post")
+```
+
+> 群と時期の交互作用が有意であった（`r asn_stat(res, "anova/group:time")`）．時期の単純主効果は，訓練群で有意であった（`r asn_stat(res, "simple/time@group=training")`）が，統制群では有意でなかった（`r asn_stat(res, "simple/time@group=control")`）．訓練群では，事後の得点が事前より高かった（`r asn_stat(res, "mc/time@group=training/pre-post")`）．
+
+## 5. 表と図
+
+```{r}
+asn_table(res, "desc")
+asn_table(res, "anova")
+```
+
+```{r, fig.alt = "時期ごとの得点の平均を，群で線を分けて示した図．"}
+asn_fig(res, "desc")
+```
+
+```{r, fig.alt = "訓練群の時期ごとの得点の平均と，有意な差のある組を結んだ線．"}
+asn_fig(res, "mc/time@group=training", error = "cind")
+```
+
+2 つ目の図は，訓練群の多重比較の図です．有意な差のある組を線と星で結んでいます（`sig_lines = FALSE` で消せます）．
+
+## 自分のデータで使うとき
+
+```{r, eval = FALSE}
+res <- anovasan(mydata, dv = 従属変数の名前, between = 群の列, within = 最初の条件の列:最後の条件の列,
+                id = 番号の列, within_names = "要因の名前")
+```
+
+long のデータなら `within = 条件の列, dv = 得点の列, format = "long"` です（「[データの形と読み込み](data-shape.html)」）．

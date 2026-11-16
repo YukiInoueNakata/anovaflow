@@ -1,0 +1,108 @@
+---
+title: "2 要因の被験者内計画"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
+options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+```
+
+## どんなときに使うか
+
+**同じ人たち**を，2 つの要因を組み合わせたすべての条件で測るときに使います．
+
+例: 24 人に具体的な単語（例「りんご」）と抽象的な単語（例「自由」）を覚えてもらい，直後・1 日後・1 週間後に思い出せた数を数える．単語の種類（2）× 遅延（3）= 6 つの条件を全員が受けます．
+
+分散分析表には，2 つの主効果と交互作用が出ます．交互作用が有意なら単純主効果に進みます（[2 要因の被験者間計画](design-2b.html)と同じ考え方です）．
+
+## 準備
+
+```{r}
+library(anovasan)
+```
+
+## 例のデータ
+
+```{r}
+head(asn_within2)
+```
+
+`asn_within2` は練習用の架空のデータです．1 行が 1 人で，6 つの条件の再生数が横に並んでいます（wide）．
+
+| 列 | 意味 |
+|---|---|
+| `id` | 参加者の番号 |
+| `group` | 覚え方（このページでは使いません） |
+| `concrete_immediate` | 具体語・直後の再生数 |
+| `concrete_day` | 具体語・1 日後 |
+| `concrete_week` | 具体語・1 週間後 |
+| `abstract_immediate`，`abstract_day`，`abstract_week` | 抽象語の直後・1 日後・1 週間後 |
+
+列の名前が **「単語の種類_遅延」** の形になっている点が大切です．anovasan は列の名前を `_` で 2 つに分けて，1 つ目を 1 つ目の要因の水準，2 つ目を 2 つ目の要因の水準として読みます．
+
+## 1. データを確かめる
+
+```{r}
+asn_check(asn_within2, within = concrete_immediate:abstract_week, id = id,
+          within_names = c("word", "delay"))
+```
+
+| 書いたもの | 意味 |
+|---|---|
+| `within = concrete_immediate:abstract_week` | 被験者内の条件の列（`concrete_immediate` から `abstract_week` までの 6 列） |
+| `id = id` | 参加者の番号の列 |
+| `within_names = c("word", "delay")` | 要因の名前．列の名前の `_` の前が `word`（単語の種類），後ろが `delay`（遅延）．順番が列の名前の並びと対応します |
+
+「列と条件の対応」の表で，6 つの列が `word` と `delay` のどの組み合わせになったかを必ず確かめてください．
+
+列の名前に `_` が無いときや，規則が無いときは，`names_pattern =` や `columns =` で対応を指定できます（「[よくある質問](faq.html)」）．
+
+## 2. 分析する
+
+```{r}
+res <- anovasan(asn_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,
+                within_names = c("word", "delay"))
+```
+
+`dv = recall` は従属変数に付ける名前です（wide では列を選ぶものではありません．省くと `y`）．
+
+## 3. 結果を読む
+
+```{r}
+res
+```
+
+1. **分散分析表**: `word`・`delay`・`word × delay` の 3 つとも有意です．被験者内の計画では，効果ごとに専用の誤差（`Error:word` など）があります．
+2. **球面性の検定とイプシロン**: 水準が 3 つの `delay` を含む効果は，Greenhouse-Geisser の方法で自由度を補正しています（`df` が小数になります）．水準が 2 つの `word` は補正が要らないので，イプシロンは 1 です．
+3. **単純主効果**: 遅延ごとの単語の種類の効果（どの遅延でも具体語のほうがよく思い出せる）と，単語の種類ごとの遅延の効果．
+4. **多重比較**: 遅延（3 水準）について，どの組に差があるか．
+
+## 4. 論文の本文に書く
+
+```{r}
+asn_stat(res, "anova/word:delay")
+asn_stat(res, "simple/word@delay=week")
+```
+
+> 単語の種類と遅延の交互作用が有意であった（`r asn_stat(res, "anova/word:delay")`）．1 週間後では，具体語のほうが抽象語より多く再生された（`r asn_stat(res, "simple/word@delay=week")`）．
+
+## 5. 表と図
+
+```{r}
+asn_table(res, "desc")
+```
+
+```{r, fig.alt = "遅延ごとの再生数の平均を，単語の種類で線を分けて示した図．"}
+asn_fig(res, "desc", fig_x = delay, error = "cind")
+```
+
+`fig_x = delay` で横軸を遅延にしました．被験者内の条件を比べる図では `error = "cind"` がお勧めです．
+
+## 自分のデータで使うとき
+
+列の名前を「要因1の水準_要因2の水準」にそろえておくのがいちばん簡単です（例: `a1_b1`, `a1_b2`, `a2_b1`, `a2_b2`）．
+
+```{r, eval = FALSE}
+res <- anovasan(mydata, dv = 従属変数の名前, within = 最初の列:最後の列, id = 番号の列,
+                within_names = c("要因1の名前", "要因2の名前"))
+```

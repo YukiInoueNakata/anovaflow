@@ -1,0 +1,92 @@
+---
+title: "3 要因の混合計画（被験者間 1 × 被験者内 2）"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3.5)
+options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+```
+
+## どんなときに使うか
+
+被験者間の要因が 1 つ，被験者内の要因が 2 つの計画です．
+
+例: 24 人を「繰り返して覚える」群と「イメージして覚える」群に分け，全員に具体語と抽象語を覚えてもらい，直後・1 日後・1 週間後に思い出せた数を数える．覚え方（被験者間）× 単語の種類（被験者内）× 遅延（被験者内）です．
+
+## 準備
+
+```{r}
+library(anovasan)
+```
+
+## 例のデータ
+
+```{r}
+head(asn_within2)
+```
+
+| 列 | 意味 |
+|---|---|
+| `id` | 参加者の番号 |
+| `group` | 覚え方（`repetition` 反復，`imagery` イメージ）．被験者間 |
+| `concrete_immediate` ～ `abstract_week` | 「単語の種類_遅延」の 6 つの条件の再生数．被験者内 |
+
+## 1. データを確かめる
+
+```{r}
+asn_check(asn_within2, between = group, within = concrete_immediate:abstract_week, id = id,
+          within_names = c("word", "delay"))
+```
+
+| 書いたもの | 意味 |
+|---|---|
+| `between = group` | 被験者間の要因の列 |
+| `within = concrete_immediate:abstract_week` | 被験者内の条件の 6 列 |
+| `within_names = c("word", "delay")` | 列の名前の `_` の前が `word`，後ろが `delay` |
+
+## 2. 分析する
+
+```{r}
+res <- anovasan(asn_within2, dv = recall, between = group, within = concrete_immediate:abstract_week,
+                id = id, within_names = c("word", "delay"))
+```
+
+## 3. 結果を読む
+
+```{r}
+res
+```
+
+1. **分散分析表**: 3 要因の交互作用 `group × word × delay` は有意でありません．2 要因の交互作用は 3 つとも有意です．
+    - `group × word`: イメージで覚える効果は，具体語で大きい
+    - `group × delay`: 覚え方の差は，時間が経つほど大きい
+    - `word × delay`: 抽象語のほうが早く忘れる
+2. **単純主効果**: 有意だった 2 要因の交互作用ごとに，単純主効果が出ます．たとえば `group` の行（`at` が `word = concrete`・`word = abstract`）は，単語の種類ごとの覚え方の差です．具体語では有意で，抽象語では有意でありません．
+3. **多重比較**: 遅延（3 水準）について，どの組に差があるか．
+
+## 4. 論文の本文に書く
+
+```{r}
+asn_stat(res, "anova/group:word")
+asn_stat(res, "simple/group@word=concrete")
+asn_stat(res, "simple/group@word=abstract")
+```
+
+> 覚え方と単語の種類の交互作用が有意であった（`r asn_stat(res, "anova/group:word")`）．単純主効果を調べたところ，具体語ではイメージ群の再生数が反復群より多かった（`r asn_stat(res, "simple/group@word=concrete")`）が，抽象語では差が無かった（`r asn_stat(res, "simple/group@word=abstract")`）．
+
+## 5. 表と図
+
+```{r}
+asn_table(res, "desc")
+```
+
+```{r, fig.alt = "遅延ごとの再生数の平均を，覚え方で線を分け，単語の種類ごとにパネルを分けた図．"}
+asn_fig(res, "desc", fig_x = delay, fig_trace = group, fig_panel = word)
+```
+
+## 自分のデータで使うとき
+
+```{r, eval = FALSE}
+res <- anovasan(mydata, dv = 従属変数の名前, between = 群の列, within = 最初の条件の列:最後の条件の列,
+                id = 番号の列, within_names = c("要因1の名前", "要因2の名前"))
+```

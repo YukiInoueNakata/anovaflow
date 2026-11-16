@@ -1,0 +1,93 @@
+---
+title: "3 要因の混合計画（被験者間 2 × 被験者内 1）"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3.5)
+options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+```
+
+## どんなときに使うか
+
+被験者間の要因が 2 つ，被験者内の要因が 1 つの計画です．
+
+例: 統制群・訓練群（群）と女性・男性（性別）に分かれた 24 人の得点を，事前・事後・追跡の 3 回測る．「訓練の効果は性別によって違うか」を調べたいときは，群 × 性別 × 時期の 3 要因の交互作用を見ます．
+
+## 準備
+
+```{r}
+library(anovasan)
+```
+
+## 例のデータ
+
+```{r}
+head(asn_example)
+```
+
+| 列 | 意味 |
+|---|---|
+| `id` | 参加者の番号 |
+| `group` | 群（`control` 統制群，`training` 訓練群）．被験者間 |
+| `sex` | 性別（`female`，`male`）．被験者間 |
+| `pre`，`post`，`follow` | 事前・事後・追跡の得点．被験者内の要因「時期」 |
+
+## 1. データを確かめる
+
+```{r}
+asn_check(asn_example, between = c(group, sex), within = pre:follow, id = id, within_names = "time")
+```
+
+被験者間の要因が 2 つなので `between = c(group, sex)` と書きます．群 × 性別の 4 つのセルの人数を確かめます（ここでは 6 人ずつ）．
+
+## 2. 分析する
+
+```{r}
+res <- anovasan(asn_example, dv = score, between = c(group, sex), within = pre:follow, id = id,
+                within_names = "time", measured = sex)
+```
+
+`measured = sex` は「性別は操作した要因ではなく，測った（選べない）要因である」という指定です．効果量の一般化 η²（`geta2`）の計算だけに使います．性別・年齢層のような要因で一般化 η² を報告するときに付けます．
+
+## 3. 結果を読む
+
+```{r}
+res
+```
+
+1. **分散分析表**: 上半分（`group`・`sex`・`group × sex`・`Error`）が被験者間の部分，下半分が被験者内の部分です．
+    - 3 要因の交互作用 `group × sex × time` は有意でありません．つまり「訓練の効果が性別で違う」とは言えません．
+    - 2 要因の交互作用 `group × time` が有意なので，その単純主効果に進んでいます．
+2. **単純主効果**: 群 × 時期について，[2 要因の混合計画](design-2m.html)と同じ形の分解が出ます．性別をまとめた（平均した）うえでの結果です．
+3. **多重比較**: 訓練群の中での時期の比較など．
+
+3 要因の交互作用が有意だったときは，単純交互作用（例: 性別ごとの群 × 時期）→ 単純単純主効果の順に分解されます（[3 要因の被験者間計画](design-3b.html)を参照）．
+
+## 4. 論文の本文に書く
+
+```{r}
+asn_stat(res, "anova/group:sex:time")
+asn_stat(res, "anova/group:time")
+asn_stat(res, "simple/time@group=training")
+```
+
+> 3 要因の交互作用は有意でなかった（`r asn_stat(res, "anova/group:sex:time")`）．群と時期の交互作用が有意であった（`r asn_stat(res, "anova/group:time")`）ので単純主効果を調べたところ，訓練群で時期の効果が有意であった（`r asn_stat(res, "simple/time@group=training")`）．
+
+一般化 η² を書くときは `asn_stat(res, "anova/group:time", es = "geta2")` です．
+
+## 5. 表と図
+
+```{r}
+asn_table(res, "desc")
+```
+
+```{r, fig.alt = "時期ごとの得点の平均を，群で線を分け，性別ごとにパネルを分けた図．"}
+asn_fig(res, "desc")
+```
+
+## 自分のデータで使うとき
+
+```{r, eval = FALSE}
+res <- anovasan(mydata, dv = 従属変数の名前, between = c(要因1の列, 要因2の列),
+                within = 最初の条件の列:最後の条件の列, id = 番号の列, within_names = "要因の名前")
+```

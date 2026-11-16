@@ -1,0 +1,104 @@
+---
+title: "3 要因の被験者間計画"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3.5)
+options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+```
+
+## どんなときに使うか
+
+人を 3 種類の分け方で同時にグループに分ける計画です．1 人は 1 つの組み合わせにしか入りません．
+
+例: 教え方（3）× フィードバック（2）× 学年（2）= 12 通りの組み合わせに学生を 6 人ずつ分け，テストの得点を比べる．
+
+分散分析表には，3 つの主効果，3 つの 2 要因の交互作用，1 つの 3 要因の交互作用の 7 つの行が出ます．
+
+**3 要因の交互作用**が有意なときは，「2 要因の交互作用の現れ方が，3 つ目の要因の水準によって違う」という意味です．anovasan は次の順に自動で分解します．
+
+1. **単純交互作用**: 3 つ目の要因の水準ごとに，残り 2 つの要因の交互作用を見る（例: 学年ごとの教え方 × フィードバック）
+2. **単純単純主効果**: 単純交互作用が有意な水準で，さらにもう 1 つの要因の水準ごとに，最後の要因の効果を見る
+3. **多重比較**: 水準が 3 つ以上ある要因で，どの組に差があるかを見る
+
+2 要因の交互作用が有意なときは，[2 要因の被験者間計画](design-2b.html)と同じく単純主効果に進みます．
+
+## 準備
+
+```{r}
+library(anovasan)
+```
+
+## 例のデータ
+
+```{r}
+head(asn_between)
+```
+
+| 列 | 意味 |
+|---|---|
+| `id` | 学生の番号 |
+| `method` | 教え方（`lecture` 講義，`discussion` 討論，`self` 自習） |
+| `feedback` | フィードバック（`no` なし，`yes` あり） |
+| `grade` | 学年（`first` 1 年，`second` 2 年） |
+| `score` | テストの得点 |
+
+## 1. データを確かめる
+
+```{r}
+asn_check(asn_between, dv = score, between = c(method, feedback, grade))
+```
+
+`between = c(method, feedback, grade)` で 3 つの要因の列を指定します．12 のセルそれぞれの人数を確かめます．
+
+## 2. 分析する
+
+```{r}
+res <- anovasan(asn_between, dv = score, between = c(method, feedback, grade))
+```
+
+## 3. 結果を読む
+
+出力は長くなりますが，見る順番は決まっています．
+
+```{r}
+res
+```
+
+1. **分散分析表**: 一番下の効果 `method × feedback × grade`（3 要因の交互作用）から見ます．ここでは有意です（*p* = .021）．
+2. **単純主効果と交互作用の分解**:
+    - `method × feedback` の行（`at` が `grade = first` と `grade = second`）が単純交互作用です．1 年では有意でなく，2 年では有意です．
+    - その下の `at` が `feedback = no,grade = second` のような行が，2 年の中での単純単純主効果です．たとえば，2 年でフィードバックありのとき（`feedback = yes,grade = second`）の教え方の効果．
+    - 2 要因の交互作用 `method × feedback` も有意なので，その単純主効果（`at` が `feedback = no` など 1 つの条件の行）も出ています．
+3. **多重比較**: 教え方（3 水準）について，どの組に差があるか．`at` の欄で，どの条件の中の比較かを確かめます．
+
+## 4. 論文の本文に書く
+
+```{r}
+asn_stat(res, "anova/method:feedback:grade")
+asn_stat(res, "simple/method:feedback@grade=second")
+asn_stat(res, "simple/method:feedback@grade=first")
+asn_stat(res, "simple/method@feedback=yes,grade=second")
+```
+
+ID の読み方: `"simple/method:feedback@grade=second"` は「2 年（`grade=second`）の中での教え方 × フィードバックの単純交互作用」，`"simple/method@feedback=yes,grade=second"` は「フィードバックありで 2 年の中での教え方の単純単純主効果」です．`@` の後ろに，固定した条件を `,` でつなぎます．
+
+> 3 要因の交互作用が有意であった（`r asn_stat(res, "anova/method:feedback:grade")`）．教え方とフィードバックの単純交互作用は，2 年では有意であった（`r asn_stat(res, "simple/method:feedback@grade=second")`）が，1 年では有意でなかった（`r asn_stat(res, "simple/method:feedback@grade=first")`）．
+
+## 5. 表と図
+
+```{r}
+asn_table(res, "desc")
+```
+
+```{r, fig.alt = "教え方ごとの得点の平均を，フィードバックの有無で線を分け，学年ごとにパネルを分けた図．"}
+asn_fig(res, "desc")
+```
+
+3 つ目の要因（学年）はパネル（小さな図）に分かれます．どの要因を横軸・線・パネルにするかは `fig_x`・`fig_trace`・`fig_panel` で選べます．
+
+## 自分のデータで使うとき
+
+```{r, eval = FALSE}
+res <- anovasan(mydata, dv = 得点の列, between = c(要因1の列, 要因2の列, 要因3の列))
+```
