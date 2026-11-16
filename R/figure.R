@@ -69,19 +69,45 @@
                           inherit.aes = FALSE) +
     ggplot2::geom_text(data = seg, ggplot2::aes(x = (.data$x1 + .data$x2) / 2, y = .data$y + tick * 0.4,
                                                 label = .data$star), inherit.aes = FALSE, vjust = 0) +
-    ggplot2::labs(caption = paste0(p$labels$caption, intToUtf8(10), .asn_tr("note_sig", lang)))
+    ggplot2::labs(caption = paste0(p$labels$caption, intToUtf8(10), .asn_wrap(.asn_tr("note_sig", lang))))
 }
 
-# 注記を折り返す（日本語は空白が無いので文字数で折る）
+# 注記を折り返す．英語は語で折る．日本語は空白が無いので幅で折る（全角 1 字を 1，半角を 0.6 と数え，
+# 1 行は全角 width * 0.8 字分まで）．英字の語の途中・「p < .05」の中では切らず，「，．）」などを行頭に・「（」を行末に置かない
 .asn_wrap <- function(text, width = 40) {
   nl <- intToUtf8(10)
+  if (length(text) != 1 || is.na(text) || !nzchar(text)) return(text)
+  paras <- strsplit(text, nl, fixed = TRUE)[[1]]
+  if (length(paras) > 1) return(paste(vapply(paras, .asn_wrap, "", width = width), collapse = nl))
   if (all(utf8ToInt(text) < 128)) {
     return(paste(strwrap(text, width = round(width * 1.6)), collapse = nl))
   }
-  ch <- strsplit(text, "")[[1]]
-  if (length(ch) <= width) return(text)
-  starts <- seq(1, length(ch), by = width)
-  paste(vapply(starts, function(i) paste(ch[i:min(length(ch), i + width - 1)], collapse = ""), ""), collapse = nl)
+  limit <- width * 0.8
+  wid <- function(x) sum(ifelse(utf8ToInt(x) < 128, 0.6, 1))
+  tok <- regmatches(text, gregexpr("[!-~]+| +|[^ -~]", text, perl = TRUE))[[1]]
+  no_head <- "^[、。，．）」』：；,.)]$"
+  open_end <- "[（「『(]$"
+  op <- "^[<>=]$"
+  # 切れない並びを 1 つのまとまりにする（前の空白はまとまりの頭に持たせる）
+  units <- character(0); pend <- ""; prev <- ""
+  for (t in tok) {
+    if (grepl("^ +$", t)) { pend <- paste0(pend, t); next }
+    n <- length(units)
+    join <- n > 0 && (grepl(no_head, t, perl = TRUE) || grepl(op, t) || grepl(op, prev) || grepl("^[*]+$", prev) ||
+                        grepl(open_end, units[n], perl = TRUE))
+    if (join) units[n] <- paste0(units[n], pend, t) else units <- c(units, paste0(pend, t))
+    pend <- ""; prev <- t
+  }
+  # まとまりを行に詰める
+  lines <- character(0); cur <- ""
+  for (u in units) {
+    if (nzchar(cur) && wid(cur) + wid(u) > limit) {
+      lines <- c(lines, cur); cur <- sub("^ +", "", u)
+    } else {
+      cur <- if (nzchar(cur)) paste0(cur, u) else sub("^ +", "", u)
+    }
+  }
+  paste(c(lines, cur), collapse = nl)
 }
 
 # 1 枚の図

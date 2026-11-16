@@ -152,3 +152,28 @@ test_that("figures work for dependent variables with regex characters and split 
   lab <- data.frame(kind = c("factor", "level"), factor = c("g", "g"), level = c("", "a"), label = c("Group", "Alpha"))
   expect_equal(.asn_split_key(data.frame(g = c("a", "b")), "g", lab), c("Group = Alpha", "Group = b"))
 })
+
+test_that("図の注の折り返しは幅で数え，語や不等式の中・括弧の前後で切らない", {
+  nl <- intToUtf8(10)
+  ja <- .asn_tr("note_sig", "ja")
+  w <- strsplit(.asn_wrap(ja), nl, fixed = TRUE)[[1]]
+  expect_gt(length(w), 1)
+  expect_equal(paste(w, collapse = ""), ja)                     # 字は落ちない
+  wid <- vapply(w, function(x) sum(ifelse(utf8ToInt(x) < 128, 0.6, 1)), 0)
+  expect_true(all(wid <= 32 + 1))
+  expect_false(any(grepl("<$", w)))                            # p < .01 を分けない
+  cind <- strsplit(.asn_wrap(.asn_tr("error_cind", "ja")), nl, fixed = TRUE)[[1]]
+  expect_true(any(grepl("Cousineau-Morey-Baguley", cind, fixed = TRUE)))   # 英字の語を切らない
+  expect_false(any(grepl(paste0(intToUtf8(0xff08), "$"), cind)))
+  expect_false(any(grepl("^[、。，．）]", w)))
+})
+
+test_that("多重比較の図の注は印の説明まで折り返す", {
+  op <- options(anovasan.lang = "ja"); on.exit(options(op), add = TRUE)
+  res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+                  within_names = "time")
+  p <- suppressMessages(asn_fig(res, "mc/time@group=training"))
+  ln <- strsplit(p$labels$caption, intToUtf8(10), fixed = TRUE)[[1]]
+  wid <- vapply(ln, function(x) sum(ifelse(utf8ToInt(x) < 128, 0.6, 1)), 0)
+  expect_true(all(wid <= 33))
+})
