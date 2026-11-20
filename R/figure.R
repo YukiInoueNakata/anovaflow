@@ -150,6 +150,13 @@
   paste(c(lines, cur), collapse = nl)
 }
 
+# 図の種類の既定（"auto"）: 横軸が被験者間の要因なら棒グラフ（別々の群を線でつなぐと続いた量に見えるため），
+# 被験者内の要因なら折れ線
+.anovaflow_auto_type <- function(type, roles, between) {
+  if (type != "auto") return(type)
+  if (roles$x %in% between) "bar" else "line"
+}
+
 # 1 枚の図
 .anovaflow_plot_one <- function(d, roles, dv_label, error, type, caption, n_lab, lab = NULL, raw = NULL,
                           y_range = NULL, y_upper = NULL) {
@@ -274,7 +281,9 @@
 #' @param dv,effect,at The result by structure (see [anovaflow_stat()]).
 #' @param error Error bars: `"sd"` (default), `"se"`, `"ci"` (95% CI), `"cin"` (Cousineau-Morey
 #'   normalized CI) or `"cind"` (difference-adjusted normalized CI; Baguley, 2012).
-#' @param type `"line"` (default), `"bar"`, `"box"` (box plot) or `"violin"`. Box and violin plots
+#' @param type `"auto"` (default), `"line"`, `"bar"`, `"box"` (box plot) or `"violin"`. `"auto"` draws
+#'   a bar chart when the x axis is a between-subjects factor (separate groups, which a line would
+#'   suggest are continuous) and a line graph when it is a within-subjects factor. Box and violin plots
 #'   show participants' scores (averaged over omitted within-subject factors) with the mean as a diamond.
 #' @param points Overlay participants' scores.
 #' @param sig_lines For multiple comparisons of one factor, draw lines with asterisks between
@@ -294,7 +303,7 @@
 #' anovaflow_fig(res, "mc/time@group=training")
 #' @export
 anovaflow_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error = c("sd", "se", "ci", "cin", "cind"),
-                    type = c("line", "bar", "box", "violin"), fig_x = NULL, fig_trace = NULL, fig_panel = NULL,
+                    type = c("auto", "line", "bar", "box", "violin"), fig_x = NULL, fig_trace = NULL, fig_panel = NULL,
                     show_n = TRUE, points = FALSE, sig_lines = TRUE, y_range = res$settings$y_range) {
   stopifnot(inherits(res, "anovaflow"))
   y_range <- .anovaflow_check_y_range(y_range)
@@ -365,7 +374,7 @@ anovaflow_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL,
   }
   lab <- res$labels
   caption <- .anovaflow_wrap(.anovaflow_tr(note_key, lang))
-  clipped <- !is.null(y_range) && type %in% c("line", "bar") &&
+  clipped <- !is.null(y_range) && type %in% c("auto", "line", "bar") &&
     any(desc$mean + desc$.err > y_range[2] | desc$mean - desc$.err < y_range[1], na.rm = TRUE)
   yr_note <- .anovaflow_y_range_note(y_range, d[[row$dv]], clipped, lang)
   if (!is.null(yr_note)) caption <- paste0(caption, intToUtf8(10), yr_note)
@@ -391,6 +400,7 @@ anovaflow_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL,
   plot_factors <- setdiff(keep, names(at_vals))
   for (f in keep) desc[[f]] <- .anovaflow_lab_level(lab, f, desc[[f]])
   roles <- .anovaflow_fig_roles(plot_factors, wn, fig_x, fig_trace, fig_panel)
+  type <- .anovaflow_auto_type(type, roles, b_cur)
   # 被験者間の要因が図に 2 つ以上あると，水準ごとの人数（周辺の人数）は 1 点の人数と合わない．
   # そのときは水準の (n = ●) を外し，条件（セル）ごとの人数を注に書く
   b_shown <- intersect(plot_factors, b_cur)
@@ -488,7 +498,7 @@ anovaflow_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL,
   desc$.dv <- factor(desc$.dv, levels = dv_lab)
   caption <- .anovaflow_wrap(paste(vapply(unique(notes), function(k) .anovaflow_tr(k, lang), ""), collapse = " "))
   if (!is.null(y_range)) {
-    clipped <- type %in% c("line", "bar") &&
+    clipped <- type %in% c("auto", "line", "bar") &&
       any(desc$mean + desc$.err > y_range[2] | desc$mean - desc$.err < y_range[1], na.rm = TRUE)
     vals <- unlist(lapply(dvs, function(v) res$results[[v]]$data[[v]]))
     caption <- paste0(caption, intToUtf8(10), .anovaflow_y_range_note(y_range, vals, clipped, lang))
@@ -513,6 +523,7 @@ anovaflow_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL,
     }
   }
   roles <- .anovaflow_fig_roles(keep, wn, fig_x, fig_trace, fig_panel)
+  type <- .anovaflow_auto_type(type, roles, between)
   ylab <- .anovaflow_tr("fig_mean", lang)
   if (length(roles$split) == 0) {
     return(.anovaflow_plot_one(desc, roles, ylab, error, type, caption, n_lab, lab, raw, y_range = y_range))

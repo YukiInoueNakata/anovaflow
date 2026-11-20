@@ -210,3 +210,15 @@ test_that("パネルは水準の順に並ぶ", {
   p <- suppressMessages(anovaflow_fig(r, "desc", fig_x = delay, fig_trace = group, fig_panel = word))
   expect_equal(levels(p$data$word), c("concrete", "abstract"))
 })
+
+test_that("the default figure is a bar chart when the x axis is a between-subjects factor", {
+  geoms <- function(p) vapply(p$layers, function(l) class(l$geom)[1], "")
+  rb <- anovaflow(anovaflow_between, dv = score, between = c(method, feedback), id = id)
+  expect_true("GeomCol" %in% geoms(anovaflow_fig(rb, "desc")))
+  expect_false("GeomLine" %in% geoms(anovaflow_fig(rb, "desc")))
+  rm <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id, within_names = "time")
+  expect_true("GeomLine" %in% geoms(anovaflow_fig(rm, "desc")))
+  # 横軸を被験者間の要因にすると棒，形を指定すればそのまま
+  expect_true("GeomCol" %in% geoms(anovaflow_fig(rm, "desc", fig_x = group, fig_trace = time)))
+  expect_true("GeomLine" %in% geoms(anovaflow_fig(rb, "desc", type = "line")))
+})

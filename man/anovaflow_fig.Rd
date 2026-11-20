@@ -11,7 +11,7 @@ anovaflow_fig(
   effect = NULL,
   at = NULL,
   error = c("sd", "se", "ci", "cin", "cind"),
-  type = c("line", "bar", "box", "violin"),
+  type = c("auto", "line", "bar", "box", "violin"),
   fig_x = NULL,
   fig_trace = NULL,
   fig_panel = NULL,
@@ -31,7 +31,9 @@ anovaflow_fig(
 \item{error}{Error bars: \code{"sd"} (default), \code{"se"}, \code{"ci"} (95\% CI), \code{"cin"} (Cousineau-Morey
 normalized CI) or \code{"cind"} (difference-adjusted normalized CI; Baguley, 2012).}
 
-\item{type}{\code{"line"} (default), \code{"bar"}, \code{"box"} (box plot) or \code{"violin"}. Box and violin plots
+\item{type}{\code{"auto"} (default), \code{"line"}, \code{"bar"}, \code{"box"} (box plot) or \code{"violin"}. \code{"auto"} draws
+a bar chart when the x axis is a between-subjects factor (separate groups, which a line would
+suggest are continuous) and a line graph when it is a within-subjects factor. Box and violin plots
 show participants' scores (averaged over omitted within-subject factors) with the mean as a diamond.}
 
 \item{fig_x, fig_trace, fig_panel}{Factors for the x axis, the lines and the panels (bare names or strings).}
