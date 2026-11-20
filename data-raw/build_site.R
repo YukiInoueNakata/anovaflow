@@ -26,6 +26,9 @@ if (length(bad)) stop("Internal files found in the site: ", paste(bad, collapse 
 hit <- vapply(list.files(dest, recursive = TRUE, full.names = TRUE, pattern = "[.](html|json|md|txt)$"),
               function(f) any(grepl("WORKLOG|CLAUDE[.]md", readLines(f, warn = FALSE, encoding = "UTF-8"))), TRUE)
 if (any(hit)) stop("Internal file names appear in: ", paste(basename(names(hit)[hit]), collapse = ", "), call. = FALSE)
+# md の写しの gt の表を SVG の図にする（data-raw/site_tables.R）
+source(file.path(repo, "data-raw", "site_tables.R"), encoding = "UTF-8")
+site_tables_to_svg(dest)
 # pkgdown が作る md の写し（llms.txt・原稿ビューアが読む）は，下付きを *MS*_(e) のように書く．
 # GitHub の Markdown では下付きが書けないため．HTML の <sub> に直す（原稿ビューアの marked は <sub> を通す）．
 for (f in list.files(dest, pattern = "[.]md$", recursive = TRUE, full.names = TRUE)) {
