@@ -34,6 +34,9 @@
          geta2 = if (md) "*\u03b7*~G~^2^" else "\u03b7G\u00b2",
          eta2 = if (md) "*\u03b7*^2^" else "\u03b7\u00b2",
          mse = if (md) "*MS*~e~" else "MSe",
+         M = if (md) "*M*" else "M",
+         SD = if (md) "*SD*" else "SD",
+         Mdiff = if (md) "*M*~diff~" else "Mdiff",
          stop("Internal error: unknown symbol."))
 }
 
@@ -52,6 +55,18 @@
 .asn_fmt_t <- function(t, df, p_adj, style = "markdown") {
   sprintf("%s(%s) = %.2f, %s %s", .asn_sym("t", style), .asn_fmt_df(df), abs(t), .asn_sym("p_adj", style),
           .asn_fmt_p(p_adj))
+}
+
+# 平均と SD（"*M* = 12.68, *SD* = 1.93"）
+.asn_fmt_msd <- function(m, s, style = "markdown") {
+  sprintf("%s = %s, %s = %s", .asn_sym("M", style), formatC(m, format = "f", digits = 2),
+          .asn_sym("SD", style), formatC(s, format = "f", digits = 2))
+}
+
+# 平均の差と 95% 信頼区間（"*M*~diff~ = 2.41, 95% CI [0.83, 3.99]"）
+.asn_fmt_diff <- function(d, lo, hi, style = "markdown") {
+  f <- function(x) formatC(x, format = "f", digits = 2)
+  sprintf("%s = %s, 95%% CI [%s, %s]", .asn_sym("Mdiff", style), f(d), f(lo), f(hi))
 }
 
 # 誤差の平均平方（小数 2 桁．0.01 未満なら有効数字 2 桁）

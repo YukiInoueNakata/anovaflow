@@ -45,6 +45,8 @@
 #' @param labels A label dictionary for display (CSV path, data frame with columns kind, factor,
 #'   level and label, or a list). See [asn_label_template()].
 #' @param lang Language of printed output: `"ja"` or `"en"`.
+#' @param y_range The range of the scale, e.g. `c(1, 7)` for a 7-point rating. Figures use it as
+#'   the y axis (see [asn_fig()]). The default `NULL` lets the axis follow the data.
 #' @return An object of class `anovasan`.
 #' @examples
 #' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
@@ -64,7 +66,7 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
                      sphericity = "gg", sph_test = c("mauchly", "mendoza"), sph_alpha = 0.05, check = FALSE,
                      error_term = c("auto", "subset"), min_n = 2, small_cell = c("stop", "warn"),
                      na_strings = character(0), decimal_mark = ".", big_mark = "", non_numeric = c("missing", "stop"),
-                     labels = NULL, lang = NULL) {
+                     labels = NULL, lang = NULL, y_range = NULL) {
   non_numeric <- match.arg(non_numeric)
   format <- match.arg(format)
   posthoc <- match.arg(posthoc)
@@ -99,7 +101,7 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
                    posthoc_welch = posthoc_welch, sphericity = sphericity, sph_test = sph_test, sph_alpha = sph_alpha,
                    check = check,
                    error_term = error_term, min_n = min_n, small_cell = small_cell,
-                   lang = .asn_lang(lang))
+                   lang = .asn_lang(lang), y_range = .asn_check_y_range(y_range))
   ul <- input$unused_levels
   if (length(ul)) {
     message(gettextf("Levels defined in the data but with no rows were dropped: %s",

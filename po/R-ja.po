@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: anovasan 0.0.0.9000\n"
+"Project-Id-Version: anovasan 0.9.1\n"
 "Report-Msgid-Bugs-To: https://github.com/YukiInoueNakata/anovasan/issues\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
@@ -97,6 +97,9 @@ msgstr "同じ要因が 2 つの役割に指定されています．"
 
 msgid "Roles name factors not in this result: %s"
 msgstr "役割に，この結果にない要因が指定されています: %s"
+
+msgid "'y_range' must be two numbers, smallest first, e.g. c(1, 7)."
+msgstr "'y_range' は小さい順の 2 つの数で指定してください（例: c(1, 7)）．"
 
 msgid "'%s' has no figure."
 msgstr "'%s' には図がありません．"
@@ -238,6 +241,24 @@ msgstr "'%s' について，データにない水準のラベルがあります:
 
 msgid "Two levels of '%s' share a label: %s"
 msgstr "'%s' の 2 つの水準が同じラベルになっています: %s"
+
+msgid "Give conditions after 'desc/', e.g. 'desc/group=training'."
+msgstr "'desc/' の後に条件を書いてください（例: 'desc/group=training'）．"
+
+msgid "Cannot read '%s'. Write factor=level."
+msgstr "'%s' を読めません．要因=水準 の形で書いてください．"
+
+msgid "Unknown factor '%s'."
+msgstr "要因 '%s' はありません．"
+
+msgid "Unknown level '%s' of '%s'."
+msgstr "水準 '%s'（要因 '%s'）はありません．"
+
+msgid "'%s' is not a pair of the levels of '%s'."
+msgstr "'%s' は要因 '%s' の 2 つの水準の組ではありません．"
+
+msgid "'%s': the confidence interval cannot be computed (F = 0)."
+msgstr "'%s': 信頼区間を計算できません（F = 0）．"
 
 msgid ""
 "Give 'dv' (or a prefixed ID) when there are several dependent variables."

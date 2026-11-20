@@ -39,6 +39,18 @@ A character string.
 Returns an APA-style string such as F(1, 58) = 4.21, p = .045 with partial eta squared,
 written in Pandoc Markdown (italic symbols, subscripts and superscripts).
 }
+\details{
+Two more kinds of ID give the numbers that go with an effect of two levels, which has no
+multiple comparisons:
+\itemize{
+\item \code{"desc/group=training,time=post"}: the mean and SD of a condition (\emph{M} = 12.68, \emph{SD} = 1.93).
+Factors not written are averaged within each participant.
+\item \code{"diff/group@time=post"} (listed by \code{\link[=asn_list]{asn_list()}}): the difference between the two means
+(first level minus second; add \code{"/control-training"} to reverse it) and its 95\% confidence
+interval. The means are unweighted means of the cells, and the interval uses the error term and
+degrees of freedom of the F test of the effect, so it excludes 0 exactly when p < .05.
+}
+}
 \examples{
 res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")

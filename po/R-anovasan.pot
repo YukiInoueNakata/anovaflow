@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: anovasan 0.0.0.9000\n"
+"Project-Id-Version: anovasan 0.9.1\n"
 "Report-Msgid-Bugs-To: https://github.com/YukiInoueNakata/anovasan/issues\n"
-"POT-Creation-Date: 2026-11-15 23:39\n"
+"POT-Creation-Date: 2026-11-20 12:46\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -75,6 +75,9 @@ msgid "The same factor is given to two roles."
 msgstr ""
 
 msgid "Roles name factors not in this result: %s"
+msgstr ""
+
+msgid "'y_range' must be two numbers, smallest first, e.g. c(1, 7)."
 msgstr ""
 
 msgid "'%s' has no figure."
@@ -204,6 +207,24 @@ msgid "Labels for levels of '%s' not in the data: %s"
 msgstr ""
 
 msgid "Two levels of '%s' share a label: %s"
+msgstr ""
+
+msgid "Give conditions after 'desc/', e.g. 'desc/group=training'."
+msgstr ""
+
+msgid "Cannot read '%s'. Write factor=level."
+msgstr ""
+
+msgid "Unknown factor '%s'."
+msgstr ""
+
+msgid "Unknown level '%s' of '%s'."
+msgstr ""
+
+msgid "'%s' is not a pair of the levels of '%s'."
+msgstr ""
+
+msgid "'%s': the confidence interval cannot be computed (F = 0)."
 msgstr ""
 
 msgid "Give 'dv' (or a prefixed ID) when there are several dependent variables."

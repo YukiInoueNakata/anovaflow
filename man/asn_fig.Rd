@@ -17,7 +17,8 @@ asn_fig(
   fig_panel = NULL,
   show_n = TRUE,
   points = FALSE,
-  sig_lines = TRUE
+  sig_lines = TRUE,
+  y_range = res$settings$y_range
 )
 }
 \arguments{
@@ -41,6 +42,11 @@ show participants' scores (averaged over omitted within-subject factors) with th
 
 \item{sig_lines}{For multiple comparisons of one factor, draw lines with asterisks between
 pairs whose adjusted p is below .05 (* p < .05, ** p < .01, *** p < .001).}
+
+\item{y_range}{The range of the scale, e.g. \code{c(1, 7)}, used as the y axis. Error bars beyond the
+range are cut at its ends, and the note gives the range and the observed minimum and maximum.
+Lines for significant pairs are drawn above the range. The default is the \code{y_range} given to
+\code{\link[=anovasan]{anovasan()}}; \code{NULL} lets the axis follow the data.}
 }
 \value{
 A ggplot object, or a list of them when some factors are split into separate figures.

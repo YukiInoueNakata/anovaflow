@@ -49,14 +49,14 @@
 }
 
 # 有意なペアの線と *（調整済みの p）
-.asn_add_sig_lines <- function(p, desc, m, xf, lab, lang) {
+.asn_add_sig_lines <- function(p, desc, m, xf, lab, lang, y_range = NULL) {
   m <- m[m$status == "tested" & !is.na(m$p_adj) & m$p_adj < 0.05, ]
   if (nrow(m) == 0) return(p)
   xs <- as.character(desc[[xf]])
   pos <- function(lv) match(.asn_lab_level(lab, xf, lv), xs)
-  top <- max(desc$mean + desc$.err, na.rm = TRUE)
-  span <- diff(range(c(desc$mean - desc$.err, desc$mean + desc$.err), na.rm = TRUE))
-  step <- 0.1 * span
+  g <- .asn_sig_geom(desc, y_range)
+  top <- g$top
+  step <- g$step
   m <- m[order(abs(pos(m$level1) - pos(m$level2))), ]
   seg <- data.frame(x1 = pos(m$level1), x2 = pos(m$level2), y = top + step * seq_len(nrow(m)))
   seg$star <- ifelse(m$p_adj < 0.001, "***", ifelse(m$p_adj < 0.01, "**", "*"))
@@ -70,6 +70,46 @@
     ggplot2::geom_text(data = seg, ggplot2::aes(x = (.data$x1 + .data$x2) / 2, y = .data$y + tick * 0.4,
                                                 label = .data$star), inherit.aes = FALSE, vjust = 0) +
     ggplot2::labs(caption = paste0(p$labels$caption, intToUtf8(10), .asn_wrap(.asn_tr("note_sig", lang))))
+}
+
+# 有意の線の高さ: 一番高いエラーバーの上から，範囲の 1 割ずつ上げる．縦軸の範囲があれば，範囲で切った高さを使う
+.asn_sig_geom <- function(desc, y_range = NULL) {
+  lo <- desc$mean - desc$.err
+  hi <- desc$mean + desc$.err
+  if (!is.null(y_range)) {
+    lo <- pmax(lo, y_range[1])
+    hi <- pmin(hi, y_range[2])
+  }
+  span <- if (is.null(y_range)) diff(range(c(lo, hi), na.rm = TRUE)) else diff(y_range)
+  list(top = max(hi, na.rm = TRUE), step = 0.1 * span)
+}
+
+# 縦軸の範囲（尺度の範囲）を確かめる．NULL か，小さい順の有限の数 2 つ
+.asn_check_y_range <- function(y_range) {
+  if (is.null(y_range)) return(NULL)
+  if (!is.numeric(y_range) || length(y_range) != 2 || any(!is.finite(y_range)) || y_range[1] >= y_range[2]) {
+    stop("'y_range' must be two numbers, smallest first, e.g. c(1, 7).", call. = FALSE)
+  }
+  as.numeric(y_range)
+}
+
+# 縦軸の範囲の注: 尺度の範囲と観測値の最小値・最大値．エラーバーを範囲で切ったらそのことも書く
+.asn_y_range_note <- function(y_range, values, clipped, lang) {
+  if (is.null(y_range)) return(NULL)
+  num <- function(x) format(round(x, 2), trim = TRUE, scientific = FALSE)
+  v <- values[is.finite(values)]
+  out <- sprintf(.asn_tr("note_y_range", lang), num(y_range[1]), num(y_range[2]), num(min(v)), num(max(v)))
+  if (clipped) out <- paste0(out, if (lang == "ja") "" else " ", .asn_tr("note_y_clip", lang))
+  .asn_wrap(out)
+}
+
+# 縦軸を尺度の範囲にする．目盛りは範囲の中だけに打つ．有意の線を描くときは上に余白を足す（upper）
+.asn_apply_y_range <- function(p, y_range, upper = NULL) {
+  if (is.null(y_range)) return(p)
+  br <- pretty(y_range)
+  br <- br[br >= y_range[1] - 1e-9 & br <= y_range[2] + 1e-9]
+  top <- max(y_range[2], if (is.null(upper)) -Inf else upper)
+  p + ggplot2::scale_y_continuous(breaks = br) + ggplot2::coord_cartesian(ylim = c(y_range[1], top))
 }
 
 # 注記を折り返す．英語は語で折る．日本語は空白が無いので幅で折る（全角 1 字を 1，半角を 0.6 と数え，
@@ -111,10 +151,16 @@
 }
 
 # 1 枚の図
-.asn_plot_one <- function(d, roles, dv_label, error, type, caption, n_lab, lab = NULL, raw = NULL) {
+.asn_plot_one <- function(d, roles, dv_label, error, type, caption, n_lab, lab = NULL, raw = NULL,
+                          y_range = NULL, y_upper = NULL) {
   d$.x <- factor(d[[roles$x]], levels = unique(d[[roles$x]]))
   d$.lo <- d$mean - d$.err
   d$.hi <- d$mean + d$.err
+  if (!is.null(y_range)) {
+    # 尺度の範囲を超えるエラーバーは範囲の端で切る（天井・床の近くで，ありえない値まで伸びないように）
+    d$.lo <- pmax(d$.lo, y_range[1])
+    d$.hi <- pmin(d$.hi, y_range[2])
+  }
   # 水準の表示名．(n = ●) の付く水準は，n を斜体にした plotmath の式にする（scale の labels に渡す関数）
   relabel <- function(f, two_lines = FALSE) {
     lv <- unique(as.character(d[[f]]))
@@ -211,7 +257,7 @@
   ft <- if (is.null(roles$trace)) NULL else .asn_lab_factor(lab, roles$trace)
   labs <- if (type %in% c("bar", "box", "violin")) ggplot2::labs(x = fx, y = dv_label, fill = ft, caption = caption) else
     ggplot2::labs(x = fx, y = dv_label, linetype = ft, shape = ft, caption = caption)
-  p + labs + .asn_theme_apa()
+  .asn_apply_y_range(p + labs + .asn_theme_apa(), y_range, y_upper)
 }
 
 #' Figure of a result
@@ -235,6 +281,10 @@
 #'   pairs whose adjusted p is below .05 (* p < .05, ** p < .01, *** p < .001).
 #' @param fig_x,fig_trace,fig_panel Factors for the x axis, the lines and the panels (bare names or strings).
 #' @param show_n Show (n = ...) under between-subjects conditions.
+#' @param y_range The range of the scale, e.g. `c(1, 7)`, used as the y axis. Error bars beyond the
+#'   range are cut at its ends, and the note gives the range and the observed minimum and maximum.
+#'   Lines for significant pairs are drawn above the range. The default is the `y_range` given to
+#'   [anovasan()]; `NULL` lets the axis follow the data.
 #' @return A ggplot object, or a list of them when some factors are split into separate figures.
 #' @examples
 #' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
@@ -245,8 +295,9 @@
 #' @export
 asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error = c("sd", "se", "ci", "cin", "cind"),
                     type = c("line", "bar", "box", "violin"), fig_x = NULL, fig_trace = NULL, fig_panel = NULL,
-                    show_n = TRUE, points = FALSE, sig_lines = TRUE) {
+                    show_n = TRUE, points = FALSE, sig_lines = TRUE, y_range = res$settings$y_range) {
   stopifnot(inherits(res, "anovasan"))
+  y_range <- .asn_check_y_range(y_range)
   # 要因の名前は引用符なしでも文字列でもよい（表の table_rows と同じ）
   nm <- function(q) if (rlang::quo_is_null(q)) NULL else .asn_names_of(q, NULL)
   fig_x <- nm(rlang::enquo(fig_x))
@@ -261,7 +312,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   if (!is.null(multi)) {
     if (id != "desc") stop(gettextf("'%s' has no figure.", id), call. = FALSE)
     return(.asn_fig_multi(res, multi, error = error, type = type, fig_x = fig_x, fig_trace = fig_trace,
-                          fig_panel = fig_panel, show_n = show_n, points = points))
+                          fig_panel = fig_panel, show_n = show_n, points = points, y_range = y_range))
   }
   sp <- .asn_split_dv(res, id, dv)
   if (identical(sp$bare, "desc")) {
@@ -314,6 +365,10 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   }
   lab <- res$labels
   caption <- .asn_wrap(.asn_tr(note_key, lang))
+  clipped <- !is.null(y_range) && type %in% c("line", "bar") &&
+    any(desc$mean + desc$.err > y_range[2] | desc$mean - desc$.err < y_range[1], na.rm = TRUE)
+  yr_note <- .asn_y_range_note(y_range, d[[row$dv]], clipped, lang)
+  if (!is.null(yr_note)) caption <- paste0(caption, intToUtf8(10), yr_note)
   # 被験者間の水準の下の (n = ●)
   n_lab <- list()
   if (show_n) {
@@ -331,6 +386,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     for (f in keep) raw[[f]] <- .asn_lab_level(lab, f, raw[[f]])
     attr(raw, "points") <- points
     attr(raw, "caption") <- .asn_wrap(.asn_tr(paste0("note_", type), lang))
+    if (!is.null(yr_note)) attr(raw, "caption") <- paste0(attr(raw, "caption"), intToUtf8(10), yr_note)
   }
   plot_factors <- setdiff(keep, names(at_vals))
   for (f in keep) desc[[f]] <- .asn_lab_level(lab, f, desc[[f]])
@@ -349,11 +405,21 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   }
   title_at <- if (length(at_vals)) .asn_lab_at(lab, at_vals) else NULL
   if (length(roles$split) == 0) {
-    p <- .asn_plot_one(desc, roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, raw)
+    sig <- row$kind == "mc" && sig_lines && at_txt != "*" && is.null(roles$trace) && is.null(roles$panel)
+    y_upper <- NULL
+    if (sig && !is.null(y_range)) {
+      # 有意の線は尺度の範囲の上に描くので，その分だけ縦軸を上に延ばす（目盛りは範囲の中だけ）
+      mm <- r$mc[r$mc$group_id == .asn_strip_dv(row$id, row$dv), ]
+      k <- sum(mm$status == "tested" & !is.na(mm$p_adj) & mm$p_adj < 0.05)
+      g <- .asn_sig_geom(desc, y_range)
+      if (k > 0) y_upper <- g$top + g$step * (k + 0.6)
+    }
+    p <- .asn_plot_one(desc, roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, raw,
+                       y_range = y_range, y_upper = y_upper)
     # 多重比較の図: 1 つの要因の平均に，有意なペアの線と * を描く
-    if (row$kind == "mc" && sig_lines && at_txt != "*" && is.null(roles$trace) && is.null(roles$panel)) {
+    if (sig) {
       gid <- .asn_strip_dv(row$id, row$dv)
-      p <- .asn_add_sig_lines(p, desc, r$mc[r$mc$group_id == gid, ], roles$x, lab, lang)
+      p <- .asn_add_sig_lines(p, desc, r$mc[r$mc$group_id == gid, ], roles$x, lab, lang, y_range)
     }
     return(if (is.null(title_at)) p else p + ggplot2::ggtitle(title_at))
   }
@@ -363,7 +429,8 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
       sk <- .asn_split_key(raw, roles$split, lab)
       structure(raw[sk == k, , drop = FALSE], points = points)
     }
-    .asn_plot_one(desc[split_key == k, ], roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, rk) +
+    .asn_plot_one(desc[split_key == k, ], roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, rk,
+                  y_range = y_range) +
       ggplot2::ggtitle(paste(c(title_at, k), collapse = ", "))
   })
   if (length(out) > 20) message(gettextf("%d figures were made.", length(out)))
@@ -373,7 +440,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
 # 従属変数をまとめた図: 従属変数ごとにパネルを分け，縦軸の目盛りは従属変数ごと．
 # パネルの中の要因の役割は 1 つの従属変数の図と同じ．群の人数が従属変数のあいだでそろわなければ (n = ●) を出さない
 .asn_fig_multi <- function(res, dvs, error, type, fig_x = NULL, fig_trace = NULL, fig_panel = NULL, show_n = TRUE,
-                           points = FALSE) {
+                           points = FALSE, y_range = NULL) {
   lang <- res$settings$lang
   lab <- res$labels
   between <- res$design$between
@@ -420,6 +487,12 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   desc <- do.call(rbind, lapply(descs, function(x) x[, cols, drop = FALSE]))
   desc$.dv <- factor(desc$.dv, levels = dv_lab)
   caption <- .asn_wrap(paste(vapply(unique(notes), function(k) .asn_tr(k, lang), ""), collapse = " "))
+  if (!is.null(y_range)) {
+    clipped <- type %in% c("line", "bar") &&
+      any(desc$mean + desc$.err > y_range[2] | desc$mean - desc$.err < y_range[1], na.rm = TRUE)
+    vals <- unlist(lapply(dvs, function(v) res$results[[v]]$data[[v]]))
+    caption <- paste0(caption, intToUtf8(10), .asn_y_range_note(y_range, vals, clipped, lang))
+  }
   raw <- NULL
   if (length(raws)) {
     rc <- Reduce(intersect, lapply(raws, names))
@@ -441,14 +514,17 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   }
   roles <- .asn_fig_roles(keep, wn, fig_x, fig_trace, fig_panel)
   ylab <- .asn_tr("fig_mean", lang)
-  if (length(roles$split) == 0) return(.asn_plot_one(desc, roles, ylab, error, type, caption, n_lab, lab, raw))
+  if (length(roles$split) == 0) {
+    return(.asn_plot_one(desc, roles, ylab, error, type, caption, n_lab, lab, raw, y_range = y_range))
+  }
   split_key <- .asn_split_key(desc, roles$split, lab)   # タイトルの要因名・水準名もラベル辞書で表示する
   out <- lapply(unique(split_key), function(k) {
     rk <- if (is.null(raw)) NULL else {
       sk <- .asn_split_key(raw, roles$split, lab)
       structure(raw[sk == k, , drop = FALSE], points = points, caption = attr(raw, "caption"))
     }
-    .asn_plot_one(desc[split_key == k, ], roles, ylab, error, type, caption, n_lab, lab, rk) + ggplot2::ggtitle(k)
+    .asn_plot_one(desc[split_key == k, ], roles, ylab, error, type, caption, n_lab, lab, rk, y_range = y_range) +
+      ggplot2::ggtitle(k)
   })
   stats::setNames(out, unique(split_key))
 }

@@ -33,7 +33,8 @@ anovasan(
   big_mark = "",
   non_numeric = c("missing", "stop"),
   labels = NULL,
-  lang = NULL
+  lang = NULL,
+  y_range = NULL
 )
 }
 \arguments{
@@ -97,6 +98,9 @@ Brown-Forsythe test has p < .05). The sphericity correction is set by \code{sphe
 level and label, or a list). See \code{\link[=asn_label_template]{asn_label_template()}}.}
 
 \item{lang}{Language of printed output: \code{"ja"} or \code{"en"}.}
+
+\item{y_range}{The range of the scale, e.g. \code{c(1, 7)} for a 7-point rating. Figures use it as
+the y axis (see \code{\link[=asn_fig]{asn_fig()}}). The default \code{NULL} lets the axis follow the data.}
 }
 \value{
 An object of class \code{anovasan}.
