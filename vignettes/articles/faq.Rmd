@@ -91,13 +91,28 @@ asn_fig(res, "desc") +
 
 要因名・水準名を日本語にするなら，ラベル辞書のほうが表と図の両方に効くので便利です（[表示の名前を変える](labels.html)）．
 
-### 縦軸の範囲を決めたい
+### 縦軸の範囲を決めたい（尺度の範囲にしたい）
 
 ```{r, fig.alt = "縦軸を 0 から 20 にした，時期ごとの得点の平均の図．"}
-asn_fig(res, "desc") + ggplot2::coord_cartesian(ylim = c(0, 20))
+asn_fig(res, "desc", y_range = c(0, 20))
 ```
 
-`ggplot2::scale_y_continuous(limits = c(0, 20))` でも範囲は決まりますが，範囲の外にかかるエラーバーが消えてしまいます．`coord_cartesian()` のほうが安全です．
+`y_range` に尺度の範囲（例: 7 件法なら `c(1, 7)`）を書くと，縦軸がその範囲になります．
+
+- `anovasan(..., y_range = c(1, 7))` と分析のときに書けば，すべての図（`asn_report()`・`asn_save_all()` の図も）に効きます．
+- 範囲を超えるエラーバーは，範囲の端で切ります．天井効果・床効果のときに，ありえない値までバーが伸びないようにするためです．
+- 図の注に，範囲と，実際の得点の最小値・最大値が入ります．
+- 多重比較の線と星は，範囲の上に描きます．目盛りは範囲の中だけに打ちます．
+
+範囲を決めずに見た目だけを変えるなら，`asn_fig(res, "desc") + ggplot2::coord_cartesian(ylim = c(0, 20))` でもできます（`scale_y_continuous(limits = …)` は範囲の外にかかるエラーバーが消えるので避けます）．
+
+### 水準が 2 つの効果は，どう報告すればよいか
+
+水準が 2 つなら，主効果や単純主効果が有意な時点で「2 つの平均に差がある」ことが分かるので，多重比較は要りません．2 つの平均と，差の 95% 信頼区間を添えて，向きと大きさを書きます．
+
+> 事後では，訓練群（`r asn_stat(res, "desc/group=training,time=post")`）の得点が統制群（`r asn_stat(res, "desc/group=control,time=post")`）より高かった（`r asn_stat(res, "simple/group@time=post")`; `r asn_stat(res, "diff/group@time=post/training-control")`）．
+
+数値は `asn_stat(res, "desc/…")` と `asn_stat(res, "diff/…")` で取り出せます（「[結果を本文・表・図にする](results.html)」）．
 
 ### 横軸と線（凡例）を入れ替えたい
 

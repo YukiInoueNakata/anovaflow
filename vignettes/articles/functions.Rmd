@@ -69,6 +69,7 @@ anovasan の関数と引数を，日本語でまとめました．それぞれ�
 | `check` | `FALSE` | `TRUE` で前提の確認を表示し，等分散性の検定が *p* < .05 なら Welch 型の多重比較にする |
 | `measured` | なし | 測っただけの（操作していない）要因（例 `sex`）．一般化 η² の計算に使う |
 | `error_term` | `"auto"` | 被験者間だけの計画の単純主効果の誤差．`"auto"` は全体の誤差，`"subset"` はその条件のデータだけの誤差 |
+| `y_range` | なし | 尺度の範囲（例 `c(1, 7)`）．図の縦軸の既定になる |
 
 ### asn_check() だけの引数
 
@@ -85,7 +86,7 @@ anovasan の関数と引数を，日本語でまとめました．それぞれ�
 | 引数 | 既定 | 意味 |
 |---|---|---|
 | `res` | （必須） | `anovasan()` の結果 |
-| `id` | なし | 結果の ID（例 `"anova/group:time"`） |
+| `id` | なし | 結果の ID（例 `"anova/group:time"`）．`"desc/group=training"` で平均と標準偏差，`"diff/group@time=post"` で 2 水準の効果の平均の差と 95% 信頼区間 |
 | `effect`，`at`，`pair` | なし | ID の代わりに部品で指す（例 `effect = "time", at = list(group = "training")`） |
 | `dv` | なし | 従属変数が 2 つ以上あるときの従属変数の名前 |
 | `es` | `"peta2"` | 効果量．`"geta2"`（一般化 η²），`"eta2"`，`"none"` |
@@ -124,6 +125,7 @@ anovasan の関数と引数を，日本語でまとめました．それぞれ�
 | `points` | `FALSE` | 一人ひとりの値を重ねる |
 | `show_n` | `TRUE` | 被験者間の水準に (*n* = ●) を出す |
 | `sig_lines` | `TRUE` | 多重比較の図で，有意な組を線と星で結ぶ |
+| `y_range` | `anovasan()` の `y_range` | 縦軸にする尺度の範囲（例 `c(1, 7)`）．範囲を超えるエラーバーは端で切り，注に範囲と最小値・最大値を書く |
 
 ## asn_report(): 見出しつきの出力（R Markdown）
 

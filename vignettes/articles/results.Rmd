@@ -38,6 +38,8 @@ ID は「何の結果か」を `/` と `@` でつないだ名札です．
 | `mc/要因` | 主効果の多重比較の全体（表と図） | `"mc/time"` |
 | `mc/要因@条件` | 単純主効果の多重比較の全体（表と図） | `"mc/time@group=training"` |
 | `mc/要因@条件/水準1-水準2` | 多重比較の 1 つの組 | `"mc/time@group=training/pre-post"` |
+| `diff/要因@条件` | 2 水準の効果の平均の差と 95% 信頼区間（本文の統計値だけ） | `"diff/group@time=post"` |
+| `desc/要因=水準,…` | その条件の平均と標準偏差（本文の統計値だけ．`asn_list()` には出ない） | `"desc/group=training,time=post"` |
 
 従属変数が 2 つ以上あるときは，頭に従属変数の名前が付きます（例 `"anx/anova/group:time"`）．`asn_list(res)` の `forms` の列は，その ID で作れるもの（`stat` 本文の統計値，`table` 表，`fig` 図）です．
 
@@ -52,6 +54,21 @@ asn_stat(res, "mc/time@group=training/pre-post")
 ```
 
 R Markdown の本文に `` `r knitr::inline_expr('asn_stat(res, "anova/group:time")')` `` と書くと，次のように数値が入ります: 交互作用が有意であった（`r asn_stat(res, "anova/group:time")`）．数値を手で写さないので，写し間違いが起きません．
+
+### 水準が 2 つの効果の平均と差
+
+水準が 2 つの効果は多重比較をしないので，「どちらがどれだけ高いか」は平均と差で書きます．
+
+```{r}
+asn_stat(res, "desc/group=training,time=post")
+asn_stat(res, "desc/group=control,time=post")
+asn_stat(res, "diff/group@time=post/training-control")
+```
+
+- `desc/` の後ろに条件を `要因=水準` で書くと，その条件の平均と標準偏差が出ます．書かない要因は，人ごとにならします（`desc/group=training` なら，訓練群の人ごとの 3 時期の平均の，平均と標準偏差）．
+- `diff/` は，2 水準の主効果・単純主効果の平均の差と 95% 信頼区間です．差は「前の水準 − 後の水準」で，最後に `/後の水準-前の水準` を付けると向きが逆になります．
+- 平均は，ほかの要因の条件の平均を重みを付けずにならしたものです（タイプ III の平方和の検定と同じ比べ方）．
+- 信頼区間は，その効果の *F* 検定と同じ誤差と自由度から求めます．このため，区間が 0 を含まないことと *p* < .05 は必ず一致します．
 
 ### 統計値の 1 行を変える
 
