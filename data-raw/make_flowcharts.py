@@ -4,6 +4,7 @@
 """説明書の「結果を読む順番」のフローチャートを SVG で作る．
 
 使い方（パッケージのフォルダで）: uv run data-raw/make_flowcharts.py
+定義: data-raw/flowcharts/<ページ名>.json（rows・edges・alt．書き方は design-2m.json を見る）
 出力: vignettes/articles/flow/<ページ名>.svg
 
 サイト（pkgdown）と原稿ビューア（md の写しを読む．CSS は効かない）の両方で同じ形に見えるよう，
@@ -14,6 +15,7 @@
 """
 from __future__ import annotations
 
+import json
 import pathlib
 from xml.sax.saxutils import escape
 
@@ -108,34 +110,25 @@ def render(spec):
     return "\n".join(out) + "\n"
 
 
-C = "code"
+SPEC_DIR = pathlib.Path("data-raw/flowcharts")
 
-SPECS = {
-    "design-2m": dict(
-        alt="2 要因の混合計画の結果を読む順番．何を確かめたかったかを決め，交互作用が有意なら単純主効果から多重比較へ，有意でなければ主効果から多重比較へ進む．",
-        rows=[
-            [dict(id="s", kind="start", lines=["0. 何を確かめたかったか", "例: 訓練群だけ得点が伸びたか → 交互作用を見る"])],
-            [dict(id="q", kind="q", w=420, lines=["1. 交互作用は有意か", ("anova/group:time", C)])],
-            [dict(id="l2", col="l", kind="step", lines=["2. 単純主効果", "群ごとの時期の効果",
-                                                        ("simple/time@group=control", C), ("simple/time@group=training", C),
-                                                        "時期ごとの群の差", ("simple/group@time=pre など", C)]),
-             dict(id="r2", col="r", kind="step", lines=["2. 主効果", "もう一方の要因をならした効果",
-                                                        ("anova/group", C), ("anova/time", C)])],
-            [dict(id="l3", col="l", kind="step", lines=["3. 多重比較", "有意な単純主効果で，水準が 3 つ以上",
-                                                        ("mc/time@group=training", C)]),
-             dict(id="r3", col="r", kind="step", lines=["3. 多重比較", "有意な主効果で，水準が 3 つ以上",
-                                                        ("mc/time", C)])],
-        ],
-        edges=[("s", "q", None), ("q", "l2", "有意"), ("q", "r2", "有意でない"), ("l2", "l3", None), ("r2", "r3", None)],
-    ),
-}
+
+def load(f):
+    """定義の JSON を読む．行の文字列が `...` で囲まれていれば結果の ID（等幅）．"""
+    sp = json.loads(f.read_text(encoding="utf-8"))
+    for row in sp["rows"]:
+        for n in row:
+            n["lines"] = [(ln[1:-1], "code") if len(ln) > 1 and ln.startswith("`") and ln.endswith("`") else ln
+                          for ln in n["lines"]]
+    sp["edges"] = [tuple(e) for e in sp["edges"]]
+    return sp
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, spec in SPECS.items():
-        f = OUT / f"{name}.svg"
-        f.write_text(render(spec), encoding="utf-8", newline="\n")
+    for jf in sorted(SPEC_DIR.glob("*.json")):
+        f = OUT / f"{jf.stem}.svg"
+        f.write_text(render(load(jf)), encoding="utf-8", newline="\n")
         print("wrote", f)
 
 

@@ -69,7 +69,7 @@ knitr::include_graphics("flow/design-2m.svg")
 ```
 
 - 交互作用が有意でないことは，「群によって時期の効果が違わない」ことの証拠にはなりません．
-- 水準が 2 つの要因（この例の群）は，単純主効果や主効果が有意なら，それで「どちらが高いか」まで分かります．多重比較は要りません．
+- 水準が 2 つの要因（この例の群）は，単純主効果や主効果が有意なら，それで「どちらが高いか」まで分かります．多重比較は要りません．報告には，2 つの平均（`desc/`）と，平均の差とその 95% 信頼区間（`diff/`）を添えます（下の「数値の取り出し方」）．
 - anovasan は，交互作用の *p* が .05 未満なら単純主効果を，単純主効果や主効果が有意なら多重比較を，自動で計算します．
 - 自分の結果の ID は `asn_list(res)` で一覧できます．
 
@@ -127,7 +127,7 @@ res
 
 1. 記述統計: 条件ごとの平均と標準偏差（表か図．`asn_table(res, "desc")`，`asn_fig(res, "desc")`）．
 2. 分散分析: 群の主効果・時期の主効果・交互作用の **3 つすべて**の統計量．有意でない効果も書きます．交互作用が有意なときの主効果も，解釈はしなくても統計量は書いておくのが一般的です．
-3. 交互作用が有意なら単純主効果，有意な単純主効果で水準が 3 つ以上なら多重比較．
+3. 交互作用が有意なら単純主効果，有意な単純主効果で水準が 3 つ以上なら多重比較．水準が 2 つの効果は，多重比較の代わりに 2 つの平均と差の信頼区間で，向きと大きさを示します．
 4. 統計値は *F*（自由度 1，自由度 2）・*MS*~e~・*p*・効果量（*η*~p~^2^）．補正した自由度は小数のまま書きます（例: *F*(1.73, 38.15)）．
 
 本文には全部の数値を並べず，分散分析表と記述統計の表を付けて，本文では大事な効果を述べる形もよく使われます．球面性の検定の値や，分散分析表の `Global` の行は，書かないことが多いです．
@@ -139,7 +139,18 @@ asn_stat(res, "anova/group:time")
 asn_stat(res, "simple/time@group=training")
 asn_stat(res, "simple/time@group=control")
 asn_stat(res, "mc/time@group=training/pre-post")
+asn_stat(res, "desc/group=training,time=post")
+asn_stat(res, "diff/group@time=post/training-control")
 ```
+
+最後の 2 つは，水準が 2 つの効果（事後の群の差）を書くときに使います．
+
+| ID の形 | 出るもの |
+|---|---|
+| `desc/group=training,time=post` | その条件の平均と標準偏差．書かない要因は，人ごとにならします（`desc/group=training` なら訓練群の 3 時期の平均） |
+| `diff/group@time=post` | 2 水準の効果の平均の差と 95% 信頼区間．差は「前の水準 − 後の水準」で，`/training-control` を付けると向きを逆にできます．一覧は `asn_list(res)` |
+
+`diff/` の信頼区間は，その効果の *F* 検定と同じ誤差と自由度から求めています．このため，区間が 0 を含まないことと *p* < .05 は必ず一致します．
 
 R Markdown で書くなら，本文の中に `` `r knitr::inline_expr('asn_stat(res, "anova/group:time")')` `` と書けば数値が入ります．手で写さないので，写し間違いが起きません．
 
@@ -155,7 +166,7 @@ R Markdown で書くなら，本文の中に `` `r knitr::inline_expr('asn_stat(
 >
 > 時期の単純主効果は，訓練群で有意であった（`r asn_stat(res, "simple/time@group=training")`）が，統制群では有意でなかった（`r asn_stat(res, "simple/time@group=control")`）．訓練群で多重比較を行ったところ，事後（`r asn_stat(res, "mc/time@group=training/pre-post")`）と追跡（`r asn_stat(res, "mc/time@group=training/pre-follow")`）の得点は事前より高く，事後と追跡の間に差はなかった（`r asn_stat(res, "mc/time@group=training/post-follow")`）．
 >
-> 群の単純主効果は，事前では有意でなかった（`r asn_stat(res, "simple/group@time=pre")`）が，事後（`r asn_stat(res, "simple/group@time=post")`）と追跡（`r asn_stat(res, "simple/group@time=follow")`）では有意であり，訓練群の得点が統制群より高かった．
+> 群の単純主効果は，事前では有意でなかった（`r asn_stat(res, "simple/group@time=pre")`）．事後では有意であり（`r asn_stat(res, "simple/group@time=post")`），訓練群（`r asn_stat(res, "desc/group=training,time=post")`）の得点が統制群（`r asn_stat(res, "desc/group=control,time=post")`）より高かった（`r asn_stat(res, "diff/group@time=post/training-control")`）．追跡でも同じく有意であり（`r asn_stat(res, "simple/group@time=follow")`），訓練群の得点が高かった（`r asn_stat(res, "diff/group@time=follow/training-control")`）．
 
 この例は，交互作用の分解を「時期の効果を群ごとに」と「群の差を時期ごとに」の両方で書いています．仮説に近いほう（この例なら「訓練群だけ伸びたか」なので時期の効果）だけを書く形もあります．
 
@@ -175,6 +186,14 @@ asn_fig(res, "mc/time@group=training", error = "cind")
 ```
 
 2 つ目の図は，訓練群の多重比較の図です．有意な差のある組を線と星で結んでいます（`sig_lines = FALSE` で消せます）．
+
+評定尺度やテストの点のように，得点の範囲が決まっているときは，`y_range` で縦軸をその範囲にできます．`anovasan()` に書けば，すべての図に効きます．
+
+```{r, fig.alt = "縦軸を 0〜20 点にした，時期ごとの得点の平均の図．"}
+asn_fig(res, "desc", y_range = c(0, 20))   # 例: 0〜20 点のテスト
+```
+
+範囲を超えるエラーバーは範囲の端で切り（天井効果・床効果のときに，ありえない値までバーが伸びないように），図の注に範囲と，実際の得点の最小値・最大値を書きます．
 
 ## 自分のデータで使うとき
 
