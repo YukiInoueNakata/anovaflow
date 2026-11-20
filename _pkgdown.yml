@@ -1,4 +1,4 @@
-url: https://yukiinouenakata.github.io/anovasan/
+url: https://yukiinouenakata.github.io/anovaflow/
 destination: site
 lang: ja
 
@@ -12,7 +12,7 @@ navbar:
   components:
     intro:
       text: はじめに
-      href: articles/anovasan.html
+      href: articles/anovaflow.html
     designs:
       text: 計画ごとの使い方
       menu:
@@ -56,7 +56,7 @@ navbar:
       text: English
       menu:
         - text: "Getting started"
-          href: articles/anovasan-en.html
+          href: articles/anovaflow-en.html
         - text: "---"
         - text: "Designs"
         - text: "One-way between-subjects"
@@ -96,42 +96,42 @@ reference:
   - title: 分析（Analysis）
     desc: データの確認と分散分析．下位検定（多重比較・単純主効果・単純単純主効果）まで一括で行う．
     contents:
-      - anovasan
-      - asn_check
+      - anovaflow
+      - anovaflow_check
   - title: 結果の取り出し（Results）
     desc: 結果の一覧と，インラインで使う統計値の 1 行．
     contents:
-      - asn_list
-      - asn_stat
+      - anovaflow_list
+      - anovaflow_stat
   - title: 表と図（Tables and figures）
     desc: APA と日本心理学会の形の表（gt）と図（ggplot2），R Markdown の見出しつきの出力．
     contents:
-      - asn_table
-      - asn_fig
-      - asn_report
+      - anovaflow_table
+      - anovaflow_fig
+      - anovaflow_report
   - title: 書き出し（Saving）
     desc: Word・Excel・SVG・PNG への書き出し．
     contents:
-      - asn_save
-      - asn_save_all
+      - anovaflow_save
+      - anovaflow_save_all
   - title: 表示のラベル（Labels）
     desc: 要因名・水準名の表示を付け替える（数値と ID は変わらない）．
     contents:
-      - asn_relabel
-      - asn_label_template
+      - anovaflow_relabel
+      - anovaflow_label_template
   - title: データとパッケージ（Data and package）
     contents:
-      - asn_example
-      - asn_between
-      - asn_within2
-      - asn_within3
-      - anovasan-package
+      - anovaflow_example
+      - anovaflow_between
+      - anovaflow_within2
+      - anovaflow_within3
+      - anovaflow-package
 
 articles:
   - title: はじめに（Getting started）
     navbar: ~
     contents:
-      - anovasan
+      - anovaflow
   - title: 計画ごとの使い方（Designs）
     navbar: ~
     contents:
@@ -156,7 +156,7 @@ articles:
   - title: English
     navbar: ~
     contents:
-      - anovasan-en
+      - anovaflow-en
       - articles/design-1b-en
       - articles/design-1w-en
       - articles/design-2b-en

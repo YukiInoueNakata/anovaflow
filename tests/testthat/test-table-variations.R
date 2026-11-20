@@ -43,7 +43,7 @@ var_res <- function(key, lang) {
   b <- names(spec)[kind == "b"]
   w <- names(spec)[kind == "w"]
   d <- var_data(spec, seed = match(key, names(var_designs)))
-  anovasan(d, dv = "y", between = if (length(b)) b else NULL, within = if (length(w)) w else NULL, id = "s",
+  anovaflow(d, dv = "y", between = if (length(b)) b else NULL, within = if (length(w)) w else NULL, id = "s",
            format = "long", lang = lang)
 }
 
@@ -58,20 +58,20 @@ var_layouts <- function(f) {
 # 行・列の要因を名前の文字列で渡す（空なら引数ごと省く）
 var_table <- function(res, rows, cols, ...) {
   if (length(rows) && length(cols)) {
-    asn_table(res, "desc", table_rows = all_of(rows), table_cols = all_of(cols), ...)
+    anovaflow_table(res, "desc", table_rows = all_of(rows), table_cols = all_of(cols), ...)
   } else if (length(rows)) {
-    asn_table(res, "desc", table_rows = all_of(rows), ...)
+    anovaflow_table(res, "desc", table_rows = all_of(rows), ...)
   } else {
-    asn_table(res, "desc", table_cols = all_of(cols), ...)
+    anovaflow_table(res, "desc", table_cols = all_of(cols), ...)
   }
 }
 var_save <- function(res, file, rows, cols, ...) {
   if (length(rows) && length(cols)) {
-    asn_save(res, "desc", file, table_rows = all_of(rows), table_cols = all_of(cols), ...)
+    anovaflow_save(res, "desc", file, table_rows = all_of(rows), table_cols = all_of(cols), ...)
   } else if (length(rows)) {
-    asn_save(res, "desc", file, table_rows = all_of(rows), ...)
+    anovaflow_save(res, "desc", file, table_rows = all_of(rows), ...)
   } else {
-    asn_save(res, "desc", file, table_cols = all_of(cols), ...)
+    anovaflow_save(res, "desc", file, table_cols = all_of(cols), ...)
   }
 }
 
@@ -113,7 +113,7 @@ test_that("descriptive tables keep their shape over designs, layouts, languages 
           if (length(lay$cols)) {
             # 要因名の列は行の見出しのすぐ右．列の要因名はすべて，その段（level）に 1 つずつ
             expect_equal(names(d)[n_stub + 1], ".fh", info = info)
-            expect_equal(anovasan:::.asn_table_side_col(g), n_stub + 1L, info = info)
+            expect_equal(anovaflow:::.anovaflow_table_side_col(g), n_stub + 1L, info = info)
             fh <- sp[startsWith(sp$spanner_id, "fh_"), ]
             expect_setequal(vapply(fh$spanner_label, as.character, ""), lay$cols)
             expect_equal(sort(fh$spanner_level), seq_along(lay$cols), info = info)
@@ -126,7 +126,7 @@ test_that("descriptive tables keep their shape over designs, layouts, languages 
             expect_false(".fh" %in% names(d), info = info)
           }
           # 行の要因が 2 つ以上なら，一番外側の要因の水準の変わり目（水準の数 - 1 か所）の上を空ける
-          gap_rows <- anovasan:::.asn_table_row_gap(g)
+          gap_rows <- anovaflow:::.anovaflow_table_row_gap(g)
           if (length(lay$rows) >= 2) {
             expect_length(gap_rows, nlev[[lay$rows[1]]] - 1)
             expect_true(all(gap_rows <= nrow(d)), info = info)
@@ -152,7 +152,7 @@ test_that("descriptive tables keep their shape over designs, layouts, languages 
 test_that("Word tables are well formed over designs, layouts, languages and stats", {
   skip_on_cran()
   skip_if_not_installed("zip")
-  dir <- tempfile("asn_var_")
+  dir <- tempfile("anovaflow_var_")
   dir.create(dir)
   read_doc <- function(f) {
     ex <- tempfile("x_")

@@ -4,53 +4,53 @@ title: "データの形と読み込み"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "ja", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
 ## 1. データの 2 つの形: wide と long
 
-分散分析のデータには，大きく 2 つの形があります．anovasan はどちらも受け付け，同じデータなら同じ結果を返します．
+分散分析のデータには，大きく 2 つの形があります．anovaflow はどちらも受け付け，同じデータなら同じ結果を返します．
 
-- **wide（横長）**: 1 行が 1 人．被験者内の条件（例: 事前・事後・追跡）が列に並びます．1 人分が 1 行に収まるので入力と見渡しが楽で，Excel・SPSS・ANOVA君と同じ形です．anovasan の既定です．
+- **wide（横長）**: 1 行が 1 人．被験者内の条件（例: 事前・事後・追跡）が列に並びます．1 人分が 1 行に収まるので入力と見渡しが楽で，Excel・SPSS・ANOVA君と同じ形です．anovaflow の既定です．
 - **long（縦長）**: 1 行が「1 人 × 1 条件」．被験者・条件・得点がそれぞれ列になります．条件が増えても列は増えず，tidyverse・ggplot2・afex・混合モデルはこの形を使います（tidy なデータとも呼ばれます）．
 
 被験者間の要因だけの計画（1 人を 1 回だけ測る）では，1 行が 1 人なので，wide と long の区別はありません．
 
 ### 同じデータを 2 つの形で
 
-例のデータ `asn_example` は wide の形です．
+例のデータ `anovaflow_example` は wide の形です．
 
 ```{r}
-head(asn_example)
+head(anovaflow_example)
 ```
 
 同じデータを long の形にすると，次のようになります（1 人が 3 行になります）．
 
 ```{r}
 long <- data.frame(
-  id    = rep(asn_example$id, times = 3),
-  group = rep(asn_example$group, times = 3),
-  time  = rep(c("pre", "post", "follow"), each = nrow(asn_example)),
-  score = c(asn_example$pre, asn_example$post, asn_example$follow)
+  id    = rep(anovaflow_example$id, times = 3),
+  group = rep(anovaflow_example$group, times = 3),
+  time  = rep(c("pre", "post", "follow"), each = nrow(anovaflow_example)),
+  score = c(anovaflow_example$pre, anovaflow_example$post, anovaflow_example$follow)
 )
 head(long[order(long$id), ])
 ```
 
-tidyr を使うなら `tidyr::pivot_longer(asn_example, cols = pre:follow, names_to = "time", values_to = "score")` でも同じ形になります．
+tidyr を使うなら `tidyr::pivot_longer(anovaflow_example, cols = pre:follow, names_to = "time", values_to = "score")` でも同じ形になります．
 
 wide と long のどちらで渡しても，分析の結果は同じです．
 
 ```{r}
-res_wide <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+res_wide <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                      within_names = "time")
-res_long <- anovasan(long, dv = score, between = group, within = time, id = id,
+res_long <- anovaflow(long, dv = score, between = group, within = time, id = id,
                      format = "long")
-asn_stat(res_wide, "anova/group:time")
-asn_stat(res_long, "anova/group:time")
+anovaflow_stat(res_wide, "anova/group:time")
+anovaflow_stat(res_long, "anova/group:time")
 ```
 
 ### 指定の違い
@@ -71,7 +71,7 @@ asn_stat(res_long, "anova/group:time")
 - 1 行目は列の名前にします．列の名前は半角の英数字と `_` にしておくと安心です（`id`，`group`，`pre` など）．数字で始めないでください．
 - 1 行に 1 人（wide）か，1 行に 1 人 × 1 条件（long）にします．
 - 欠けた値は空のセルにします．`NA` と書いても構いません．
-- 得点のセルには数字だけを入れます．全角の数字・「欠席」などの文字・`1,234` のようなカンマは，`asn_check()` が見つけて知らせます．
+- 得点のセルには数字だけを入れます．全角の数字・「欠席」などの文字・`1,234` のようなカンマは，`anovaflow_check()` が見つけて知らせます．
 
 ### CSV を読み込む
 
@@ -103,22 +103,22 @@ head(mydata)   # 最初の 6 行
 str(mydata)    # 列の名前と種類（数値は num か int，文字は chr）
 ```
 
-得点の列が `chr`（文字）になっていたら，どこかに数字でない値が混ざっています．`asn_check()` で場所を確かめてください．
+得点の列が `chr`（文字）になっていたら，どこかに数字でない値が混ざっています．`anovaflow_check()` で場所を確かめてください．
 
 ## 3. 被験者内の要因が 2 つ以上のとき（wide）
 
-wide のデータでは，列の名前に水準を書いておくと，anovasan が要因と水準を読み取ります．
+wide のデータでは，列の名前に水準を書いておくと，anovaflow が要因と水準を読み取ります．
 
 ### 列の名前を `_` で区切る（いちばん簡単）
 
 要因が 2 つ（例: 単語の種類 × 遅延）なら，列の名前を「要因1の水準_要因2の水準」にします．
 
 ```{r}
-names(asn_within2)
+names(anovaflow_within2)
 ```
 
 ```{r, eval = FALSE}
-anovasan(asn_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,
+anovaflow(anovaflow_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,
          within_names = c("word", "delay"))
 ```
 
@@ -129,7 +129,7 @@ anovasan(asn_within2, dv = recall, within = concrete_immediate:abstract_week, id
 列の名前が `b1c1`，`b1c2`，`b2c1`，`b2c2` のように区切り無しでつながっているときは，正規表現で分け方を書きます．`( )` で囲んだ部分が，それぞれの要因の水準になります．
 
 ```{r, eval = FALSE}
-anovasan(mydata, within = b1c1:b2c2, id = id, within_names = c("B", "C"),
+anovaflow(mydata, within = b1c1:b2c2, id = id, within_names = c("B", "C"),
          names_pattern = "(b[0-9])(c[0-9])")
 ```
 
@@ -141,7 +141,7 @@ anovasan(mydata, within = b1c1:b2c2, id = id, within_names = c("B", "C"),
 tab <- data.frame(column = c("q1", "q2", "q3", "q4"),
                   word   = c("concrete", "concrete", "abstract", "abstract"),
                   delay  = c("immediate", "week", "immediate", "week"))
-anovasan(mydata, within = q1:q4, id = id, within_names = c("word", "delay"), columns = tab)
+anovaflow(mydata, within = q1:q4, id = id, within_names = c("word", "delay"), columns = tab)
 # CSV に書いたときは columns = "対応表.csv"
 ```
 
@@ -150,11 +150,11 @@ anovasan(mydata, within = q1:q4, id = id, within_names = c("word", "delay"), col
 列が「要因1 の水準ごとに，要因2 の水準を順に」並んでいるなら，水準の名前だけを渡す方法もあります．
 
 ```{r, eval = FALSE}
-anovasan(mydata, within = q1:q4, id = id,
+anovaflow(mydata, within = q1:q4, id = id,
          within_levels = list(word = c("concrete", "abstract"), delay = c("immediate", "week")))
 ```
 
-この場合，`q1` = concrete・immediate，`q2` = concrete・week，`q3` = abstract・immediate，`q4` = abstract・week です．どの方法でも，`asn_check()` の「列と条件の対応」で必ず確かめてください．
+この場合，`q1` = concrete・immediate，`q2` = concrete・week，`q3` = abstract・immediate，`q4` = abstract・week です．どの方法でも，`anovaflow_check()` の「列と条件の対応」で必ず確かめてください．
 
 ## 4. 従属変数が 2 つ以上のとき
 

@@ -1,4 +1,4 @@
-Package: anovasan
+Package: anovaflow
 Title: Factorial ANOVA with Automatic Follow-Up Tests in the Style of 'anovakun'
 Version: 0.9.1
 Authors@R:
@@ -14,8 +14,8 @@ Description: Runs factorial analysis of variance for between-subjects,
     or long data specified by variable names, returns tidy results, and
     produces APA-style tables and figures and inline statistics for
     R Markdown.
-URL: https://github.com/YukiInoueNakata/anovasan, https://yukiinouenakata.github.io/anovasan/
-BugReports: https://github.com/YukiInoueNakata/anovasan/issues
+URL: https://github.com/YukiInoueNakata/anovaflow, https://yukiinouenakata.github.io/anovaflow/
+BugReports: https://github.com/YukiInoueNakata/anovaflow/issues
 License: GPL (>= 3)
 Encoding: UTF-8
 Language: en-US

@@ -4,7 +4,7 @@
 # タイトルの上には引かない．本体の横線は引かない．タイトルは本文と同じ大きさで左に寄せる．
 # 太さは手びき（2022）の見本の表（見本 3.2・3.3・4.2）に合わせ，いちばん上だけ太く（0.71 pt），
 # ほか（列の見出しの下・まとまりの見出しの下・表の最後）は細く（0.34 pt）．表の最後の線は注の上に引く
-.asn_gt_apa <- function(g) {
+.anovaflow_gt_apa <- function(g) {
   gt::tab_options(g,
                   table.border.top.style = "none",
                   heading.title.font.size = gt::px(14), heading.subtitle.font.size = gt::px(14),
@@ -25,7 +25,7 @@
 }
 
 # すき間の幅（mm）を c(outer =, inner =) にそろえる．1 つの値（名前の有無を問わない）は両方に使う
-.asn_gap_widths <- function(gap) {
+.anovaflow_gap_widths <- function(gap) {
   if (!is.numeric(gap) || !length(gap) || length(gap) > 2 || anyNA(gap) || any(gap < 0)) {
     stop("'gap' must be one or two non-negative numbers (mm), e.g. 2 or c(outer = 3, inner = 1.5).", call. = FALSE)
   }
@@ -38,7 +38,7 @@
 
 # ラベル（水準名・要因名・従属変数名）を Markdown に入れる前に，Markdown として読まれる文字を無効にする
 # （"1. low" が番号付きの箇条書きに，"x*y*z" が斜体に，"<x>" が HTML の札として消えるのを防ぐ）
-.asn_md_escape <- function(x) {
+.anovaflow_md_escape <- function(x) {
   x <- gsub("([\\\\`*_{}\\[\\]<>#|~])", "\\\\\\1", x, perl = TRUE)
   x <- sub("^(\\s*)(\\d+)([.)])", "\\1\\2\\\\\\3", x, perl = TRUE)   # 行の頭の "1." "1)"
   sub("^(\\s*)([-+])(\\s)", "\\1\\\\\\2\\3", x, perl = TRUE)        # 行の頭の "- " "+ "
@@ -48,11 +48,11 @@
 # 先頭の語，コロンの後の語，4 文字以上の語と主な語は頭を大文字に，3 文字以下の冠詞・接続詞・前置詞は小文字のまま．
 # 要因名・従属変数名・水準名も同じ規則で頭だけ大文字にする．大文字を含む語（pH・iPhone・SD）と，文字で始まらない
 # 語（(*N* など）は書いたとおり．ハイフンでつないだ語はそれぞれの部分に当てる（Self-Report）．
-# 利用者が title = で渡した文字には当てない．options(anovasan.title_case = FALSE) で止められる
-# 名前の語には .asn_tn() で印（\001）を付けておき，小さい語の規則を当てない（要因名 "a" が冠詞と取り違えられて
+# 利用者が title = で渡した文字には当てない．options(anovaflow.title_case = FALSE) で止められる
+# 名前の語には .anovaflow_tn() で印（\001）を付けておき，小さい語の規則を当てない（要因名 "a" が冠詞と取り違えられて
 # "by a and Time" になったため．Word の確認で見つけた）．印はここで必ず外す
-.asn_title_case <- function(x, lang = "en") {
-  if (lang != "en" || !isTRUE(getOption("anovasan.title_case", TRUE))) return(gsub("\001", "", x, fixed = TRUE))
+.anovaflow_title_case <- function(x, lang = "en") {
+  if (lang != "en" || !isTRUE(getOption("anovaflow.title_case", TRUE))) return(gsub("\001", "", x, fixed = TRUE))
   minor <- c("a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet", "as", "at", "by", "in", "of", "off",
              "on", "per", "to", "up", "via", "vs", "vs.")
   cap <- function(w) {   # 頭の括弧・引用符の後の最初の字
@@ -81,13 +81,13 @@
 # タイトルに入れる名前（要因名・従属変数名・水準名）の最初の語に印を付ける（英語のときだけ．印の付いた文字には
 # 付け直さない）．印の語は小さい語でも頭を大文字にする（要因名 "a" を冠詞と取り違えない）．2 語目より後は
 # 小さい語の規則に従う（"number of errors" → "Number of Errors"）
-.asn_tn <- function(x, lang = "en") {
+.anovaflow_tn <- function(x, lang = "en") {
   if (lang != "en") return(x)
   ifelse(grepl("\001", x, fixed = TRUE), x, sub("^(\\s*)(?=\\S)", "\\1\001", x, perl = TRUE))
 }
 
 # 要因名などを並べる（英語は "A and B"・"A, B, and C"，日本語は中黒）
-.asn_join_names <- function(x, lang = "en") {
+.anovaflow_join_names <- function(x, lang = "en") {
   if (lang == "ja") return(paste(x, collapse = "\u30fb"))
   n <- length(x)
   if (n <= 2) paste(x, collapse = " and ") else paste0(paste(x[-n], collapse = ", "), ", and ", x[n])
@@ -95,31 +95,31 @@
 
 # 表のタイトル: text が NULL なら key の雛形から作る．FALSE なら付けない．
 # title_n = TRUE なら後ろに (N = ●) を付ける（N は斜体）．英語（APA）はタイトル全体を斜体にする
-.asn_title <- function(text, n = NULL, lang = "en", title_n = TRUE) {
+.anovaflow_title <- function(text, n = NULL, lang = "en", title_n = TRUE) {
   if (isFALSE(text) || is.null(text)) return(NULL)
   ntxt <- if (title_n && !is.null(n) && !is.na(n)) {
     if (lang == "ja") paste0("\uff08*N* = ", n, "\uff09") else paste0(" (*N* = ", n, ")")
   } else ""
   if (lang == "ja") gt::md(paste0(text, ntxt)) else gt::md(paste0("*", text, gsub("*", "", ntxt, fixed = TRUE), "*"))
 }
-.asn_add_title <- function(g, title) if (is.null(title)) g else gt::tab_header(g, title = title)
+.anovaflow_add_title <- function(g, title) if (is.null(title)) g else gt::tab_header(g, title = title)
 
 # 仕上げ:
 # - style = "jpa": 日本心理学会の手びき（2022）の見本どおり，いちばん上の線だけ太く．
 #   style = "apa": APA Style の見本どおり，線はすべて同じ細さ．
 # - number: 表の番号の行をタイトルの上に出す（APA と日本心理学会の手びきの形．タイトルはその下の行）．APA は太字，jpa は細字．
 #   TRUE（既定）は番号を空けた "Table"（文書の側で番号を入れる），数か文字は "Table 1"，FALSE か NULL は出さない．
-#   既定は options(anovasan.number = FALSE) で変えられる
+#   既定は options(anovaflow.number = FALSE) で変えられる
 # - font: c(英数字の字体, 日本語の字体)．HTML では後ろに Mac の明朝体と serif を足す．Word では R/docx.R が
 #   前の 2 つを rFonts（ascii・hAnsi と eastAsia）に書く
-.asn_finish_table <- function(g, style = "jpa", number = NULL, stub_label = NULL, font = NULL) {
+.anovaflow_finish_table <- function(g, style = "jpa", number = NULL, stub_label = NULL, font = NULL) {
   if (length(font)) {
     if (!is.character(font) || length(font) != 2 || anyNA(font)) {
       stop("'font' must be two font names: c(Latin, Japanese), or NULL.", call. = FALSE)
     }
     stack <- unique(c(font, "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "serif"))
     g <- gt::opt_table_font(g, font = stack, add = FALSE)
-    g <- .asn_set_docx_info(g, fonts = unname(font))   # Word には指定どおりの組を書く（HTML の並びは重複を除く）
+    g <- .anovaflow_set_docx_info(g, fonts = unname(font))   # Word には指定どおりの組を書く（HTML の並びは重複を除く）
   }
   # 主な見出しの列（効果・ペア．記述統計は左端の列）の見出しの差し替え（例: "変動因"）
   if (!is.null(stub_label)) {
@@ -138,7 +138,7 @@
   g
 }
 
-.asn_num <- function(x, digits = 2) ifelse(is.na(x), "", formatC(x, digits = digits, format = "f"))
+.anovaflow_num <- function(x, digits = 2) ifelse(is.na(x), "", formatC(x, digits = digits, format = "f"))
 
 # 記述統計の表
 # - 行と列に置く要因: table_rows・table_cols（書いた順に外側 → 内側）．既定は被験者間を行，被験者内を列．
@@ -146,7 +146,7 @@
 # - stats: "side"（M と SD を横に並べる）・"stack"（SD を括弧で次の行）・"cell"（"3.25 (0.84)" を 1 つのセル）．
 # - (n = ●): 被験者間の要因を行に置いたら行の見出しの下，列に置いたら一番内側の見出しの下に書く．
 # - spanner_lines = FALSE で，まとまりの見出しの下の線を消す．
-.asn_table_desc <- function(r, design, show_n = TRUE, digits = 2, lang = "en", lab = NULL, table_rows = NULL,
+.anovaflow_table_desc <- function(r, design, show_n = TRUE, digits = 2, lang = "en", lab = NULL, table_rows = NULL,
                             table_cols = NULL, stats = c("side", "stack", "cell"), spanner_lines = TRUE,
                             gap = 2, factor_heads = c("side", "combined", "each"), title = NULL, title_n = TRUE) {
   stats <- match.arg(stats)
@@ -176,7 +176,7 @@
     }
   }
   d <- as.data.frame(r$desc)
-  # 従属変数をまとめた表（.asn_table_desc_multi）では，人と従属変数の組ごとに 1 行（.dv の列がある）
+  # 従属変数をまとめた表（.anovaflow_table_desc_multi）では，人と従属変数の組ごとに 1 行（.dv の列がある）
   multi <- ".dv" %in% names(r$data)
   key <- if (multi) paste(r$data$.dv, r$data$.id, sep = "\r") else r$data$.id
   ids <- r$data[!duplicated(key), , drop = FALSE]
@@ -208,7 +208,7 @@
   }
   # 行の見出し（要因ごとに 1 列．被験者間の要因があれば一番内側の見出しの下に n）
   stub <- data.frame(row.names = seq_len(n_rows))
-  for (f in rows_f) stub[[paste0(".r_", f)]] <- .asn_md_escape(.asn_lab_level(lab, f, rc[[f]]))
+  for (f in rows_f) stub[[paste0(".r_", f)]] <- .anovaflow_md_escape(.anovaflow_lab_level(lab, f, rc[[f]]))
   n_col <- NULL
   if (show_n && any(rows_f %in% between)) {
     # 一番内側の被験者間の要因の見出しの下に，その組の人数．stack では SD の行の見出しに置く
@@ -240,12 +240,12 @@
     m <- vapply(cells, function(x) x$mean, 1)
     s <- vapply(cells, function(x) x$sd, 1)
     if (stats == "side") {
-      vals[[paste0("M_", j)]] <- .asn_num(m, digits)
-      vals[[paste0("SD_", j)]] <- .asn_num(s, digits)
+      vals[[paste0("M_", j)]] <- .anovaflow_num(m, digits)
+      vals[[paste0("SD_", j)]] <- .anovaflow_num(s, digits)
     } else if (stats == "cell") {
-      vals[[paste0("V_", j)]] <- paste0(.asn_num(m, digits), " (", .asn_num(s, digits), ")")
+      vals[[paste0("V_", j)]] <- paste0(.anovaflow_num(m, digits), " (", .anovaflow_num(s, digits), ")")
     } else {
-      vals[[paste0("V_", j)]] <- as.vector(rbind(.asn_num(m, digits), paste0("(", .asn_num(s, digits), ")")))
+      vals[[paste0("V_", j)]] <- as.vector(rbind(.anovaflow_num(m, digits), paste0("(", .anovaflow_num(s, digits), ")")))
     }
   }
   if (stats == "stack") {
@@ -257,7 +257,7 @@
   if (!ncol(stub)) out <- cbind(data.frame(.r_ = rep("", nrow(out))), out)
   # すき間の列（A 方式）: 列のまとまりの間に中身が空の細い列を挟み，見出しの下の線を切る．
   # 一番外側の要因の水準が変わるところは outer，それより内側だけが変わるところは inner の幅（mm）
-  gap_w <- .asn_gap_widths(gap)
+  gap_w <- .anovaflow_gap_widths(gap)
   gaps <- character(0)
   if (length(cols_f) && n_cols > 1 && any(gap_w > 0)) {
     vc <- function(j) if (stats == "side") c(paste0("M_", j), paste0("SD_", j)) else paste0("V_", j)
@@ -288,7 +288,7 @@
   g <- gt::gt(out)
   stub_cols <- grep("^\\.r_", names(out), value = TRUE)
   g <- gt::fmt_markdown(g, columns = gt::all_of(stub_cols))
-  g <- gt::cols_label(g, .list = stats::setNames(as.list(if (length(rows_f)) .asn_lab_factor(lab, rows_f) else ""),
+  g <- gt::cols_label(g, .list = stats::setNames(as.list(if (length(rows_f)) .anovaflow_lab_factor(lab, rows_f) else ""),
                                                 stub_cols))
   if (side) g <- gt::cols_label(g, .fh = "")
   value_cols <- function(j) if (stats == "side") c(paste0("M_", j), paste0("SD_", j)) else paste0("V_", j)
@@ -332,7 +332,7 @@
       for (k in seq_along(groups)) {
         js <- which(key == groups[k])
         f <- cols_f[depth]
-        label <- .asn_md_escape(.asn_lab_level(lab, f, cc[[f]][js[1]]))
+        label <- .anovaflow_md_escape(.anovaflow_lab_level(lab, f, cc[[f]][js[1]]))
         # (n = ●) は列の被験者間の要因のうち一番内側の段だけ（外側の見出しには書かない）
         if (show_n && identical(f, inner_b) && !any(rows_f %in% between)) {
           nn <- n_of(fs, as.list(cc[js[1], fs, drop = FALSE]))
@@ -347,7 +347,7 @@
                   else rep("", n_cols)
         pg <- unique(parent)
         for (k in seq_along(pg)) {
-          g <- gt::tab_spanner(g, label = .asn_lab_factor(lab, cols_f[depth]),
+          g <- gt::tab_spanner(g, label = .anovaflow_lab_factor(lab, cols_f[depth]),
                                columns = gt::all_of(span_cols(which(parent == pg[k]))),
                                id = paste0("fn", depth, "_", k), level = lev_of(depth) + 1)
         }
@@ -356,11 +356,11 @@
     if (side) {
       # 要因名を，その水準の段と同じ高さに右寄せで置く（線は引かない）
       for (depth in seq_len(L)) {
-        g <- gt::tab_spanner(g, label = .asn_lab_factor(lab, cols_f[depth]), columns = ".fh",
+        g <- gt::tab_spanner(g, label = .anovaflow_lab_factor(lab, cols_f[depth]), columns = ".fh",
                              id = paste0("fh_", depth), level = lev_of(depth))
       }
     } else if (!each) {
-      g <- gt::tab_spanner(g, label = paste(.asn_lab_factor(lab, cols_f), collapse = " / "),
+      g <- gt::tab_spanner(g, label = paste(.anovaflow_lab_factor(lab, cols_f), collapse = " / "),
                            columns = gt::all_of(span_cols(seq_len(n_cols))), id = "sp_top", level = L + 1)
     }
   }
@@ -370,7 +370,7 @@
   if (!spanner_lines || side || length(row_gap)) {
     # HTML・PNG: 見出しの下の線は見出しのセルの中の要素に引かれるので，CSS で消す．CSS はこの表だけに効くよう
     # 表の ID で絞る．ID は表の中身から作る（乱数を使わない．同じ表なら同じ HTML になり，利用者の乱数も動かさない）
-    tid <- paste0("asn", .asn_short_hash(paste(c(names(out), unlist(out, use.names = FALSE), factor_heads, stats,
+    tid <- paste0("asn", .anovaflow_short_hash(paste(c(names(out), unlist(out, use.names = FALSE), factor_heads, stats,
                                                  spanner_lines, gap_w), collapse = "\r")))
     g$`_options`$value[[which(g$`_options`$parameter == "table_id")]] <- tid
     css <- character(0)
@@ -386,7 +386,7 @@
     g <- gt::opt_css(g, css = paste(css, collapse = "\n"))
   }
   # Word の手直し（R/docx.R）に渡す情報は，CSS から読み戻さず，表の属性に持たせる
-  g <- .asn_set_docx_info(g, spanner_lines = spanner_lines, side_col = if (side) n_stub + 1L else NA_integer_,
+  g <- .anovaflow_set_docx_info(g, spanner_lines = spanner_lines, side_col = if (side) n_stub + 1L else NA_integer_,
                           row_gap = as.integer(row_gap))
   # N はタイトルの後ろに書く．タイトルに書かないとき，被験者間の要因が無ければ表の下に書く
   n_in_title <- title_n && !isFALSE(title)
@@ -394,26 +394,26 @@
     g <- gt::tab_source_note(g, gt::md(paste0("*N* = ", r$n)))
   }
   if (is.null(title)) {
-    fs <- .asn_lab_factor(lab, setdiff(all_f, ".dv"))   # 表の並べ方によらず計画の順（従属変数の段は除く）
-    title <- .asn_title_case(sprintf(.asn_tr("title_desc", lang), .asn_tn(.asn_md_escape(.asn_lab_dv(lab, r$dv)), lang),
-                                     .asn_join_names(.asn_tn(.asn_md_escape(fs), lang), lang)), lang)
+    fs <- .anovaflow_lab_factor(lab, setdiff(all_f, ".dv"))   # 表の並べ方によらず計画の順（従属変数の段は除く）
+    title <- .anovaflow_title_case(sprintf(.anovaflow_tr("title_desc", lang), .anovaflow_tn(.anovaflow_md_escape(.anovaflow_lab_dv(lab, r$dv)), lang),
+                                     .anovaflow_join_names(.anovaflow_tn(.anovaflow_md_escape(fs), lang), lang)), lang)
   }
-  g <- .asn_add_title(g, .asn_title(title, r$n, lang, title_n))
+  g <- .anovaflow_add_title(g, .anovaflow_title(title, r$n, lang, title_n))
   if (length(gaps)) g <- gt::cols_align(g, align = "center", columns = gt::all_of(gaps))
   g <- gt::cols_align(g, align = "center", columns = -gt::all_of(stub_cols))
-  .asn_gt_apa(g)
+  .anovaflow_gt_apa(g)
 }
 
 # 分散分析・単純主効果の F の表
 # group・group_labels: 行のまとまり（従属変数ごと）の番号と，その見出し（Markdown）
-.asn_table_f <- function(src, effect, at, df1, df2, f, p, peta2, title, digits = 2, lang = "en", group = NULL,
+.anovaflow_table_f <- function(src, effect, at, df1, df2, f, p, peta2, title, digits = 2, lang = "en", group = NULL,
                          group_labels = NULL) {
   out <- data.frame(effect = effect, stringsAsFactors = FALSE)
   if (!is.null(at)) out$at <- at
-  out$df <- paste0(.asn_fmt_df(df1), ", ", .asn_fmt_df(df2))
-  out$F <- .asn_num(f, digits)
-  out$p <- .asn_p_txt(p)
-  out$peta2 <- .asn_strip0(.asn_num(peta2, digits))
+  out$df <- paste0(.anovaflow_fmt_df(df1), ", ", .anovaflow_fmt_df(df2))
+  out$F <- .anovaflow_num(f, digits)
+  out$p <- .anovaflow_p_txt(p)
+  out$peta2 <- .anovaflow_strip0(.anovaflow_num(peta2, digits))
   g <- gt::gt(out)
   if (!is.null(group)) {
     for (i in seq_along(group_labels)) {
@@ -421,38 +421,38 @@
     }
     g <- gt::row_group_order(g, paste0("grp", seq_along(group_labels)))
   }
-  labs <- list(effect = .asn_tr("source", lang), df = gt::md("*df*"), F = gt::md("*F*"), p = gt::md("*p*"),
+  labs <- list(effect = .anovaflow_tr("source", lang), df = gt::md("*df*"), F = gt::md("*F*"), p = gt::md("*p*"),
                peta2 = gt::md("*\u03b7*<sub>p</sub><sup>2</sup>"))
-  if (!is.null(at)) labs$at <- .asn_tr("at_col", lang)
+  if (!is.null(at)) labs$at <- .anovaflow_tr("at_col", lang)
   g <- gt::cols_label(g, .list = labs)
-  g <- .asn_add_title(g, title)
+  g <- .anovaflow_add_title(g, title)
   g <- gt::cols_align(g, align = "center", columns = -c("effect", if (!is.null(at)) "at"))
-  .asn_gt_apa(g)
+  .anovaflow_gt_apa(g)
 }
 
-.asn_table_mc <- function(m, title, digits = 2, lang = "en", lab = NULL) {
-  at <- vapply(m$at, function(a) .asn_lab_at(lab, a), "")
+.anovaflow_table_mc <- function(m, title, digits = 2, lang = "en", lab = NULL) {
+  at <- vapply(m$at, function(a) .anovaflow_lab_at(lab, a), "")
   f <- m$effect[1]
-  out <- data.frame(at = at, pair = paste(.asn_lab_level(lab, f, m$level1), "-", .asn_lab_level(lab, f, m$level2)),
-                    diff = .asn_num(m$difference, digits),
-                    t = .asn_num(abs(m$t), digits), df = .asn_fmt_df(m$df), p = .asn_p_txt(m$p),
-                    p_adj = .asn_p_txt(m$p_adj), stringsAsFactors = FALSE)
+  out <- data.frame(at = at, pair = paste(.anovaflow_lab_level(lab, f, m$level1), "-", .anovaflow_lab_level(lab, f, m$level2)),
+                    diff = .anovaflow_num(m$difference, digits),
+                    t = .anovaflow_num(abs(m$t), digits), df = .anovaflow_fmt_df(m$df), p = .anovaflow_p_txt(m$p),
+                    p_adj = .anovaflow_p_txt(m$p_adj), stringsAsFactors = FALSE)
   if (all(at == "")) out$at <- NULL
   g <- gt::gt(out)
-  labs <- list(pair = .asn_tr("pair", lang), diff = "Diff.", t = gt::md("*t*"), df = gt::md("*df*"), p = gt::md("*p*"),
+  labs <- list(pair = .anovaflow_tr("pair", lang), diff = "Diff.", t = gt::md("*t*"), df = gt::md("*df*"), p = gt::md("*p*"),
                p_adj = gt::md("*p*<sub>adj</sub>"))
-  if (!is.null(out$at)) labs$at <- .asn_tr("at_col", lang)
+  if (!is.null(out$at)) labs$at <- .anovaflow_tr("at_col", lang)
   g <- gt::cols_label(g, .list = labs)
-  g <- .asn_add_title(g, title)
-  g <- gt::tab_source_note(g, paste0(.asn_tr("adjust", lang), ": ", .asn_tr(paste0("adj_", m$adjust[1]), lang),
-                                     if (m$statistic[1] == "welch") paste0("; ", .asn_tr("welch_used", lang))))
+  g <- .anovaflow_add_title(g, title)
+  g <- gt::tab_source_note(g, paste0(.anovaflow_tr("adjust", lang), ": ", .anovaflow_tr(paste0("adj_", m$adjust[1]), lang),
+                                     if (m$statistic[1] == "welch") paste0("; ", .anovaflow_tr("welch_used", lang))))
   g <- gt::cols_align(g, align = "center", columns = -c("pair", if (!is.null(out$at)) "at"))
-  .asn_gt_apa(g)
+  .anovaflow_gt_apa(g)
 }
 
 #' Table of a result
 #'
-#' Returns an APA-style gt table for a result ID from [asn_list()]: descriptive
+#' Returns an APA-style gt table for a result ID from [anovaflow_list()]: descriptive
 #' statistics (`"desc"`), the ANOVA table (`"anova"` or one effect), simple effects
 #' (`"simple/time@*"` or one test) or multiple comparisons (`"mc/time"`, one pair, ...).
 #'
@@ -463,7 +463,7 @@
 #' (in the notes, or in the group headings of the ANOVA table), and the n of the groups moves to
 #' the notes when it differs.
 #'
-#' @inheritParams asn_stat
+#' @inheritParams anovaflow_stat
 #' @param show_n Show (n = ...) under between-subjects conditions in the descriptive table.
 #' @param table_rows,table_cols Factors for the rows and the columns of the descriptive table
 #'   (outer to inner; bare names or strings). By default between-subjects factors are rows and
@@ -487,7 +487,7 @@
 #' @param number Table number line above the title (bold in `"apa"`), as in APA Style and the
 #'   Japanese Psychological Association's manual. `TRUE` (default) gives "Table" without a number
 #'   (to be numbered in the document), a number gives "Table 1", and `FALSE` gives no line. The
-#'   default can be changed with `options(anovasan.number = FALSE)`.
+#'   default can be changed with `options(anovaflow.number = FALSE)`.
 #' @param stub_label Heading of the effect or pair column (the leftmost column of descriptive tables), replacing the default (`"Source"` in ANOVA and
 #'   simple-effect tables, `"Pair"` in multiple comparisons, the factor name in descriptive tables).
 #' @param font Fonts: `c(latin, ja)`, the font for Latin letters and numbers and the font for Japanese.
@@ -496,97 +496,97 @@
 #' @param digits Number of decimals.
 #' @return A `gt_tbl` object.
 #' @examples
-#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#' res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
 #'                 within_names = "time")
-#' asn_table(res, "desc")
-#' asn_table(res, "desc", stats = "cell")
-#' asn_table(res, "mc/time@group=training")
+#' anovaflow_table(res, "desc")
+#' anovaflow_table(res, "desc", stats = "cell")
+#' anovaflow_table(res, "mc/time@group=training")
 #' @export
-asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pair = NULL, show_n = TRUE,
+anovaflow_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pair = NULL, show_n = TRUE,
                       digits = 2, table_rows = NULL, table_cols = NULL, stats = c("side", "stack", "cell"),
                       spanner_lines = TRUE, gap = 2, factor_heads = c("side", "combined", "each"), title = NULL,
-                      title_n = TRUE, style = c("jpa", "apa"), number = getOption("anovasan.number", TRUE),
+                      title_n = TRUE, style = c("jpa", "apa"), number = getOption("anovaflow.number", TRUE),
                       stub_label = NULL, font = c("Times New Roman", "\u6e38\u660e\u671d")) {
   stats <- match.arg(stats)
   factor_heads <- match.arg(factor_heads)
   style <- match.arg(style)
-  fin <- function(g) .asn_finish_table(g, style, number, stub_label, font)
+  fin <- function(g) .anovaflow_finish_table(g, style, number, stub_label, font)
   tr_q <- rlang::enquo(table_rows)
   tc_q <- rlang::enquo(table_cols)
-  table_rows <- if (rlang::quo_is_null(tr_q)) NULL else .asn_names_of(tr_q, NULL)
-  table_cols <- if (rlang::quo_is_null(tc_q)) NULL else .asn_names_of(tc_q, NULL)
-  stopifnot(inherits(res, "anovasan"))
+  table_rows <- if (rlang::quo_is_null(tr_q)) NULL else .anovaflow_names_of(tr_q, NULL)
+  table_cols <- if (rlang::quo_is_null(tc_q)) NULL else .anovaflow_names_of(tc_q, NULL)
+  stopifnot(inherits(res, "anovaflow"))
   lang <- res$settings$lang
   # 従属変数が複数で dv を指定しない（2 つ以上指定した）記述統計と分散分析表は，1 つの表にまとめる
-  multi <- .asn_multi_dvs(res, id, dv)
+  multi <- .anovaflow_multi_dvs(res, id, dv)
   if (!is.null(multi)) {
     if (id == "desc") {
-      return(fin(.asn_table_desc_multi(res, multi, res$labels, lang, title = title, title_n = title_n,
+      return(fin(.anovaflow_table_desc_multi(res, multi, res$labels, lang, title = title, title_n = title_n,
                                        show_n = show_n, digits = digits, table_rows = table_rows,
                                        table_cols = table_cols, stats = stats, spanner_lines = spanner_lines,
                                        gap = gap, factor_heads = factor_heads)))
     }
-    return(fin(.asn_table_anova_multi(res, multi, res$labels, lang, digits = digits, title = title, title_n = title_n)))
+    return(fin(.anovaflow_table_anova_multi(res, multi, res$labels, lang, digits = digits, title = title, title_n = title_n)))
   }
-  sp <- .asn_split_dv(res, id, dv)
+  sp <- .anovaflow_split_dv(res, id, dv)
   if (sp$bare %in% c("desc", "anova")) {
     v <- sp$dv
     id <- sp$bare
     row <- data.frame(id = id, dv = v, kind = id, effect = "", at = "", forms = "table", part = NA, ref = NA)
   } else {
-    row <- .asn_locate(res, id, dv, effect = effect, at = at, pair = pair)
+    row <- .anovaflow_locate(res, id, dv, effect = effect, at = at, pair = pair)
   }
   r <- res$results[[row$dv]]
   lab <- res$labels
-  if (row$kind == "desc") return(fin(.asn_table_desc(r, res$design, show_n = show_n, digits = digits, lang = lang,
+  if (row$kind == "desc") return(fin(.anovaflow_table_desc(r, res$design, show_n = show_n, digits = digits, lang = lang,
                                                  lab = lab, table_rows = table_rows, table_cols = table_cols,
                                                  stats = stats, spanner_lines = spanner_lines, gap = gap,
                                                  factor_heads = factor_heads, title = title, title_n = title_n)))
-  dv_lab <- .asn_tn(.asn_md_escape(.asn_lab_dv(lab, row$dv)), lang)   # タイトル（Markdown）にだけ使う（英語は名前の印つき）
+  dv_lab <- .anovaflow_tn(.anovaflow_md_escape(.anovaflow_lab_dv(lab, row$dv)), lang)   # タイトル（Markdown）にだけ使う（英語は名前の印つき）
   make_title <- function(text, n = NULL) {
     if (isFALSE(title)) return(NULL)
-    .asn_title(if (is.null(title)) .asn_title_case(text, lang) else title, n, lang, title_n)
+    .anovaflow_title(if (is.null(title)) .anovaflow_title_case(text, lang) else title, n, lang, title_n)
   }
   a <- r$anova
   if (row$kind == "anova") {
     k <- if (is.na(row$ref)) which(a$type == "effect" & a$status == "tested") else row$ref
-    return(fin(.asn_table_f(NULL, .asn_lab_effect(lab, a$effect[k]), NULL, a$df_corr[k], a$df_error_corr[k], a$f[k],
+    return(fin(.anovaflow_table_f(NULL, .anovaflow_lab_effect(lab, a$effect[k]), NULL, a$df_corr[k], a$df_error_corr[k], a$f[k],
                         a$p_corr[k], a$peta2[k],
-                        make_title(sprintf(.asn_tr("title_anova", lang), dv_lab), r$n), digits, lang)))
+                        make_title(sprintf(.anovaflow_tr("title_anova", lang), dv_lab), r$n), digits, lang)))
   }
   if (row$kind == "simple") {
     s <- r$simple
     k <- if (!is.na(row$ref)) row$ref else which(s$effect == row$effect)
-    at_txt <- vapply(s$at[k], function(a) .asn_lab_at(lab, a), "")
-    return(fin(.asn_table_f(NULL, .asn_lab_effect(lab, s$effect[k]), at_txt, s$df_corr[k], s$df_error_corr[k], s$f[k], s$p_corr[k],
-                        s$peta2[k], make_title(sprintf(.asn_tr("title_simple", lang), dv_lab)), digits, lang)))
+    at_txt <- vapply(s$at[k], function(a) .anovaflow_lab_at(lab, a), "")
+    return(fin(.anovaflow_table_f(NULL, .anovaflow_lab_effect(lab, s$effect[k]), at_txt, s$df_corr[k], s$df_error_corr[k], s$f[k], s$p_corr[k],
+                        s$peta2[k], make_title(sprintf(.anovaflow_tr("title_simple", lang), dv_lab)), digits, lang)))
   }
   m <- r$mc
   k <- if (row$kind == "pair") row$ref else if (row$at == "*") which(m$effect == row$effect & lengths(m$at) > 0)
-       else which(m$group_id == .asn_strip_dv(row$id, row$dv))
-  eff <- .asn_lab_effect(lab, row$effect)
-  ats <- unique(vapply(m$at[k], function(a) .asn_lab_at(lab, a), ""))
+       else which(m$group_id == .anovaflow_strip_dv(row$id, row$dv))
+  eff <- .anovaflow_lab_effect(lab, row$effect)
+  ats <- unique(vapply(m$at[k], function(a) .anovaflow_lab_at(lab, a), ""))
   if (length(ats) == 1 && nzchar(ats)) eff <- paste0(eff, " (", ats, ")")
-  fin(.asn_table_mc(m[k, ], make_title(sprintf(.asn_tr("title_mc", lang), dv_lab, .asn_tn(.asn_md_escape(eff), lang))), digits, lang, lab))
+  fin(.anovaflow_table_mc(m[k, ], make_title(sprintf(.anovaflow_tr("title_mc", lang), dv_lab, .anovaflow_tn(.anovaflow_md_escape(eff), lang))), digits, lang, lab))
 }
 
 # ---- 従属変数をまとめた表 ----
 # 従属変数が複数あり，id が "desc" か "anova" で，dv を指定しない（または 2 つ以上指定した）とき，まとめる従属変数．
 # まとめないときは NULL
-.asn_multi_dvs <- function(res, id, dv) {
+.anovaflow_multi_dvs <- function(res, id, dv) {
   dvs <- names(res$results)
   if (!id %in% c("desc", "anova") || length(dvs) < 2) return(NULL)
   if (is.null(dv)) return(dvs)
   if (length(dv) < 2) return(NULL)
-  .asn_check_dv(res, dv)   # 無い名前・分析できなかった従属変数（理由を添えて止める）
+  .anovaflow_check_dv(res, dv)   # 無い名前・分析できなかった従属変数（理由を添えて止める）
   dv
 }
 
 # 記述統計: 従属変数を，列のいちばん外側の要因（内部の名前 .dv．見出しは「従属変数」）として扱う．
 # 人数は従属変数ごとに数える（欠損で除いた人が違うことがある）．N が違えば表の注に従属変数ごとの N を書く
-.asn_table_desc_multi <- function(res, dvs, lab, lang, title = NULL, title_n = TRUE, ...) {
+.anovaflow_table_desc_multi <- function(res, dvs, lab, lang, title = NULL, title_n = TRUE, ...) {
   rs <- res$results[dvs]
-  dv_lab <- make.unique(vapply(dvs, function(v) .asn_lab_dv(lab, v), ""), sep = " ")
+  dv_lab <- make.unique(vapply(dvs, function(v) .anovaflow_lab_dv(lab, v), ""), sep = " ")
   bt <- res$design$between
   desc <- do.call(rbind, lapply(seq_along(dvs), function(i) {
     d <- as.data.frame(rs[[i]]$desc)
@@ -601,10 +601,10 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   }))
   ns <- vapply(rs, function(r) r$n, 1)
   same_n <- length(unique(ns)) == 1
-  r <- list(desc = desc, data = data, n = if (same_n) ns[[1]] else NA, dv = .asn_join_names(.asn_tn(dv_lab, lang), lang))
+  r <- list(desc = desc, data = data, n = if (same_n) ns[[1]] else NA, dv = .anovaflow_join_names(.anovaflow_tn(dv_lab, lang), lang))
   design <- res$design
   design$within_levels <- c(list(.dv = dv_lab), design$within_levels)
-  dv_head <- data.frame(kind = "factor", factor = ".dv", level = NA_character_, label = .asn_tr("dv", lang),
+  dv_head <- data.frame(kind = "factor", factor = ".dv", level = NA_character_, label = .anovaflow_tr("dv", lang),
                         stringsAsFactors = FALSE)
   lab2 <- if (is.null(lab)) dv_head else {
     add <- lab[rep(1, 1), , drop = FALSE]
@@ -619,47 +619,47 @@ asn_table <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, pai
   if (length(bt)) {
     cell_n <- lapply(seq_along(dvs), function(i) {
       d <- data[data$.dv == dv_lab[i], , drop = FALSE]
-      key <- do.call(paste, c(lapply(bt, function(f) .asn_lab_level(lab, f, as.character(d[[f]]))), sep = " \u00d7 "))
+      key <- do.call(paste, c(lapply(bt, function(f) .anovaflow_lab_level(lab, f, as.character(d[[f]]))), sep = " \u00d7 "))
       tb <- table(factor(key, levels = unique(key)))
       tb[order(names(tb))]
     })
     if (!all(vapply(cell_n, function(x) identical(x, cell_n[[1]]), TRUE))) {
       args$show_n <- FALSE
-      n_note <- paste0("*n* = ", paste0(.asn_md_escape(dv_lab), ": ",
-                                        vapply(cell_n, function(x) paste0(.asn_md_escape(names(x)), " ", as.integer(x),
+      n_note <- paste0("*n* = ", paste0(.anovaflow_md_escape(dv_lab), ": ",
+                                        vapply(cell_n, function(x) paste0(.anovaflow_md_escape(names(x)), " ", as.integer(x),
                                                                           collapse = ", "), ""),
                                         collapse = "; "))
     }
   }
-  g <- do.call(.asn_table_desc, c(list(r, design, lang = lang, lab = lab2, title = title,
+  g <- do.call(.anovaflow_table_desc, c(list(r, design, lang = lang, lab = lab2, title = title,
                                        title_n = title_n && same_n), args))
   if (!same_n) {
-    g <- gt::tab_source_note(g, gt::md(paste0("*N* = ", paste0(.asn_md_escape(dv_lab), ": ", ns, collapse = ", "))))
+    g <- gt::tab_source_note(g, gt::md(paste0("*N* = ", paste0(.anovaflow_md_escape(dv_lab), ": ", ns, collapse = ", "))))
   }
   if (!is.null(n_note)) g <- gt::tab_source_note(g, gt::md(n_note))
   g
 }
 
 # 分散分析表: 従属変数ごとに行のまとまりを作る（見出しの行に従属変数の名前．N が違えば (N = ●) も）
-.asn_table_anova_multi <- function(res, dvs, lab, lang, digits = 2, title = NULL, title_n = TRUE) {
+.anovaflow_table_anova_multi <- function(res, dvs, lab, lang, digits = 2, title = NULL, title_n = TRUE) {
   rs <- res$results[dvs]
-  dv_lab <- vapply(dvs, function(v) .asn_lab_dv(lab, v), "")
+  dv_lab <- vapply(dvs, function(v) .anovaflow_lab_dv(lab, v), "")
   ns <- vapply(rs, function(r) r$n, 1)
   same_n <- length(unique(ns)) == 1
   parts <- lapply(seq_along(dvs), function(i) {
     a <- rs[[i]]$anova
     k <- which(a$type == "effect" & a$status == "tested")
     # 効果の行は，従属変数の見出しの行より 1 字下げる（全角の空白 U+3000．em スペースは Word で幅が狭かった）
-    data.frame(grp = i, effect = paste0("\u3000", .asn_lab_effect(lab, a$effect[k])), df1 = a$df_corr[k],
+    data.frame(grp = i, effect = paste0("\u3000", .anovaflow_lab_effect(lab, a$effect[k])), df1 = a$df_corr[k],
                df2 = a$df_error_corr[k],
                f = a$f[k], p = a$p_corr[k], peta2 = a$peta2[k], stringsAsFactors = FALSE)
   })
   tb <- do.call(rbind, parts)
-  glab <- .asn_md_escape(dv_lab)
+  glab <- .anovaflow_md_escape(dv_lab)
   if (!same_n) glab <- paste0(glab, " (*N* = ", ns, ")")
-  ttl <- if (isFALSE(title)) NULL else .asn_title(
-    if (is.null(title)) .asn_title_case(sprintf(.asn_tr("title_anova", lang), .asn_join_names(.asn_tn(.asn_md_escape(dv_lab), lang), lang)), lang) else title,
+  ttl <- if (isFALSE(title)) NULL else .anovaflow_title(
+    if (is.null(title)) .anovaflow_title_case(sprintf(.anovaflow_tr("title_anova", lang), .anovaflow_join_names(.anovaflow_tn(.anovaflow_md_escape(dv_lab), lang), lang)), lang) else title,
     if (same_n) ns[[1]] else NULL, lang, title_n)
-  .asn_table_f(NULL, tb$effect, NULL, tb$df1, tb$df2, tb$f, tb$p, tb$peta2, ttl, digits, lang,
+  .anovaflow_table_f(NULL, tb$effect, NULL, tb$df1, tb$df2, tb$f, tb$p, tb$peta2, ttl, digits, lang,
                group = tb$grp, group_labels = glab)
 }

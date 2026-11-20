@@ -1,7 +1,7 @@
 # 入力の準備
 #
 # wide（既定）と long を受け取り，計算に使う long のデータ（被験者 .id・要因・従属変数の列）と，計画・対応表・
-# 型の変換の記録・除いた被験者・セルの人数をまとめる．計算の関数（.asn_anova_core など）はこの long を使う．
+# 型の変換の記録・除いた被験者・セルの人数をまとめる．計算の関数（.anovaflow_anova_core など）はこの long を使う．
 #
 # 変数名は引用符なしでも文字列でも受け取る（tidyselect）．従属変数の名前は，wide で被験者内の要因があるときは
 # 列ではなく名前なので，列として選べなければ書いた名前をそのまま使う．
@@ -9,7 +9,7 @@
 # ---- 名前の取り出し ----
 
 # tidyselect で列名を選ぶ．NULL なら character(0)
-.asn_select <- function(quo, data, arg) {
+.anovaflow_select <- function(quo, data, arg) {
   if (rlang::quo_is_null(quo)) {
     return(character(0))
   }
@@ -21,7 +21,7 @@
 }
 
 # 名前を取り出す（列として選べれば列名，選べなければ書いた記号や文字列）
-.asn_names_of <- function(quo, data) {
+.anovaflow_names_of <- function(quo, data) {
   if (rlang::quo_is_null(quo)) {
     return(character(0))
   }
@@ -43,7 +43,7 @@
 
 # ---- 従属変数の型の変換（1.5b） ----
 
-.asn_missing_tokens <- c("", "NA", "N/A", "n/a", "NaN", "-", "\u6b20\u640d", "\u7121\u56de\u7b54", ".")
+.anovaflow_missing_tokens <- c("", "NA", "N/A", "n/a", "NaN", "-", "\u6b20\u640d", "\u7121\u56de\u7b54", ".")
 
 #' 従属変数の値を数値に直す（内部関数）
 #'
@@ -52,7 +52,7 @@
 #' @param decimal_mark,big_mark カンマを小数点か桁区切りとして読むとき ","
 #' @return list(value = 数値, log = 変換の記録の data.frame（row・original・converted・kind）)
 #' @noRd
-.asn_to_numeric <- function(x, na_strings = character(0), decimal_mark = ".", big_mark = "") {
+.anovaflow_to_numeric <- function(x, na_strings = character(0), decimal_mark = ".", big_mark = "") {
   empty_log <- data.frame(row = integer(0), original = character(0), converted = numeric(0), kind = character(0),
                           stringsAsFactors = FALSE)
   if (is.numeric(x)) {
@@ -69,7 +69,7 @@
             "\uff0e", "\uff0d", "\uff0b", "\uff0c", "\u2212")
   to <- c("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "-", "+", ",", "-")
   for (k in seq_along(from)) s <- gsub(from[k], to[k], s, fixed = TRUE)
-  is_na_tok <- is.na(orig) | s %in% c(.asn_missing_tokens, na_strings)
+  is_na_tok <- is.na(orig) | s %in% c(.anovaflow_missing_tokens, na_strings)
   val <- rep(NA_real_, length(s))
   kind <- rep(NA_character_, length(s))
   has_comma <- grepl(",", s, fixed = TRUE) & !is_na_tok
@@ -95,15 +95,15 @@
 }
 
 # 要因の列: 数値なら因子に直す（記録を返す）．水準の順は factor ならその順，ほかはデータに現れる順
-.asn_as_factor_col <- function(x) {
+.anovaflow_as_factor_col <- function(x) {
   converted <- is.numeric(x)
-  lv <- .asn_between_levels(x)
+  lv <- .anovaflow_between_levels(x)
   list(value = factor(as.character(x), levels = lv), converted = converted)
 }
 
 # ---- wide の列と条件の対応表（1.2） ----
 
-.asn_wide_map <- function(cols, n_dv, dv_names, within_names, names_sep, names_pattern, columns, within_levels) {
+.anovaflow_wide_map <- function(cols, n_dv, dv_names, within_names, names_sep, names_pattern, columns, within_levels) {
   n_f <- length(within_names)
   n_parts <- n_f + if (n_dv > 1) 1L else 0L
   methods <- c(names_pattern = !is.null(names_pattern), columns = !is.null(columns),
@@ -113,7 +113,7 @@
   }
   if (methods[["columns"]]) {
     tab <- if (is.character(columns) && length(columns) == 1) {
-      .asn_read_csv_text(columns)   # 水準名 01 や NA を文字のまま読む．UTF-8 でなければ CP932
+      .anovaflow_read_csv_text(columns)   # 水準名 01 や NA を文字のまま読む．UTF-8 でなければ CP932
     } else {
       as.data.frame(columns, stringsAsFactors = FALSE)
     }
@@ -132,7 +132,7 @@
       stop("'within_levels' must be a named list.", call. = FALSE)
     }
     within_names <- names(within_levels)
-    grid <- .asn_within_cells(within_levels)
+    grid <- .anovaflow_within_cells(within_levels)
     per_dv <- nrow(grid)
     if (length(cols) != per_dv * n_dv) {
       stop(gettextf("%d columns were selected but 'within_levels' implies %d.", length(cols), per_dv * n_dv),
@@ -178,7 +178,7 @@
     stop(gettextf("Two or more columns give the same condition: %s",
                  paste(map$column[duplicated(key) | duplicated(key, fromLast = TRUE)], collapse = ", ")), call. = FALSE)
   }
-  full <- nrow(.asn_within_cells(lv)) * length(dv_names)
+  full <- nrow(.anovaflow_within_cells(lv)) * length(dv_names)
   if (nrow(map) != full) {
     stop("Some combinations of within-subject levels have no column.", call. = FALSE)
   }
@@ -187,18 +187,18 @@
 
 #' 入力を準備する（内部関数）
 #'
-#' @return class "asn_input" のリスト: long（.id・要因・従属変数の列．従属変数ごとの完全ケースの前のもの），
+#' @return class "anovaflow_input" のリスト: long（.id・要因・従属変数の列．従属変数ごとの完全ケースの前のもの），
 #'   design（between・within_levels・dv），map（wide の対応表），conversions（型の変換の記録），
 #'   factor_conversions（数値から因子に直した要因），format
 #' @noRd
-.asn_prepare <- function(data, dv, between, within, id, format = c("wide", "long"), within_names = NULL,
+.anovaflow_prepare <- function(data, dv, between, within, id, format = c("wide", "long"), within_names = NULL,
                          names_sep = "_", names_pattern = NULL, columns = NULL, within_levels = NULL,
                          na_strings = character(0), decimal_mark = ".", big_mark = "") {
   format <- match.arg(format)
   within_guessed <- NULL   # within_names を省いたときに付けた仮の名前
   data <- as.data.frame(data, stringsAsFactors = FALSE)
-  between_n <- .asn_select(between, data, "between")
-  id_n <- .asn_select(id, data, "id")
+  between_n <- .anovaflow_select(between, data, "between")
+  id_n <- .anovaflow_select(id, data, "id")
   if (length(id_n) > 1) stop("'id' must name one column.", call. = FALSE)
   # 同じ列を 2 つの役割に使っていないか
   used_twice <- function(within_cols) {
@@ -215,7 +215,7 @@
   # 対応の違う分析を黙って返す）
   check_names <- function(dv_names, factor_names) {
     bad <- intersect(c(dv_names, factor_names), ".id")
-    if (length(bad)) stop("'.id' is used inside anovasan; rename the variable or factor.", call. = FALSE)
+    if (length(bad)) stop("'.id' is used inside anovaflow; rename the variable or factor.", call. = FALSE)
     both <- intersect(dv_names, c(factor_names, id_n))
     if (length(both)) {
       stop(gettextf("A dependent variable has the same name as a factor or the id: %s", paste(both, collapse = ", ")),
@@ -224,8 +224,8 @@
   }
 
   if (format == "long") {
-    within_n <- .asn_select(within, data, "within")
-    dv_n <- .asn_select(dv, data, "dv")
+    within_n <- .anovaflow_select(within, data, "within")
+    dv_n <- .anovaflow_select(dv, data, "dv")
     if (length(id_n) == 0) stop("'id' is required for long data.", call. = FALSE)
     used_twice(within_n)
     if (length(dv_n) == 0) stop("'dv' is required.", call. = FALSE)
@@ -233,17 +233,17 @@
     long <- data.frame(.id = as.character(data[[id_n]]), stringsAsFactors = FALSE)
     for (f in c(between_n, within_n)) long[[f]] <- data[[f]]
     for (v in dv_n) long[[v]] <- data[[v]]
-    wl <- stats::setNames(lapply(within_n, function(f) .asn_between_levels(data[[f]])), within_n)
+    wl <- stats::setNames(lapply(within_n, function(f) .anovaflow_between_levels(data[[f]])), within_n)
     if (!is.null(within_levels)) {
       for (f in names(within_levels)) wl[[f]] <- within_levels[[f]]
     }
     map <- NULL
   } else {
-    within_cols <- .asn_select(within, data, "within")
+    within_cols <- .anovaflow_select(within, data, "within")
     used_twice(within_cols)
     if (length(within_cols) == 0) {
       # 被験者間だけ: 従属変数は列
-      dv_n <- .asn_select(dv, data, "dv")
+      dv_n <- .anovaflow_select(dv, data, "dv")
       if (length(dv_n) == 0) stop("'dv' is required.", call. = FALSE)
       check_names(dv_n, between_n)
       ids <- if (length(id_n)) as.character(data[[id_n]]) else as.character(seq_len(nrow(data)))
@@ -257,18 +257,18 @@
       wl <- list()
       map <- NULL
     } else {
-      dv_n <- .asn_names_of(dv, data)
+      dv_n <- .anovaflow_names_of(dv, data)
       if (length(dv_n) == 0) dv_n <- "y"
       if (is.null(within_names) && is.null(within_levels) && is.null(columns)) {
-        gs <- .asn_guess_within(within_cols, dv_n, names_sep, names_pattern)
+        gs <- .anovaflow_guess_within(within_cols, dv_n, names_sep, names_pattern)
         within_names <- gs$within_names
         columns <- gs$columns
         names_pattern <- NULL
         within_guessed <- within_names
       } else if (!is.null(within_names) && is.null(within_levels) && is.null(columns)) {
         # 名前を渡したときも，推し量りと同じ分け方（すべての列で同じ部分を除く）を先に試す．要因の数が名前の数と
-        # 合えばそれを使う（asn_check() が示した呼び出しを貼ったとき，確かめた列の対応と同じになるように）
-        gs <- tryCatch(suppressMessages(.asn_guess_within(within_cols, dv_n, names_sep, names_pattern)),
+        # 合えばそれを使う（anovaflow_check() が示した呼び出しを貼ったとき，確かめた列の対応と同じになるように）
+        gs <- tryCatch(suppressMessages(.anovaflow_guess_within(within_cols, dv_n, names_sep, names_pattern)),
                        error = function(e) NULL)
         if (!is.null(gs) && !isTRUE(gs$fallback) && length(gs$within_names) == length(within_names)) {
           columns <- gs$columns
@@ -277,14 +277,14 @@
         }
       }
       if (is.null(within_names) && !is.null(within_levels)) within_names <- names(within_levels)
-      wm <- .asn_wide_map(within_cols, length(dv_n), dv_n, within_names, names_sep, names_pattern, columns,
+      wm <- .anovaflow_wide_map(within_cols, length(dv_n), dv_n, within_names, names_sep, names_pattern, columns,
                           within_levels)
       map <- wm$map
       wl <- wm$within_levels
       check_names(dv_n, c(between_n, names(wl)))
       ids <- if (length(id_n)) as.character(data[[id_n]]) else as.character(seq_len(nrow(data)))
       if (anyDuplicated(ids)) stop("'id' has duplicated values in wide data (one row per participant).", call. = FALSE)
-      cells <- .asn_within_cells(wl)
+      cells <- .anovaflow_within_cells(wl)
       long <- do.call(rbind, lapply(seq_len(nrow(cells)), function(k) {
         out <- data.frame(.id = ids, stringsAsFactors = FALSE)
         for (f in between_n) out[[f]] <- data[[f]]
@@ -312,7 +312,7 @@
     }
   }
   for (f in between_n) {
-    fc <- .asn_as_factor_col(long[[f]])
+    fc <- .anovaflow_as_factor_col(long[[f]])
     if (fc$converted) factor_conv <- c(factor_conv, f)
     long[[f]] <- fc$value
   }
@@ -322,7 +322,7 @@
   # 従属変数の型
   conversions <- list()
   for (v in dv_n) {
-    cv <- .asn_to_numeric(long[[v]], na_strings = na_strings, decimal_mark = decimal_mark, big_mark = big_mark)
+    cv <- .anovaflow_to_numeric(long[[v]], na_strings = na_strings, decimal_mark = decimal_mark, big_mark = big_mark)
     long[[v]] <- cv$value
     if (nrow(cv$log) > 0) {
       cv$log$dv <- v
@@ -334,18 +334,18 @@
   structure(list(long = long, design = list(between = between_n, within_levels = wl, dv = dv_n),
                  map = map, conversions = conv, factor_conversions = factor_conv, format = format,
                  within_guessed = within_guessed, unused_levels = unused),
-            class = "asn_input")
+            class = "anovaflow_input")
 }
 
 #' 1 つの従属変数の分析に使うデータを決める（内部関数）
 #'
 #' 構造の誤りは止め，欠損のある被験者を丸ごと除き（完全ケース），被験者間のセルの人数を確かめる．
-#' @param input .asn_prepare の戻り値
+#' @param input .anovaflow_prepare の戻り値
 #' @param dv 従属変数の名前
 #' @param min_n,small_cell 人数が少ないセルの扱い（"stop" か "warn"）
 #' @return list(data = 分析に使う long（.id・要因・dv），excluded = 除いた被験者と理由，cell_n = セルの人数)
 #' @noRd
-.asn_complete_cases <- function(input, dv, min_n = 2, small_cell = c("stop", "warn")) {
+.anovaflow_complete_cases <- function(input, dv, min_n = 2, small_cell = c("stop", "warn")) {
   small_cell <- match.arg(small_cell)
   long <- input$long
   between <- input$design$between
@@ -375,7 +375,7 @@
   for (f in between) mark(long$.id[is.na(long[[f]])], paste0("missing_between:", f))
   for (f in wn) mark(long$.id[is.na(long[[f]])], paste0("unknown_within_level:", f))
   mark(long$.id[is.na(long[[dv]])], "missing_dv")
-  n_cells <- if (length(wl)) nrow(.asn_within_cells(wl)) else 1L
+  n_cells <- if (length(wl)) nrow(.anovaflow_within_cells(wl)) else 1L
   ok_rows <- stats::complete.cases(long[c(between, wn)])
   rows_per <- table(factor(long$.id[ok_rows], levels = ids))
   mark(names(rows_per)[rows_per < n_cells], "missing_rows")

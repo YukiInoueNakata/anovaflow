@@ -4,53 +4,53 @@ title: "Data shapes and reading data"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "en", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
 ## 1. Two shapes of data: wide and long
 
-Data for an analysis of variance come in two broad shapes. anovasan accepts both, and for the same data it returns the same results.
+Data for an analysis of variance come in two broad shapes. anovaflow accepts both, and for the same data it returns the same results.
 
-- **Wide**: one row is one person. The within-subjects conditions (e.g., pretest, posttest, follow-up) are laid out as columns. Because each person fits on one row, the data are easy to enter and to look over, and this is the same shape as in Excel, SPSS and ANOVA-kun. It is the default in anovasan.
+- **Wide**: one row is one person. The within-subjects conditions (e.g., pretest, posttest, follow-up) are laid out as columns. Because each person fits on one row, the data are easy to enter and to look over, and this is the same shape as in Excel, SPSS and ANOVA-kun. It is the default in anovaflow.
 - **Long**: one row is "one person x one condition". Participant, condition and score are each a column. Adding conditions does not add columns, and this is the shape used by the tidyverse, ggplot2, afex and mixed models (it is also called tidy data).
 
 In a design with only between-subjects factors (each person is measured only once), one row is one person, so there is no difference between wide and long.
 
 ### The same data in two shapes
 
-The example data `asn_example` are in the wide shape.
+The example data `anovaflow_example` are in the wide shape.
 
 ```{r}
-head(asn_example)
+head(anovaflow_example)
 ```
 
 The same data in the long shape look like this (each person takes up 3 rows).
 
 ```{r}
 long <- data.frame(
-  id    = rep(asn_example$id, times = 3),
-  group = rep(asn_example$group, times = 3),
-  time  = rep(c("pre", "post", "follow"), each = nrow(asn_example)),
-  score = c(asn_example$pre, asn_example$post, asn_example$follow)
+  id    = rep(anovaflow_example$id, times = 3),
+  group = rep(anovaflow_example$group, times = 3),
+  time  = rep(c("pre", "post", "follow"), each = nrow(anovaflow_example)),
+  score = c(anovaflow_example$pre, anovaflow_example$post, anovaflow_example$follow)
 )
 head(long[order(long$id), ])
 ```
 
-If you use tidyr, `tidyr::pivot_longer(asn_example, cols = pre:follow, names_to = "time", values_to = "score")` gives the same shape.
+If you use tidyr, `tidyr::pivot_longer(anovaflow_example, cols = pre:follow, names_to = "time", values_to = "score")` gives the same shape.
 
 Whether you pass the data as wide or long, the results of the analysis are the same.
 
 ```{r}
-res_wide <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+res_wide <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                      within_names = "time")
-res_long <- anovasan(long, dv = score, between = group, within = time, id = id,
+res_long <- anovaflow(long, dv = score, between = group, within = time, id = id,
                      format = "long")
-asn_stat(res_wide, "anova/group:time")
-asn_stat(res_long, "anova/group:time")
+anovaflow_stat(res_wide, "anova/group:time")
+anovaflow_stat(res_long, "anova/group:time")
 ```
 
 ### How the arguments differ
@@ -71,7 +71,7 @@ The order of the levels is the order of the columns for wide data, and the order
 - Use the first row for the column names. It is safest to use only letters, numbers and `_` in the column names (`id`, `group`, `pre`, etc.). Do not start a name with a number.
 - Put one person in each row (wide), or one person x one condition in each row (long).
 - Leave missing values as empty cells. Writing `NA` is also fine.
-- Put only numbers in the score cells. Full-width digits (a character type used in Japanese text), words such as "absent", and commas as in `1,234` are found and reported by `asn_check()`.
+- Put only numbers in the score cells. Full-width digits (a character type used in Japanese text), words such as "absent", and commas as in `1,234` are found and reported by `anovaflow_check()`.
 
 ### Reading a CSV file
 
@@ -103,22 +103,22 @@ head(mydata)   # the first 6 rows
 str(mydata)    # column names and types (numbers are num or int, text is chr)
 ```
 
-If a score column is `chr` (text), a value that is not a number is mixed in somewhere. Use `asn_check()` to find where it is.
+If a score column is `chr` (text), a value that is not a number is mixed in somewhere. Use `anovaflow_check()` to find where it is.
 
 ## 3. When there are two or more within-subjects factors (wide)
 
-In wide data, if you write the levels in the column names, anovasan reads the factors and levels from them.
+In wide data, if you write the levels in the column names, anovaflow reads the factors and levels from them.
 
 ### Separating the column names with `_` (the easiest way)
 
 With two factors (e.g., word type x delay), name the columns "level of factor 1_level of factor 2".
 
 ```{r}
-names(asn_within2)
+names(anovaflow_within2)
 ```
 
 ```{r, eval = FALSE}
-anovasan(asn_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,
+anovaflow(anovaflow_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,
          within_names = c("word", "delay"))
 ```
 
@@ -129,7 +129,7 @@ The first name in `within_names` is the name of the factor before the `_`, and t
 When the column names run together without a separator, as in `b1c1`, `b1c2`, `b2c1`, `b2c2`, write how to split them with a regular expression. Each part enclosed in `( )` becomes the level of one factor.
 
 ```{r, eval = FALSE}
-anovasan(mydata, within = b1c1:b2c2, id = id, within_names = c("B", "C"),
+anovaflow(mydata, within = b1c1:b2c2, id = id, within_names = c("B", "C"),
          names_pattern = "(b[0-9])(c[0-9])")
 ```
 
@@ -141,7 +141,7 @@ When the column names have no pattern (e.g., `q1`, `q2`, `q3`, `q4`), pass a tab
 tab <- data.frame(column = c("q1", "q2", "q3", "q4"),
                   word   = c("concrete", "concrete", "abstract", "abstract"),
                   delay  = c("immediate", "week", "immediate", "week"))
-anovasan(mydata, within = q1:q4, id = id, within_names = c("word", "delay"), columns = tab)
+anovaflow(mydata, within = q1:q4, id = id, within_names = c("word", "delay"), columns = tab)
 # If you wrote it in a CSV file: columns = "column_map.csv"
 ```
 
@@ -150,11 +150,11 @@ anovasan(mydata, within = q1:q4, id = id, within_names = c("word", "delay"), col
 If the columns are arranged "for each level of factor 1, the levels of factor 2 in order", you can also pass just the names of the levels.
 
 ```{r, eval = FALSE}
-anovasan(mydata, within = q1:q4, id = id,
+anovaflow(mydata, within = q1:q4, id = id,
          within_levels = list(word = c("concrete", "abstract"), delay = c("immediate", "week")))
 ```
 
-In this case, `q1` = concrete, immediate; `q2` = concrete, week; `q3` = abstract, immediate; and `q4` = abstract, week. Whichever method you use, always check the "Columns and conditions" section in the output of `asn_check()`.
+In this case, `q1` = concrete, immediate; `q2` = concrete, week; `q3` = abstract, immediate; and `q4` = abstract, week. Whichever method you use, always check the "Columns and conditions" section in the output of `anovaflow_check()`.
 
 ## 4. When there are two or more dependent variables
 

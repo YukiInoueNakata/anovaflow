@@ -1,4 +1,4 @@
-# 下位検定を自動で進めるまとめ役（.asn_followup）と ID
+# 下位検定を自動で進めるまとめ役（.anovaflow_followup）と ID
 
 ref_s <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))
 ref_mc <- readRDS(test_path("fixtures", "ref_anovakun_mc.rds"))
@@ -7,7 +7,7 @@ wl_of <- function(case) lapply(stats::setNames(case$within, case$within), functi
 # 原版は p < .10（記号 +）で下位検定に進む．post_alpha = .10 で同じ組になるか
 for (case in ref_s) {
   test_that(paste0("follow-up tests match the set run by anovakun (p < .10): ", case$name), {
-    fu <- anovasan:::.asn_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = 0.10)
+    fu <- anovaflow:::.anovaflow_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = 0.10)
     two_way <- fu$simple[fu$simple$source %in% names(case$simple), ]
     lab <- paste(two_way$effect, "at", vapply(two_way$at, function(a) unname(a[[1]]), ""))
     ex <- unlist(lapply(case$simple, function(s) s$simtab$source[!is.na(s$simtab$f)]))
@@ -26,7 +26,7 @@ for (case in ref_s) {
 
 for (case in ref_mc) {
   test_that(paste0("main-effect comparisons are run for significant effects with 3+ levels: ", case$name), {
-    fu <- anovasan:::.asn_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = 0.10)
+    fu <- anovaflow:::.anovaflow_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = 0.10)
     main <- fu$mc[lengths(fu$mc$at) == 0, ]
     expect_setequal(unique(main$effect), names(case$mc_shaffer))
     for (e in names(case$mc_shaffer)) {
@@ -41,10 +41,10 @@ for (case in ref_mc) {
 
 test_that("non-significant effects are not followed and two-level main effects get no comparisons", {
   case <- ref_s$AsB23
-  fu <- anovasan:::.asn_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = 1e-12)
+  fu <- anovaflow:::.anovaflow_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = 1e-12)
   expect_equal(nrow(fu$simple), 0)
   expect_equal(nrow(fu$mc), 0)
-  fu <- anovasan:::.asn_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = 0.05)
+  fu <- anovaflow:::.anovaflow_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = 0.05)
   expect_false("A" %in% fu$mc$effect[lengths(fu$mc$at) == 0])   # A は 2 水準
 })
 
@@ -57,9 +57,9 @@ test_that("a three-way interaction is decomposed down to pairwise comparisons", 
   # A = a2・B = b2 でだけ C の効果が出る（3 要因の交互作用）
   d$y <- base + stats::rnorm(nrow(d), 0, 0.5) + ifelse(d$A == "a2" & d$B == "b2", c(c1 = 0, c2 = 3, c3 = 6)[d$C], 0)
   wl <- list(B = c("b1", "b2"), C = c("c1", "c2", "c3"))
-  core <- anovasan:::.asn_anova_core(d, "s", "y", "A", wl)
+  core <- anovaflow:::.anovaflow_anova_core(d, "s", "y", "A", wl)
   expect_lt(core$p[core$effect == "A:B:C"], 0.05)
-  fu <- anovasan:::.asn_followup(d, "s", "y", "A", wl)
+  fu <- anovaflow:::.anovaflow_followup(d, "s", "y", "A", wl)
   three <- fu$simple[fu$simple$source == "A:B:C", ]
   # 1 段目: 単純交互作用（固定する要因は C・B・A の順）
   expect_true(all(c("simple/A:B@C=c1", "simple/A:C@B=b2", "simple/B:C@A=a2") %in% three$id))
@@ -69,27 +69,27 @@ test_that("a three-way interaction is decomposed down to pairwise comparisons", 
   expect_equal(three$n_paths[k], 2L)
   # 値は，その条件のデータで直接分析したものと同じ（被験者内を含む計画なので分けたデータの誤差）
   sub <- d[d$A == "a2" & d$B == "b2", ]
-  one <- anovasan:::.asn_anova_core(sub, "s", "y", character(0), list(C = c("c1", "c2", "c3")))
+  one <- anovaflow:::.anovaflow_anova_core(sub, "s", "y", character(0), list(C = c("c1", "c2", "c3")))
   expect_equal(three$f[k], one$f[one$effect == "C"], tolerance = 1e-10)
   # その中の多重比較
   expect_true("mc/C@A=a2,B=b2/c1-c3" %in% fu$mc$id)
 })
 
 test_that("IDs escape separator characters", {
-  expect_equal(anovasan:::.asn_id_escape(c("a-b", "x/y", "50%", "p@q", "k=v", "u,v", "A:B", "s*")),
+  expect_equal(anovaflow:::.anovaflow_id_escape(c("a-b", "x/y", "50%", "p@q", "k=v", "u,v", "A:B", "s*")),
                c("a%2Db", "x%2Fy", "50%25", "p%40q", "k%3Dv", "u%2Cv", "A%3AB", "s%2A"))
-  expect_equal(anovasan:::.asn_id_escape(c("pre_test", "群.1", "Group A")), c("pre_test", "群.1", "Group A"))
-  expect_equal(anovasan:::.asn_make_id("mc", "time", c(group = "ctrl", sex = "f-m"), c("pre", "post")),
+  expect_equal(anovaflow:::.anovaflow_id_escape(c("pre_test", "群.1", "Group A")), c("pre_test", "群.1", "Group A"))
+  expect_equal(anovaflow:::.anovaflow_make_id("mc", "time", c(group = "ctrl", sex = "f-m"), c("pre", "post")),
                "mc/time@group=ctrl,sex=f%2Dm/pre-post")
-  expect_equal(anovasan:::.asn_make_id("simple", c("A", "B"), c(C = "c1")), "simple/A:B@C=c1")
+  expect_equal(anovaflow:::.anovaflow_make_id("simple", c("A", "B"), c(C = "c1")), "simple/A:B@C=c1")
 })
 
 test_that("a p-value exactly at post_alpha is not followed (p < post_alpha)", {
   case <- ref_s$AsB23
-  core <- anovasan:::.asn_anova_core(case$data, "s", "y", case$between, wl_of(case))
+  core <- anovaflow:::.anovaflow_anova_core(case$data, "s", "y", case$between, wl_of(case))
   p_int <- core$p[core$effect == "A:B"]
-  fu <- anovasan:::.asn_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = p_int)
+  fu <- anovaflow:::.anovaflow_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = p_int)
   expect_false("A:B" %in% fu$simple$source)
-  fu <- anovasan:::.asn_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = p_int * (1 + 1e-9))
+  fu <- anovaflow:::.anovaflow_followup(case$data, "s", "y", case$between, wl_of(case), post_alpha = p_int * (1 + 1e-9))
   expect_true("A:B" %in% fu$simple$source)
 })

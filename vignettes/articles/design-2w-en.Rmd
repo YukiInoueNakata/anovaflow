@@ -4,7 +4,7 @@ title: "Two-way within-subjects design"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "en", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ## When to use it
@@ -18,16 +18,16 @@ The ANOVA table shows two main effects and the interaction. If the interaction i
 ## Getting ready
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
 ## The example data
 
 ```{r}
-head(asn_within2)
+head(anovaflow_within2)
 ```
 
-`asn_within2` is a made-up practice dataset. Each row is one person, and the numbers of words recalled in the six conditions are lined up side by side (wide).
+`anovaflow_within2` is a made-up practice dataset. Each row is one person, and the numbers of words recalled in the six conditions are lined up side by side (wide).
 
 | Column | Meaning |
 |---|---|
@@ -38,12 +38,12 @@ head(asn_within2)
 | `concrete_week` | Concrete words, after 1 week |
 | `abstract_immediate`, `abstract_day`, `abstract_week` | Abstract words, right away, after 1 day, and after 1 week |
 
-What matters is that the column names have the form **"wordtype_delay"**. anovasan splits each column name into two at `_`, and reads the first part as a level of the first factor and the second part as a level of the second factor.
+What matters is that the column names have the form **"wordtype_delay"**. anovaflow splits each column name into two at `_`, and reads the first part as a level of the first factor and the second part as a level of the second factor.
 
 ## 1. Check the data
 
 ```{r}
-asn_check(asn_within2, within = concrete_immediate:abstract_week, id = id,
+anovaflow_check(anovaflow_within2, within = concrete_immediate:abstract_week, id = id,
           within_names = c("word", "delay"))
 ```
 
@@ -60,7 +60,7 @@ If the column names have no `_`, or follow no rule, you can specify the correspo
 ## 2. Run the analysis
 
 ```{r}
-res <- anovasan(asn_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,
+res <- anovaflow(anovaflow_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,
                 within_names = c("word", "delay"))
 ```
 
@@ -81,20 +81,20 @@ res
 ## 4. Write it in your paper
 
 ```{r}
-asn_stat(res, "anova/word:delay")
-asn_stat(res, "simple/word@delay=week")
+anovaflow_stat(res, "anova/word:delay")
+anovaflow_stat(res, "simple/word@delay=week")
 ```
 
-> The interaction between word type and delay was significant, `r asn_stat(res, "anova/word:delay")`. After 1 week, concrete words were recalled more than abstract words, `r asn_stat(res, "simple/word@delay=week")`.
+> The interaction between word type and delay was significant, `r anovaflow_stat(res, "anova/word:delay")`. After 1 week, concrete words were recalled more than abstract words, `r anovaflow_stat(res, "simple/word@delay=week")`.
 
 ## 5. Tables and figures
 
 ```{r}
-asn_table(res, "desc")
+anovaflow_table(res, "desc")
 ```
 
 ```{r, fig.alt = "Figure showing the mean number of words recalled at each delay, with separate lines for word type."}
-asn_fig(res, "desc", fig_x = delay, error = "cind")
+anovaflow_fig(res, "desc", fig_x = delay, error = "cind")
 ```
 
 `fig_x = delay` puts delay on the horizontal axis. In figures that compare within-subjects conditions, we recommend `error = "cind"`.
@@ -104,6 +104,6 @@ asn_fig(res, "desc", fig_x = delay, error = "cind")
 The easiest way is to name your columns in the form "level of factor 1_level of factor 2" (for example, `a1_b1`, `a1_b2`, `a2_b1`, `a2_b2`).
 
 ```{r, eval = FALSE}
-res <- anovasan(mydata, dv = dv_name, within = first_column:last_column, id = id_column,
+res <- anovaflow(mydata, dv = dv_name, within = first_column:last_column, id = id_column,
                 within_names = c("factor1_name", "factor2_name"))
 ```

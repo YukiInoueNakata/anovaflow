@@ -4,7 +4,7 @@ title: "One-way between-subjects design"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "en", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ## When to use it
@@ -13,22 +13,22 @@ Use this design when you divide **different people** into two or more groups (co
 
 Example: comparing the test scores of students who learned with one of three teaching methods: lecture, discussion, or self-study.
 
-If there are only two groups, you reach the same conclusion as a *t* test. When there are three or more, an analysis of variance first tells you whether there is a difference somewhere, and multiple comparisons then tell you which groups differ from which. anovasan does both steps at once.
+If there are only two groups, you reach the same conclusion as a *t* test. When there are three or more, an analysis of variance first tells you whether there is a difference somewhere, and multiple comparisons then tell you which groups differ from which. anovaflow does both steps at once.
 
 ## Getting ready
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
-Run `library(anovasan)` once each time you start R (it is the command that makes the package ready to use). If you have not installed the package yet, see "[Getting started](anovasan-en.html)".
+Run `library(anovaflow)` once each time you start R (it is the command that makes the package ready to use). If you have not installed the package yet, see "[Getting started](anovaflow-en.html)".
 
 ## The example data
 
-`asn_between` is a made-up practice dataset that comes with this package. It contains the scores of 72 students.
+`anovaflow_between` is a made-up practice dataset that comes with this package. It contains the scores of 72 students.
 
 ```{r}
-head(asn_between)
+head(anovaflow_between)
 ```
 
 `head()` is a command that shows the first 6 rows of the data. Each row is one person, and the columns mean the following.
@@ -45,18 +45,18 @@ On this page, we examine whether `score` differs by `method` (teaching method).
 
 ## 1. Check the data
 
-Before the analysis, use `asn_check()` to check that the data have no problems.
+Before the analysis, use `anovaflow_check()` to check that the data have no problems.
 
 ```{r}
-asn_check(asn_between, dv = score, between = method)
+anovaflow_check(anovaflow_between, dv = score, between = method)
 ```
 
 Here is what each part you wrote means.
 
 | What you wrote | Meaning |
 |---|---|
-| `asn_check(` | The function that checks the data |
-| `asn_between` | The name of the data to use |
+| `anovaflow_check(` | The function that checks the data |
+| `anovaflow_between` | The name of the data to use |
 | `dv = score` | The column of the dependent variable (the scores you want to compare). Here, the `score` column |
 | `between = method` | The column of the between-subjects factor (the groups people were divided into). Here, the `method` column |
 
@@ -64,10 +64,10 @@ Check the factor and the number of people under "Design", and the number of peop
 
 ## 2. Run the analysis
 
-Give `anovasan()` the same things you gave `asn_check()`.
+Give `anovaflow()` the same things you gave `anovaflow_check()`.
 
 ```{r}
-res <- anovasan(asn_between, dv = score, between = method)
+res <- anovaflow(anovaflow_between, dv = score, between = method)
 ```
 
 `res <-` means "store the result under the name `res`". Any name will do (`result` or `kekka` also work). You will use this name later to make tables and figures.
@@ -91,42 +91,42 @@ In this example, you can read that scores were higher with discussion and self-s
 
 ## 4. Write it in your paper
 
-Give `asn_stat()` the `id` of a result, and it gives you the statistics in the form you write in a paper.
+Give `anovaflow_stat()` the `id` of a result, and it gives you the statistics in the form you write in a paper.
 
 ```{r}
-asn_stat(res, "anova/method")
-asn_stat(res, "mc/method/lecture-discussion")
+anovaflow_stat(res, "anova/method")
+anovaflow_stat(res, "mc/method/lecture-discussion")
 ```
 
 - `"anova/method"` means "the `method` row of the ANOVA table".
 - `"mc/method/lecture-discussion"` means "the pair of `lecture` and `discussion` in the multiple comparisons (mc) of `method`".
 
-If you write in R Markdown, writing `` `r knitr::inline_expr('asn_stat(res, "anova/method")')` `` in your text puts the numbers right there. The following sentence was written that way.
+If you write in R Markdown, writing `` `r knitr::inline_expr('anovaflow_stat(res, "anova/method")')` `` in your text puts the numbers right there. The following sentence was written that way.
 
-> The main effect of teaching method was significant, `r asn_stat(res, "anova/method")`.
+> The main effect of teaching method was significant, `r anovaflow_stat(res, "anova/method")`.
 
 Because you do not copy the numbers by hand, you cannot make copying mistakes.
 
 ## 5. Tables and figures
 
 ```{r}
-asn_table(res, "desc")
-asn_table(res, "anova")
+anovaflow_table(res, "desc")
+anovaflow_table(res, "anova")
 ```
 
 ```{r, fig.alt = "Figure showing the mean score for each teaching method. Error bars show standard deviations."}
-asn_fig(res, "desc")
+anovaflow_fig(res, "desc")
 ```
 
-- `asn_table(res, "desc")`: the table of descriptive statistics (description)
-- `asn_table(res, "anova")`: the ANOVA table
-- `asn_fig(res, "desc")`: the figure of the means. The error bars are standard deviations (`error = "se"` gives standard errors, and `error = "ci"` gives 95% confidence intervals).
+- `anovaflow_table(res, "desc")`: the table of descriptive statistics (description)
+- `anovaflow_table(res, "anova")`: the ANOVA table
+- `anovaflow_fig(res, "desc")`: the figure of the means. The error bars are standard deviations (`error = "se"` gives standard errors, and `error = "ci"` gives 95% confidence intervals).
 
-For a bar chart, use `asn_fig(res, "desc", type = "bar")`. To save to Word, do the following.
+For a bar chart, use `anovaflow_fig(res, "desc", type = "bar")`. To save to Word, do the following.
 
 ```{r, eval = FALSE}
-asn_save(res, "anova", "anova.docx")   # ANOVA table to Word
-asn_save(res, "desc", "desc.png")      # figure to an image
+anovaflow_save(res, "anova", "anova.docx")   # ANOVA table to Word
+anovaflow_save(res, "desc", "desc.png")      # figure to an image
 ```
 
 ## Using your own data
@@ -134,8 +134,8 @@ asn_save(res, "desc", "desc.png")      # figure to an image
 Once you have read your data in under the name `mydata` (for how to read data, see "[Data shapes and reading data](data-shape-en.html)"), all you need to do is replace the column names with your own.
 
 ```{r, eval = FALSE}
-asn_check(mydata, dv = score_column, between = group_column)
-res <- anovasan(mydata, dv = score_column, between = group_column)
+anovaflow_check(mydata, dv = score_column, between = group_column)
+res <- anovaflow(mydata, dv = score_column, between = group_column)
 res
 ```
 

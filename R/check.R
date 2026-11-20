@@ -1,23 +1,23 @@
-# 入力の事前チェック asn_check()
+# 入力の事前チェック anovaflow_check()
 
 #' Check the input before the analysis
 #'
-#' Takes the same arguments as [anovasan()] and reports the design, the mapping of
+#' Takes the same arguments as [anovaflow()] and reports the design, the mapping of
 #' columns to conditions, the values of the factors with counts, the values of the
 #' dependent variable, converted values, excluded participants and the number of
-#' participants per between-subjects cell. Problems that would stop [anovasan()] are
+#' participants per between-subjects cell. Problems that would stop [anovaflow()] are
 #' reported instead of raised.
 #'
-#' @inheritParams anovasan
+#' @inheritParams anovaflow
 #' @param show_all If `TRUE`, also show the frequency table of the dependent variable.
-#' @param non_numeric,labels As in [anovasan()]: with `non_numeric = "stop"`, values that could not be read
+#' @param non_numeric,labels As in [anovaflow()]: with `non_numeric = "stop"`, values that could not be read
 #'   as numbers are reported as a problem; `labels` is checked against the data.
-#' @return An object of class `asn_check` (printed).
+#' @return An object of class `anovaflow_check` (printed).
 #' @examples
-#' asn_check(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#' anovaflow_check(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
 #'           within_names = "time")
 #' @export
-asn_check <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, format = c("wide", "long"),
+anovaflow_check <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, format = c("wide", "long"),
                       within_names = NULL, names_sep = "_", names_pattern = NULL, columns = NULL,
                       within_levels = NULL, min_n = 2, small_cell = c("stop", "warn"),
                       na_strings = character(0), decimal_mark = ".", big_mark = "", non_numeric = c("missing", "stop"),
@@ -25,39 +25,39 @@ asn_check <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL,
   format <- match.arg(format)
   non_numeric <- match.arg(non_numeric)
   small_cell <- match.arg(small_cell)
-  lang <- .asn_lang(lang)
+  lang <- .anovaflow_lang(lang)
   input <- tryCatch(
-    .asn_prepare(data, rlang::enquo(dv), rlang::enquo(between), rlang::enquo(within), rlang::enquo(id),
+    .anovaflow_prepare(data, rlang::enquo(dv), rlang::enquo(between), rlang::enquo(within), rlang::enquo(id),
                  format = format, within_names = within_names, names_sep = names_sep,
                  names_pattern = names_pattern, columns = columns, within_levels = within_levels,
                  na_strings = na_strings, decimal_mark = decimal_mark, big_mark = big_mark),
     error = function(e) e)
   if (inherits(input, "error")) {
     return(structure(list(input = NULL, problems = conditionMessage(input), per_dv = list(), lang = lang,
-                          show_all = show_all), class = "asn_check"))
+                          show_all = show_all), class = "anovaflow_check"))
   }
   problems <- character(0)
-  # 数値にできなかった値: non_numeric = "stop" なら anovasan() はここで止まる
+  # 数値にできなかった値: non_numeric = "stop" なら anovaflow() はここで止まる
   cv <- input$conversions
   if (non_numeric == "stop" && !is.null(cv)) {
     bad <- cv[cv$kind %in% c("non_numeric", "comma_ambiguous"), ]
     if (nrow(bad)) {
       tab <- table(paste0(bad$dv, ": \"", bad$original, "\""))
-      problems <- c(problems, gettextf("Values that could not be read as numbers (stopped): %s. See asn_check() for details.",
+      problems <- c(problems, gettextf("Values that could not be read as numbers (stopped): %s. See anovaflow_check() for details.",
                                        paste0(names(tab), " (", as.integer(tab), ")", collapse = ", ")))
     }
   }
-  # ラベル辞書とデータの食い違い（anovasan() では警告になる）
+  # ラベル辞書とデータの食い違い（anovaflow() では警告になる）
   if (!is.null(labels)) {
     b <- input$design$between
     lv <- c(stats::setNames(lapply(b, function(f) levels(input$long[[f]])), b), input$design$within_levels)
-    problems <- c(problems, tryCatch(suppressWarnings(.asn_check_labels(.asn_read_labels(labels), input$design, lv)),
+    problems <- c(problems, tryCatch(suppressWarnings(.anovaflow_check_labels(.anovaflow_read_labels(labels), input$design, lv)),
                                      error = function(e) conditionMessage(e)))
   }
   per_dv <- lapply(stats::setNames(input$design$dv, input$design$dv), function(v) {
-    # 人数の少ないセルは止めずに集める（anovasan() は small_cell = "stop" ならここで止まる）
-    stop_note <- if (small_cell == "stop") " (anovasan() stops here with small_cell = \"stop\")" else ""
-    cc <- tryCatch(withCallingHandlers(.asn_complete_cases(input, v, min_n = min_n, small_cell = "warn"),
+    # 人数の少ないセルは止めずに集める（anovaflow() は small_cell = "stop" ならここで止まる）
+    stop_note <- if (small_cell == "stop") " (anovaflow() stops here with small_cell = \"stop\")" else ""
+    cc <- tryCatch(withCallingHandlers(.anovaflow_complete_cases(input, v, min_n = min_n, small_cell = "warn"),
                                        warning = function(w) {
                                          problems <<- c(problems, paste0(v, ": ", conditionMessage(w), stop_note))
                                          invokeRestart("muffleWarning")
@@ -68,25 +68,25 @@ asn_check <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL,
                    })
     cc
   })
-  # within_names を省いたら，仮の名前を入れた anovasan() の呼び出しを作る（そのまま貼って名前を書き換える）
+  # within_names を省いたら，仮の名前を入れた anovaflow() の呼び出しを作る（そのまま貼って名前を書き換える）
   next_call <- NULL
   if (!is.null(input$within_guessed)) {
     cl <- match.call()
-    cl[[1]] <- as.name("anovasan")
+    cl[[1]] <- as.name("anovaflow")
     cl$show_all <- NULL
     cl$within_names <- input$within_guessed
     next_call <- paste(trimws(deparse(cl, width.cutoff = 80)), collapse = " ")
   }
   structure(list(input = input, problems = problems, per_dv = per_dv, lang = lang, show_all = show_all,
                  next_call = next_call),
-            class = "asn_check")
+            class = "anovaflow_check")
 }
 
 #' @export
-print.asn_check <- function(x, ...) {
-  tr <- function(k) .asn_tr(k, x$lang)
+print.anovaflow_check <- function(x, ...) {
+  tr <- function(k) .anovaflow_tr(k, x$lang)
   if (is.null(x$input)) {
-    .asn_rule(tr("notes"))
+    .anovaflow_rule(tr("notes"))
     cat(x$problems, sep = "\n")
     return(invisible(x))
   }
@@ -94,16 +94,16 @@ print.asn_check <- function(x, ...) {
   long <- inp$long
   between <- inp$design$between
   wl <- inp$design$within_levels
-  .asn_rule(tr("design"))
+  .anovaflow_rule(tr("design"))
   cat(tr("between"), ": ", if (length(between)) paste(between, collapse = ", ") else tr("none"), "\n", sep = "")
   cat(tr("within"), ": ", if (length(wl)) paste(names(wl), collapse = ", ") else tr("none"), "\n", sep = "")
   cat(tr("dv"), ": ", paste(inp$design$dv, collapse = ", "), "\n", sep = "")
   cat("N: ", length(unique(long$.id)), "\n", sep = "")
   if (!is.null(inp$map)) {
-    .asn_rule(tr("map"))
+    .anovaflow_rule(tr("map"))
     print(inp$map, row.names = FALSE)
   }
-  .asn_rule(tr("values"))
+  .anovaflow_rule(tr("values"))
   for (f in c(between, names(wl))) {
     per_id <- long[!duplicated(paste(long$.id, if (f %in% names(wl)) long[[f]] else "")), ]
     tab <- table(per_id[[f]], useNA = "ifany")
@@ -117,7 +117,7 @@ print.asn_check <- function(x, ...) {
     cat(tr("unused_levels"), ": ", paste0(names(ul), ": ", vapply(ul, paste, "", collapse = ", "), collapse = "; "),
         "\n", sep = "")
   }
-  .asn_rule(tr("dv_values"))
+  .anovaflow_rule(tr("dv_values"))
   for (v in inp$design$dv) {
     y <- long[[v]]
     rng <- if (all(is.na(y))) "NA" else paste(format(range(y, na.rm = TRUE)), collapse = " - ")
@@ -125,7 +125,7 @@ print.asn_check <- function(x, ...) {
     if (isTRUE(x$show_all)) print(table(y, useNA = "ifany"))
   }
   if (!is.null(inp$conversions)) {
-    .asn_rule(tr("conversions"))
+    .anovaflow_rule(tr("conversions"))
     cv <- inp$conversions
     agg <- stats::aggregate(list(count = cv$row), by = list(dv = cv$dv, original = cv$original, kind = cv$kind,
                                                              converted = ifelse(is.na(cv$converted), "NA",
@@ -146,17 +146,17 @@ print.asn_check <- function(x, ...) {
     cc <- x$per_dv[[v]]
     if (is.null(cc)) next
     if (nrow(cc$excluded)) {
-      .asn_rule(paste0(tr("excluded"), " (", v, ")"))
+      .anovaflow_rule(paste0(tr("excluded"), " (", v, ")"))
       print(cc$excluded, row.names = FALSE)
     }
     if (!is.null(cc$cell_n)) {
-      .asn_rule(paste0(tr("cell_n"), " (", v, ")"))
+      .anovaflow_rule(paste0(tr("cell_n"), " (", v, ")"))
       print(as.data.frame(cc$cell_n), row.names = FALSE)
     }
   }
-  .asn_rule(tr("notes"))
+  .anovaflow_rule(tr("notes"))
   if (length(x$problems)) cat(x$problems, sep = "\n") else cat(tr("check_ok"), "\n")
-  guess <- .asn_guess_note(inp, x$lang)
+  guess <- .anovaflow_guess_note(inp, x$lang)
   if (!is.null(guess)) {
     cat(guess, "\n", sep = "")
     if (!is.null(x$next_call)) cat("  ", x$next_call, "\n", sep = "")

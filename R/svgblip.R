@@ -5,10 +5,10 @@
 # 試した道: officer::body_add_img() に SVG を渡すと PNG に変えて貼るだけだった（officer 0.7.6）．
 # rvg・devEMF・mschart（DrawingML や EMF で書く）は入れていないので使わない．
 
-.asn_svg_ext_uri <- "{96DAC541-7B7A-43D3-8B79-37D633B846F1}"
+.anovaflow_svg_ext_uri <- "{96DAC541-7B7A-43D3-8B79-37D633B846F1}"
 
 # 図を PNG（と，書ければ SVG）の一時ファイルに書く
-.asn_fig_files <- function(p, width, height, dpi) {
+.anovaflow_fig_files <- function(p, width, height, dpi) {
   png <- tempfile(fileext = ".png")
   ok <- FALSE
   on.exit(if (!ok) unlink(c(png, svg)), add = TRUE)   # 途中で止まったら作りかけのファイルを消す
@@ -22,13 +22,13 @@
   list(png = png, svg = svg)
 }
 
-.asn_read_utf8 <- function(f) {
+.anovaflow_read_utf8 <- function(f) {
   x <- readChar(f, file.size(f), useBytes = TRUE)
   Encoding(x) <- "UTF-8"
   x
 }
 
-.asn_write_utf8 <- function(f, x) {
+.anovaflow_write_utf8 <- function(f, x) {
   con <- file(f, open = "wb")
   on.exit(close(con))
   writeBin(charToRaw(enc2utf8(x)), con)
@@ -36,10 +36,10 @@
 
 # blip（画像の参照）に SVG の参照を足す．<a:blip .../> と <a:blip ...>…</a:blip> の両方を受ける．
 # extLst は blip の子の最後に置く決まりなので，閉じタグの直前（すでにあればその中の最後）に入れる
-.asn_blip_add_svg <- function(x, png_id, svg_id) {
+.anovaflow_blip_add_svg <- function(x, png_id, svg_id) {
   ext <- sprintf(paste0('<a:ext uri="%s"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" ',
                         'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="%s"/></a:ext>'),
-                 .asn_svg_ext_uri, svg_id)
+                 .anovaflow_svg_ext_uri, svg_id)
   id_re <- sprintf('\\br:embed="%s"', png_id)
   m <- gregexpr(sprintf('(?s)<a:blip\\b[^>]*?%s[^>]*?(?:/>|>.*?</a:blip>)', id_re), x, perl = TRUE)
   if (m[[1]][1] == -1) return(x)
@@ -58,12 +58,12 @@
 
 # 書き終えた docx・xlsx の中で，png[i] と同じ中身の画像に svg[i] を結びつける．
 # 画像の名前は officer・openxlsx2 が付け直すので，中身（md5）で照らす．結びつけた数を返す
-.asn_ooxml_add_svg <- function(file, png, svg) {
+.anovaflow_ooxml_add_svg <- function(file, png, svg) {
   ok <- !is.na(svg) & file.exists(svg)
   png <- png[ok]
   svg <- svg[ok]
   if (!length(png) || !requireNamespace("zip", quietly = TRUE)) return(invisible(0L))
-  dir <- tempfile("asn_svg_")
+  dir <- tempfile("anovaflow_svg_")
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   utils::unzip(file, exdir = dir)
   all <- list.files(dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)
@@ -80,19 +80,19 @@
   for (r in all[grepl("(^|/)_rels/[^/]+\\.rels$", all) & !grepl("^_rels/", all)]) {
     part <- file.path(dirname(dirname(r)), sub("\\.rels$", "", basename(r)))   # word/_rels/document.xml.rels → word/document.xml
     if (!file.exists(file.path(dir, part))) next
-    rx <- .asn_read_utf8(file.path(dir, r))
+    rx <- .anovaflow_read_utf8(file.path(dir, r))
     rel <- regmatches(rx, gregexpr("<Relationship\\b[^>]*>", rx, perl = TRUE))[[1]]
     ids <- sub('.*\\bId="([^"]+)".*', "\\1", rel, perl = TRUE)
     tg <- sub('.*\\bTarget="([^"]+)".*', "\\1", rel, perl = TRUE)
     use <- which(basename(tg) %in% names(svg_of))
     if (!length(use)) next
-    px <- .asn_read_utf8(file.path(dir, part))
+    px <- .anovaflow_read_utf8(file.path(dir, part))
     add <- character()
     for (i in use) {
       nid <- paste0("rIdAsnSvg", i)
       while (nid %in% ids) nid <- paste0(nid, "x")
       before <- px
-      px <- .asn_blip_add_svg(px, ids[i], nid)
+      px <- .anovaflow_blip_add_svg(px, ids[i], nid)
       if (identical(px, before)) next
       add <- c(add, sprintf('<Relationship Id="%s" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="%s"/>',
                             nid, sub("[^/]+$", svg_of[[basename(tg[i])]], tg[i])))
@@ -100,14 +100,14 @@
     }
     if (!length(add)) next
     rx <- sub("</Relationships>", paste0(paste(add, collapse = ""), "</Relationships>"), rx, fixed = TRUE)
-    .asn_write_utf8(file.path(dir, r), rx)
-    .asn_write_utf8(file.path(dir, part), px)
+    .anovaflow_write_utf8(file.path(dir, r), rx)
+    .anovaflow_write_utf8(file.path(dir, part), px)
   }
   ct <- file.path(dir, "[Content_Types].xml")
-  cx <- .asn_read_utf8(ct)
+  cx <- .anovaflow_read_utf8(ct)
   if (!grepl('Extension="svg"', cx, fixed = TRUE)) {
     cx <- sub("(<Types\\b[^>]*>)", '\\1<Default Extension="svg" ContentType="image/svg+xml"/>', cx, perl = TRUE)
-    .asn_write_utf8(ct, cx)
+    .anovaflow_write_utf8(ct, cx)
   }
   # 一時のファイルに書いてから置き換える（zip が途中で失敗しても元の出力を消さない）
   tmp <- tempfile(fileext = paste0(".", tools::file_ext(file)))

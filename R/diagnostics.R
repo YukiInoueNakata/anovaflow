@@ -9,27 +9,27 @@
 # - 診断ごとに状態を持つ: "tested"・"not_applicable"（対象外）・"untestable_*"（計算できない．理由つき）．
 
 # 被験者内のセルの見出し（"B=b1,C=c1"．被験者内の要因が無ければ "(all)"）
-.asn_within_cell_labels <- function(within_levels) {
+.anovaflow_within_cell_labels <- function(within_levels) {
   if (length(within_levels) == 0) {
     return("(all)")
   }
-  cells <- .asn_within_cells(within_levels)
+  cells <- .anovaflow_within_cells(within_levels)
   apply(cells, 1, function(r) paste(names(within_levels), r, sep = "=", collapse = ","))
 }
 
 #' 等分散性の検定（Brown-Forsythe．内部関数）
 #'
-#' @inheritParams .asn_anova_core
+#' @inheritParams .anovaflow_anova_core
 #' @return 被験者内の条件ごとの表（tibble）: within_cell・statistic（F）・df1・df2・p・status
 #' @noRd
-.asn_levene <- function(data, id, dv, between = character(0), within_levels = list()) {
-  labels <- .asn_within_cell_labels(within_levels)
+.anovaflow_levene <- function(data, id, dv, between = character(0), within_levels = list()) {
+  labels <- .anovaflow_within_cell_labels(within_levels)
   if (length(between) == 0) {
     return(tibble::tibble(within_cell = labels, statistic = NA_real_, df1 = NA_real_, df2 = NA_real_,
                           p = NA_real_, status = "not_applicable"))
   }
-  m <- .asn_long_to_matrix(as.data.frame(data), id, dv, between, within_levels)
-  g <- .asn_cell_index(m$between, nrow(m$Y))
+  m <- .anovaflow_long_to_matrix(as.data.frame(data), id, dv, between, within_levels)
+  g <- .anovaflow_cell_index(m$between, nrow(m$Y))
   G <- nlevels(g)
   N <- nrow(m$Y)
   rows <- lapply(seq_len(ncol(m$Y)), function(j) {
@@ -57,12 +57,12 @@
 
 #' 正規性の確認（残差の Shapiro-Wilk 検定．内部関数）
 #'
-#' @inheritParams .asn_anova_core
+#' @inheritParams .anovaflow_anova_core
 #' @return list(test = 1 行の tibble（statistic・p・n・status），residuals = 残差のベクトル（Q-Q プロット用））
 #' @noRd
-.asn_normality <- function(data, id, dv, between = character(0), within_levels = list()) {
-  m <- .asn_long_to_matrix(as.data.frame(data), id, dv, between, within_levels)
-  g <- .asn_cell_index(m$between, nrow(m$Y))
+.anovaflow_normality <- function(data, id, dv, between = character(0), within_levels = list()) {
+  m <- .anovaflow_long_to_matrix(as.data.frame(data), id, dv, between, within_levels)
+  g <- .anovaflow_cell_index(m$between, nrow(m$Y))
   # 列ごと（被験者内のセル）に，被験者間のセルの平均を引く
   res <- apply(m$Y, 2, function(y) y - stats::ave(y, g))
   res <- as.vector(res)

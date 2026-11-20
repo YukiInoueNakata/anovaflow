@@ -6,7 +6,7 @@ resource_files:
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "ja", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ## どんなときに使うか
@@ -21,20 +21,20 @@ options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
 - **フィードバックの主効果**: 教え方を無視して，フィードバックの有無で平均が違うか
 - **交互作用**: フィードバックの効き方が教え方によって違うか（例: 自習ではフィードバックが効くが，講義では効かない）
 
-交互作用が有意なら，**単純主効果**（一方の要因の水準ごとに，もう一方の要因の効果を見る）に進みます．anovasan はこれを自動で行います．
+交互作用が有意なら，**単純主効果**（一方の要因の水準ごとに，もう一方の要因の効果を見る）に進みます．anovaflow はこれを自動で行います．
 
 ## 準備
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
 ## 例のデータ
 
-`asn_between` は練習用の架空のデータです（72 人）．
+`anovaflow_between` は練習用の架空のデータです（72 人）．
 
 ```{r}
-head(asn_between)
+head(anovaflow_between)
 ```
 
 | 列 | 意味 |
@@ -48,7 +48,7 @@ head(asn_between)
 ## 1. データを確かめる
 
 ```{r}
-asn_check(asn_between, dv = score, between = c(method, feedback))
+anovaflow_check(anovaflow_between, dv = score, between = c(method, feedback))
 ```
 
 | 書いたもの | 意味 |
@@ -61,14 +61,14 @@ asn_check(asn_between, dv = score, between = c(method, feedback))
 ## 2. 分析する
 
 ```{r}
-res <- anovasan(asn_between, dv = score, between = c(method, feedback))
+res <- anovaflow(anovaflow_between, dv = score, between = c(method, feedback))
 ```
 
 ## 3. 結果を読む
 
 ### 読む順番
 
-anovasan は，分散分析の後の検定（単純主効果・多重比較）をまとめて出します．全部を読む必要はありません．次の順に，枝を 1 本だけたどります．
+anovaflow は，分散分析の後の検定（単純主効果・多重比較）をまとめて出します．全部を読む必要はありません．次の順に，枝を 1 本だけたどります．
 
 ```{r flow, echo = FALSE, out.width = "100%", fig.alt = "2 要因の被験者間計画の結果を読む順番．何を確かめたかったかを決め，交互作用が有意なら単純主効果から多重比較（2 水準なら平均の差）へ，有意でなければ主効果から多重比較（2 水準なら平均の差）へ進む．"}
 knitr::include_graphics("flow/design-2b.svg")
@@ -77,14 +77,14 @@ knitr::include_graphics("flow/design-2b.svg")
 - 交互作用が有意でないことは，「フィードバックの効き方が教え方によって違わない」ことの証拠にはなりません．
 - 水準が 2 つの要因（この例のフィードバック）は，単純主効果や主効果が有意なら，それで「どちらが高いか」まで分かります．多重比較は要りません．報告には，2 つの平均（`desc/`）と，平均の差とその 95% 信頼区間（`diff/`）を添えます（下の「数値の取り出し方」）．
 - 水準が 3 つ以上の要因（この例の教え方）は，単純主効果や主効果が有意なら，多重比較でどの組に差があるかを見ます．
-- anovasan は，交互作用の *p* が .05 未満なら単純主効果を，単純主効果や主効果が有意なら多重比較を，自動で計算します．
-- 自分の結果の ID は `asn_list(res)` で一覧できます．
+- anovaflow は，交互作用の *p* が .05 未満なら単純主効果を，単純主効果や主効果が有意なら多重比較を，自動で計算します．
+- 自分の結果の ID は `anovaflow_list(res)` で一覧できます．
 
 ::: {.asn-policy}
 **研究室や指導教員によって方針が分かれる所**（迷ったら指導教員に確かめてください）
 
 - **交互作用が有意なとき，主効果を解釈するか**．主効果は「もう一方の要因をならした効果」なので，交互作用があると意味が薄れます．解釈はしないことが多いですが，主効果の統計量は報告しておくのが一般的です（下の書き方の例）．
-- **後の検定に進む基準**．anovasan の既定は *p* < .05，ANOVA君の既定は *p* < .10 です（`post_alpha = .10` で ANOVA君と同じになります）．
+- **後の検定に進む基準**．anovaflow の既定は *p* < .05，ANOVA君の既定は *p* < .10 です（`post_alpha = .10` で ANOVA君と同じになります）．
 :::
 
 ### よくある困りごと: 交互作用は有意なのに，単純主効果がどれも有意でない
@@ -103,7 +103,7 @@ knitr::include_graphics("flow/design-2b.svg")
 - 考察では，「教え方によってフィードバックの効き方が違った」までは言えます．「自習ではフィードバックで得点が上がった」とは言えません．
 - 単純主効果を有意にするために，検定の基準や方法を後から変えることはしません．
 
-**逆の場合にも注意**: 交互作用が有意でないのに，「自習ではフィードバックの効果が有意で，講義では有意でなかったので，フィードバックは自習でだけ効く」と書くのは誤りです．「有意な差」と「有意でない差」の違いそのものは，検定されていないからです．教え方でフィードバックの効果が違うと言えるのは，交互作用が有意なときです．anovasan は，交互作用が有意でないときは単純主効果を計算しません．
+**逆の場合にも注意**: 交互作用が有意でないのに，「自習ではフィードバックの効果が有意で，講義では有意でなかったので，フィードバックは自習でだけ効く」と書くのは誤りです．「有意な差」と「有意でない差」の違いそのものは，検定されていないからです．教え方でフィードバックの効果が違うと言えるのは，交互作用が有意なときです．anovaflow は，交互作用が有意でないときは単純主効果を計算しません．
 
 ### この例の出力
 
@@ -127,12 +127,12 @@ res
 **方法**（分析の節）に書くこと:
 
 - 計画: 教え方（3 水準）× フィードバック（2 水準）の 2 要因被験者間計画であること．各条件の人数．
-- 多重比較の調整の方法（anovasan の既定は Shaffer の方法）と有意水準．
-- 使ったソフトウェアとその版（R と anovasan）．
+- 多重比較の調整の方法（anovaflow の既定は Shaffer の方法）と有意水準．
+- 使ったソフトウェアとその版（R と anovaflow）．
 
 **結果**に書くこと:
 
-1. 記述統計: 条件ごとの平均と標準偏差（表か図．`asn_table(res, "desc")`，`asn_fig(res, "desc")`）．
+1. 記述統計: 条件ごとの平均と標準偏差（表か図．`anovaflow_table(res, "desc")`，`anovaflow_fig(res, "desc")`）．
 2. 分散分析: 教え方の主効果・フィードバックの主効果・交互作用の **3 つすべて**の統計量．有意でない効果も書きます．交互作用が有意なときの主効果も，解釈はしなくても統計量は書いておくのが一般的です．
 3. 交互作用が有意なら単純主効果，有意な単純主効果で水準が 3 つ以上なら多重比較．水準が 2 つの効果は，多重比較の代わりに 2 つの平均と差の信頼区間で，向きと大きさを示します．
 4. 統計値は *F*（自由度 1，自由度 2）・*MS*~e~・*p*・効果量（*η*~p~^2^）．被験者間だけの計画では，どの効果も同じ誤差で検定するので，*MS*~e~ はどの行も同じ値になります．
@@ -142,12 +142,12 @@ res
 ### 数値の取り出し方
 
 ```{r}
-asn_stat(res, "anova/method:feedback")
-asn_stat(res, "simple/feedback@method=self")
-asn_stat(res, "simple/feedback@method=lecture")
-asn_stat(res, "mc/method@feedback=yes/lecture-self")
-asn_stat(res, "desc/method=self,feedback=yes")
-asn_stat(res, "diff/feedback@method=self/yes-no")
+anovaflow_stat(res, "anova/method:feedback")
+anovaflow_stat(res, "simple/feedback@method=self")
+anovaflow_stat(res, "simple/feedback@method=lecture")
+anovaflow_stat(res, "mc/method@feedback=yes/lecture-self")
+anovaflow_stat(res, "desc/method=self,feedback=yes")
+anovaflow_stat(res, "diff/feedback@method=self/yes-no")
 ```
 
 ID の読み方:
@@ -161,44 +161,44 @@ ID の読み方:
 | ID の形 | 出るもの |
 |---|---|
 | `desc/method=self,feedback=yes` | その条件の平均と標準偏差．書かない要因はならします（`desc/feedback=yes` ならフィードバックありの全員） |
-| `diff/feedback@method=self` | 2 水準の効果の平均の差と 95% 信頼区間．差は「前の水準 − 後の水準」（ここでは no − yes）で，`/yes-no` を付けると向きを逆にできます．一覧は `asn_list(res)` |
+| `diff/feedback@method=self` | 2 水準の効果の平均の差と 95% 信頼区間．差は「前の水準 − 後の水準」（ここでは no − yes）で，`/yes-no` を付けると向きを逆にできます．一覧は `anovaflow_list(res)` |
 
 `diff/` の信頼区間は，その効果の *F* 検定と同じ誤差と自由度から求めています．このため，区間が 0 を含まないことと *p* < .05 は必ず一致します．
 
-R Markdown で書くなら，本文の中に `` `r knitr::inline_expr('asn_stat(res, "anova/method:feedback")')` `` と書けば数値が入ります．手で写さないので，写し間違いが起きません．
+R Markdown で書くなら，本文の中に `` `r knitr::inline_expr('anovaflow_stat(res, "anova/method:feedback")')` `` と書けば数値が入ります．手で写さないので，写し間違いが起きません．
 
 ### 書き方の例
 
 **方法**
 
-> テストの得点について，教え方（講義・討論・自習）× フィードバック（なし・あり）の 2 要因被験者間計画の分散分析を行った．多重比較には Shaffer の方法を用い，有意水準は 5% とした．分析には R（バージョン `r getRversion()`）と anovasan（バージョン `r packageVersion("anovasan")`）を用いた．
+> テストの得点について，教え方（講義・討論・自習）× フィードバック（なし・あり）の 2 要因被験者間計画の分散分析を行った．多重比較には Shaffer の方法を用い，有意水準は 5% とした．分析には R（バージョン `r getRversion()`）と anovaflow（バージョン `r packageVersion("anovaflow")`）を用いた．
 
 **結果**
 
-> 各条件の得点の平均と標準偏差を表 1 に示す．分散分析の結果，教え方とフィードバックの交互作用が有意であった（`r asn_stat(res, "anova/method:feedback")`）．教え方の主効果（`r asn_stat(res, "anova/method")`）とフィードバックの主効果（`r asn_stat(res, "anova/feedback")`）も有意であったが，交互作用が有意であったため，単純主効果を検定した．
+> 各条件の得点の平均と標準偏差を表 1 に示す．分散分析の結果，教え方とフィードバックの交互作用が有意であった（`r anovaflow_stat(res, "anova/method:feedback")`）．教え方の主効果（`r anovaflow_stat(res, "anova/method")`）とフィードバックの主効果（`r anovaflow_stat(res, "anova/feedback")`）も有意であったが，交互作用が有意であったため，単純主効果を検定した．
 >
-> フィードバックの単純主効果は，自習で有意であり（`r asn_stat(res, "simple/feedback@method=self")`），フィードバックありの得点（`r asn_stat(res, "desc/method=self,feedback=yes")`）がなし（`r asn_stat(res, "desc/method=self,feedback=no")`）より高かった（`r asn_stat(res, "diff/feedback@method=self/yes-no")`）．講義（`r asn_stat(res, "simple/feedback@method=lecture")`）と討論（`r asn_stat(res, "simple/feedback@method=discussion")`）では有意でなかった．
+> フィードバックの単純主効果は，自習で有意であり（`r anovaflow_stat(res, "simple/feedback@method=self")`），フィードバックありの得点（`r anovaflow_stat(res, "desc/method=self,feedback=yes")`）がなし（`r anovaflow_stat(res, "desc/method=self,feedback=no")`）より高かった（`r anovaflow_stat(res, "diff/feedback@method=self/yes-no")`）．講義（`r anovaflow_stat(res, "simple/feedback@method=lecture")`）と討論（`r anovaflow_stat(res, "simple/feedback@method=discussion")`）では有意でなかった．
 >
-> 教え方の単純主効果は，フィードバックなし（`r asn_stat(res, "simple/method@feedback=no")`）とあり（`r asn_stat(res, "simple/method@feedback=yes")`）のいずれでも有意であった．多重比較を行ったところ，フィードバックなしでは，討論の得点が講義（`r asn_stat(res, "mc/method@feedback=no/lecture-discussion")`）と自習（`r asn_stat(res, "mc/method@feedback=no/discussion-self")`）より高く，講義と自習の間に差はなかった（`r asn_stat(res, "mc/method@feedback=no/lecture-self")`）．フィードバックありでは，討論（`r asn_stat(res, "mc/method@feedback=yes/lecture-discussion")`）と自習（`r asn_stat(res, "mc/method@feedback=yes/lecture-self")`）の得点が講義より高く，討論と自習の間に差はなかった（`r asn_stat(res, "mc/method@feedback=yes/discussion-self")`）．
+> 教え方の単純主効果は，フィードバックなし（`r anovaflow_stat(res, "simple/method@feedback=no")`）とあり（`r anovaflow_stat(res, "simple/method@feedback=yes")`）のいずれでも有意であった．多重比較を行ったところ，フィードバックなしでは，討論の得点が講義（`r anovaflow_stat(res, "mc/method@feedback=no/lecture-discussion")`）と自習（`r anovaflow_stat(res, "mc/method@feedback=no/discussion-self")`）より高く，講義と自習の間に差はなかった（`r anovaflow_stat(res, "mc/method@feedback=no/lecture-self")`）．フィードバックありでは，討論（`r anovaflow_stat(res, "mc/method@feedback=yes/lecture-discussion")`）と自習（`r anovaflow_stat(res, "mc/method@feedback=yes/lecture-self")`）の得点が講義より高く，討論と自習の間に差はなかった（`r anovaflow_stat(res, "mc/method@feedback=yes/discussion-self")`）．
 
 この例は，交互作用の分解を「フィードバックの効果を教え方ごとに」と「教え方の差をフィードバックの有無ごとに」の両方で書いています．仮説に近いほう（この例なら「フィードバックの効き方が教え方で違うか」なのでフィードバックの効果）だけを書く形もあります．
 
 ## 5. 表と図
 
 ```{r}
-asn_table(res, "desc")
+anovaflow_table(res, "desc")
 ```
 
 ```{r, fig.alt = "教え方ごとの得点の平均を，フィードバックの有無で線を分けて示した図．"}
-asn_fig(res, "desc")
+anovaflow_fig(res, "desc")
 ```
 
-横軸と線を入れ替えたいときは `asn_fig(res, "desc", fig_x = feedback, fig_trace = method)` です．単純主効果の表は `asn_table(res, "simple/feedback@*")` で出せます（`*` は「すべての条件」）．
+横軸と線を入れ替えたいときは `anovaflow_fig(res, "desc", fig_x = feedback, fig_trace = method)` です．単純主効果の表は `anovaflow_table(res, "simple/feedback@*")` で出せます（`*` は「すべての条件」）．
 
 ## 自分のデータで使うとき
 
 ```{r, eval = FALSE}
-asn_check(mydata, dv = 得点の列, between = c(要因1の列, 要因2の列))
-res <- anovasan(mydata, dv = 得点の列, between = c(要因1の列, 要因2の列))
+anovaflow_check(mydata, dv = 得点の列, between = c(要因1の列, 要因2の列))
+res <- anovaflow(mydata, dv = 得点の列, between = c(要因1の列, 要因2の列))
 res
 ```

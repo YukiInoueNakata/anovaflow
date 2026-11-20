@@ -4,9 +4,9 @@
 #   従属変数が複数なら，値がすべて dv の名前になる部分を従属変数の段とみなす．
 # - 要因の組み合わせがすべての条件をちょうど 1 列ずつで埋めなければ（分け方がそろわない・抜けがある），
 #   従属変数が 1 つなら列 1 つを 1 水準とする 1 要因にする．従属変数が複数なら推し量れないので止める．
-# - 仮の名前は within1, within2, ...．anovasan() はメッセージで知らせて進め，asn_check() は貼れる呼び出しを示す
-# @return list(within_names, columns)．columns は .asn_wide_map() に渡す対応表（column・要因・dv の列）
-.asn_guess_within <- function(cols, dv_n, names_sep = "_", names_pattern = NULL) {
+# - 仮の名前は within1, within2, ...．anovaflow() はメッセージで知らせて進め，anovaflow_check() は貼れる呼び出しを示す
+# @return list(within_names, columns)．columns は .anovaflow_wide_map() に渡す対応表（column・要因・dv の列）
+.anovaflow_guess_within <- function(cols, dv_n, names_sep = "_", names_pattern = NULL) {
   n_dv <- length(dv_n)
   parts <- if (!is.null(names_pattern)) {
     mt <- regmatches(cols, regexec(names_pattern, cols))
@@ -21,7 +21,7 @@
   }
   one_factor <- function() {
     if (n_dv > 1) {
-      stop("Could not tell the within-subject factors from the column names; give 'within_names' (or 'columns'). See asn_check().",
+      stop("Could not tell the within-subject factors from the column names; give 'within_names' (or 'columns'). See anovaflow_check().",
            call. = FALSE)
     }
     list(within_names = "within1", fallback = TRUE,   # 列名を分けられなかった（1 列を 1 水準にした）
@@ -47,11 +47,11 @@
   list(within_names = wn, fallback = FALSE, columns = tab)
 }
 
-# 仮の名前を付けたことを知らせる文（anovasan() のメッセージと asn_check() の注）
-.asn_guess_note <- function(input, lang = "en") {
+# 仮の名前を付けたことを知らせる文（anovaflow() のメッセージと anovaflow_check() の注）
+.anovaflow_guess_note <- function(input, lang = "en") {
   wn <- input$within_guessed
   if (is.null(wn)) return(NULL)
   wl <- input$design$within_levels
   desc <- paste0(wn, " (", vapply(wn, function(f) paste(wl[[f]], collapse = ", "), ""), ")", collapse = "; ")
-  sprintf(.asn_tr("within_guessed", lang), desc, paste0("c(", paste0("\"", wn, "\"", collapse = ", "), ")"))
+  sprintf(.anovaflow_tr("within_guessed", lang), desc, paste0("c(", paste0("\"", wn, "\"", collapse = ", "), ")"))
 }

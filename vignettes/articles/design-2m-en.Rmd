@@ -4,7 +4,7 @@ title: "Two-way mixed design (1 between x 1 within)"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "en", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ## When to use it
@@ -16,16 +16,16 @@ Example: dividing 24 people into a control group and a training group of 12 each
 ## Getting ready
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
 ## The example data
 
 ```{r}
-head(asn_example)
+head(anovaflow_example)
 ```
 
-`asn_example` is a made-up practice dataset. Each row is one person (wide).
+`anovaflow_example` is a made-up practice dataset. Each row is one person (wide).
 
 | Column | Meaning |
 |---|---|
@@ -37,7 +37,7 @@ head(asn_example)
 ## 1. Check the data
 
 ```{r}
-asn_check(asn_example, between = group, within = pre:follow, id = id, within_names = "time")
+anovaflow_check(anovaflow_example, between = group, within = pre:follow, id = id, within_names = "time")
 ```
 
 | What you wrote | Meaning |
@@ -50,7 +50,7 @@ asn_check(asn_example, between = group, within = pre:follow, id = id, within_nam
 ## 2. Run the analysis
 
 ```{r}
-res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")
 ```
 
@@ -73,27 +73,27 @@ res
 ## 4. Write it in your paper
 
 ```{r}
-asn_stat(res, "anova/group:time")
-asn_stat(res, "simple/time@group=training")
-asn_stat(res, "simple/time@group=control")
-asn_stat(res, "mc/time@group=training/pre-post")
+anovaflow_stat(res, "anova/group:time")
+anovaflow_stat(res, "simple/time@group=training")
+anovaflow_stat(res, "simple/time@group=control")
+anovaflow_stat(res, "mc/time@group=training/pre-post")
 ```
 
-> The interaction between group and time was significant, `r asn_stat(res, "anova/group:time")`. The simple effect of time was significant in the training group, `r asn_stat(res, "simple/time@group=training")`, but not in the control group, `r asn_stat(res, "simple/time@group=control")`. In the training group, scores were higher at post-test than at pre-test, `r asn_stat(res, "mc/time@group=training/pre-post")`.
+> The interaction between group and time was significant, `r anovaflow_stat(res, "anova/group:time")`. The simple effect of time was significant in the training group, `r anovaflow_stat(res, "simple/time@group=training")`, but not in the control group, `r anovaflow_stat(res, "simple/time@group=control")`. In the training group, scores were higher at post-test than at pre-test, `r anovaflow_stat(res, "mc/time@group=training/pre-post")`.
 
 ## 5. Tables and figures
 
 ```{r}
-asn_table(res, "desc")
-asn_table(res, "anova")
+anovaflow_table(res, "desc")
+anovaflow_table(res, "anova")
 ```
 
 ```{r, fig.alt = "Figure showing the mean score at each time, with separate lines for each group."}
-asn_fig(res, "desc")
+anovaflow_fig(res, "desc")
 ```
 
 ```{r, fig.alt = "Mean scores of the training group at each time, with lines connecting the pairs that differ significantly."}
-asn_fig(res, "mc/time@group=training", error = "cind")
+anovaflow_fig(res, "mc/time@group=training", error = "cind")
 ```
 
 The second figure shows the multiple comparisons for the training group. Pairs that differ significantly are connected with lines and stars (you can remove them with `sig_lines = FALSE`).
@@ -101,7 +101,7 @@ The second figure shows the multiple comparisons for the training group. Pairs t
 ## Using your own data
 
 ```{r, eval = FALSE}
-res <- anovasan(mydata, dv = dv_name, between = group_column, within = first_condition_column:last_condition_column,
+res <- anovaflow(mydata, dv = dv_name, between = group_column, within = first_condition_column:last_condition_column,
                 id = id_column, within_names = "factor_name")
 ```
 

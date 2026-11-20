@@ -4,7 +4,7 @@ title: "One-way within-subjects design"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "en", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ## When to use it
@@ -18,17 +18,17 @@ Because the same people are measured several times, you can remove the differenc
 ## Getting ready
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
-Run `library(anovasan)` once each time you start R. If you have not installed the package yet, see "[Getting started](anovasan-en.html)".
+Run `library(anovaflow)` once each time you start R. If you have not installed the package yet, see "[Getting started](anovaflow-en.html)".
 
 ## The example data
 
-`asn_example` is a made-up practice dataset that comes with this package.
+`anovaflow_example` is a made-up practice dataset that comes with this package.
 
 ```{r}
-head(asn_example)
+head(anovaflow_example)
 ```
 
 Each row is one person, and the three measurements are lined up side by side (this shape is called **wide**).
@@ -47,25 +47,25 @@ On this page, we examine whether the scores change across the three times `pre`,
 ## 1. Check the data
 
 ```{r}
-asn_check(asn_example, within = pre:follow, id = id, within_names = "time")
+anovaflow_check(anovaflow_example, within = pre:follow, id = id, within_names = "time")
 ```
 
 | What you wrote | Meaning |
 |---|---|
-| `asn_example` | The name of the data to use |
+| `anovaflow_example` | The name of the data to use |
 | `within = pre:follow` | The columns of the within-subjects conditions. `pre:follow` means "the columns from `pre` to `follow`". Writing them one by one as `c(pre, post, follow)` does the same |
 | `id = id` | The column of participant numbers (the `id` on the left is the argument name, and the `id` on the right is the column name) |
 | `within_names = "time"` | The name given to the factor that brings the three columns together. Here, `time`. This name appears in tables and figures |
 
-Under "Columns and conditions", check which column became which level. If you leave out `within_names`, the temporary name `within1` is used, and `asn_check()` shows you a call with a name filled in that you can paste back in.
+Under "Columns and conditions", check which column became which level. If you leave out `within_names`, the temporary name `within1` is used, and `anovaflow_check()` shows you a call with a name filled in that you can paste back in.
 
 ## 2. Run the analysis
 
 ```{r}
-res <- anovasan(asn_example, dv = score, within = pre:follow, id = id, within_names = "time")
+res <- anovaflow(anovaflow_example, dv = score, within = pre:follow, id = id, within_names = "time")
 ```
 
-We added `dv = score` to what we gave `asn_check()`. In wide data, the scores are split across three columns, so `dv =` does not choose a column; it is **the name you give to the dependent variable**. Here we named it `score`. This name appears on the vertical axis of figures and in table titles (if you leave it out, it becomes `y`). `res <-` means "store the result under the name `res`".
+We added `dv = score` to what we gave `anovaflow_check()`. In wide data, the scores are split across three columns, so `dv =` does not choose a column; it is **the name you give to the dependent variable**. Here we named it `score`. This name appears on the vertical axis of figures and in table titles (if you leave it out, it becomes `y`). `res <-` means "store the result under the name `res`".
 
 ## 3. Read the results
 
@@ -77,30 +77,30 @@ res
 2. **ANOVA table**: `p` in the `time` row is smaller than .05, so the scores differ significantly by time.
     - `Error` in the first row is the variation between people (individual differences), and it is not used to test within-subjects effects. `Error:time` is the error used to test `time`.
     - `df` has decimals, such as `1.959`, because a correction for **sphericity** was made (see the next section of the output).
-3. **Sphericity test and epsilons**: when a within-subjects factor has three or more levels, the analysis assumes that "the differences between any two conditions vary about equally" (sphericity). By default, anovasan always corrects for this by making the degrees of freedom smaller with the Greenhouse-Geisser (GG) method. The `GG` column is that coefficient (epsilon), and the degrees of freedom are multiplied by it.
+3. **Sphericity test and epsilons**: when a within-subjects factor has three or more levels, the analysis assumes that "the differences between any two conditions vary about equally" (sphericity). By default, anovaflow always corrects for this by making the degrees of freedom smaller with the Greenhouse-Geisser (GG) method. The `GG` column is that coefficient (epsilon), and the degrees of freedom are multiplied by it.
 4. **Multiple comparisons**: which times differ from which. `diff` is the mean of the left time minus the mean of the right time. Pre and post, and pre and follow-up, differ (`p_adj` < .05), while post and follow-up do not.
 
 ## 4. Write it in your paper
 
 ```{r}
-asn_stat(res, "anova/time")
-asn_stat(res, "mc/time/pre-post")
+anovaflow_stat(res, "anova/time")
+anovaflow_stat(res, "mc/time/pre-post")
 ```
 
-If you write `` `r knitr::inline_expr('asn_stat(res, "anova/time")')` `` in the text of an R Markdown document, the numbers are filled in like this.
+If you write `` `r knitr::inline_expr('anovaflow_stat(res, "anova/time")')` `` in the text of an R Markdown document, the numbers are filled in like this.
 
-> The main effect of time was significant, `r asn_stat(res, "anova/time")`. Multiple comparisons showed that scores were higher at post-test (`r asn_stat(res, "mc/time/pre-post")`) and at follow-up than at pre-test.
+> The main effect of time was significant, `r anovaflow_stat(res, "anova/time")`. Multiple comparisons showed that scores were higher at post-test (`r anovaflow_stat(res, "mc/time/pre-post")`) and at follow-up than at pre-test.
 
-`MS`~e~ is the mean square of the error (it is often reported in Japanese papers; you can leave it out with `asn_stat(res, "anova/time", mse = FALSE)`). The degrees of freedom have decimals because of the sphericity correction, and you report them as they are in your paper. Also state the correction method (Greenhouse-Geisser) in your text.
+`MS`~e~ is the mean square of the error (it is often reported in Japanese papers; you can leave it out with `anovaflow_stat(res, "anova/time", mse = FALSE)`). The degrees of freedom have decimals because of the sphericity correction, and you report them as they are in your paper. Also state the correction method (Greenhouse-Geisser) in your text.
 
 ## 5. Tables and figures
 
 ```{r}
-asn_table(res, "anova")
+anovaflow_table(res, "anova")
 ```
 
 ```{r, fig.alt = "Figure showing the mean score at each time. Error bars show difference-adjusted normalized confidence intervals."}
-asn_fig(res, "desc", error = "cind")
+anovaflow_fig(res, "desc", error = "cind")
 ```
 
 In figures that compare within-subjects conditions, we recommend error bars with `error = "cind"` (difference-adjusted normalized confidence intervals). Standard deviations (the default) include individual differences, which makes the differences between conditions hard to see.
@@ -110,8 +110,8 @@ In figures that compare within-subjects conditions, we recommend error bars with
 If your conditions are columns lined up side by side (wide), all you need to do is replace the column names.
 
 ```{r, eval = FALSE}
-asn_check(mydata, within = first_condition_column:last_condition_column, id = id_column, within_names = "factor_name")
-res <- anovasan(mydata, dv = dv_name, within = first_condition_column:last_condition_column, id = id_column,
+anovaflow_check(mydata, within = first_condition_column:last_condition_column, id = id_column, within_names = "factor_name")
+res <- anovaflow(mydata, dv = dv_name, within = first_condition_column:last_condition_column, id = id_column,
                 within_names = "factor_name")
 res
 ```
@@ -119,5 +119,5 @@ res
 If your data are long, with one row for "one person × one condition", write it as follows (for details, see "[Data shapes and reading data](data-shape-en.html)").
 
 ```{r, eval = FALSE}
-res <- anovasan(mydata, dv = score_column, within = condition_column, id = id_column, format = "long")
+res <- anovaflow(mydata, dv = score_column, within = condition_column, id = id_column, format = "long")
 ```

@@ -12,7 +12,7 @@ files <- system2("git", c("-C", shQuote(repo), "ls-files", "--cached", "--others
 files <- files[file.exists(file.path(repo, files))]   # 消したがまだコミットしていないファイルを除く
 leak <- intersect(files, c("CLAUDE.md", "WORKLOG.md"))
 if (length(leak)) stop("Internal files would be published: ", paste(leak, collapse = ", "), call. = FALSE)
-tmp <- file.path(tempdir(), "anovasan")
+tmp <- file.path(tempdir(), "anovaflow")
 unlink(tmp, recursive = TRUE)
 for (f in files) {
   dir.create(dirname(file.path(tmp, f)), recursive = TRUE, showWarnings = FALSE)

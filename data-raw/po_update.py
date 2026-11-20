@@ -4,10 +4,10 @@
 # エラー・警告・メッセージの日本語訳（gettext）を更新する．Rtools の msgmerge・msgfmt の代わり．
 #
 # 使い方（パッケージのフォルダで）:
-#   1. Rscript -e 'tools::xgettext2pot(".", "po/R-anovasan.pot", name = "anovasan", version = "<版>", bugs = "https://github.com/YukiInoueNakata/anovasan/issues")'
+#   1. Rscript -e 'tools::xgettext2pot(".", "po/R-anovaflow.pot", name = "anovaflow", version = "<版>", bugs = "https://github.com/YukiInoueNakata/anovaflow/issues")'
 #   2. uv run data-raw/po_update.py
 #      po/R-ja.po を pot に合わせ（新しい文を足し，消えた文は外す．訳は残す），
-#      inst/po/ja/LC_MESSAGES/R-anovasan.mo を書く．
+#      inst/po/ja/LC_MESSAGES/R-anovaflow.mo を書く．
 #   3. 訳の無い文があれば一覧を出して終了コード 1．po/R-ja.po の msgstr を書いて 2 をやり直す．
 #
 # 書式の %s・%d の数が原文と訳で違えば止める（R の sprintf が誤る）．語順を変えるときは %1$s のように番号で書く
@@ -19,9 +19,9 @@ import sys
 import polib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-POT = ROOT / "po" / "R-anovasan.pot"
+POT = ROOT / "po" / "R-anovaflow.pot"
 PO = ROOT / "po" / "R-ja.po"
-MO = ROOT / "inst" / "po" / "ja" / "LC_MESSAGES" / "R-anovasan.mo"
+MO = ROOT / "inst" / "po" / "ja" / "LC_MESSAGES" / "R-anovaflow.mo"
 
 SPEC = re.compile(r"%(?:(\d+)\$)?[-#0 +]*\d*(?:\.\d+)?([sdifeEgGxX%])")
 
@@ -60,7 +60,7 @@ def main():
     old = polib.pofile(str(PO), encoding="utf-8") if PO.exists() else None
     po = polib.POFile(encoding="utf-8")
     po.metadata = {
-        "Project-Id-Version": pot.metadata.get("Project-Id-Version", "anovasan"),
+        "Project-Id-Version": pot.metadata.get("Project-Id-Version", "anovaflow"),
         "Report-Msgid-Bugs-To": pot.metadata.get("Report-Msgid-Bugs-To", ""),
         "Language": "ja",
         "MIME-Version": "1.0",

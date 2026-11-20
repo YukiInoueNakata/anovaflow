@@ -10,31 +10,31 @@ doc_xml <- function(f) {
 }
 abc <- function(lang = "en") {
   case <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))$ABsC232
-  anovasan(case$data, dv = "y", between = c("A", "B"), within = "C", id = "s", format = "long", lang = lang)
+  anovaflow(case$data, dv = "y", between = c("A", "B"), within = "C", id = "s", format = "long", lang = lang)
 }
 
-test_that("#1 asn_save() takes dv without evaluating the other arguments (several dependent variables)", {
+test_that("#1 anovaflow_save() takes dv without evaluating the other arguments (several dependent variables)", {
   set.seed(3)
   w <- data.frame(id = 1:10, grp = rep(c("a", "b"), each = 5))
   for (v in c("y1", "y2")) for (t in c("pre", "post")) w[[paste0(v, "_", t)]] <- stats::rnorm(10)
-  res <- anovasan(w, dv = c(y1, y2), between = grp, within = y1_pre:y2_post, id = id, within_names = "time")
+  res <- anovaflow(w, dv = c(y1, y2), between = grp, within = y1_pre:y2_post, id = id, within_names = "time")
   f <- tempfile(fileext = ".html")
-  expect_no_error(asn_save(res, "desc", f, dv = "y2", table_rows = grp))
+  expect_no_error(anovaflow_save(res, "desc", f, dv = "y2", table_rows = grp))
   expect_true(file.exists(f))
 })
 
-test_that("#2 asn_save_all() keeps portrait pages and warns about wide tables", {
+test_that("#2 anovaflow_save_all() keeps portrait pages and warns about wide tables", {
   skip_if_not_installed("officer")
   skip_if_not_installed("zip")
   set.seed(2)
   long <- expand.grid(s = paste0("p", 1:4), time = c("t1", "t2"), task = c("k1", "k2"), cue = c("c1", "c2", "c3"),
                       stringsAsFactors = FALSE)
   long$y <- stats::rnorm(nrow(long), 10)
-  res <- anovasan(long, dv = y, within = c(time, task, cue), id = s, format = "long", lang = "en")
-  d <- tempfile("asn_all_")
+  res <- anovaflow(long, dv = y, within = c(time, task, cue), id = s, format = "long", lang = "en")
+  d <- tempfile("anovaflow_all_")
   dir.create(d)
   msgs <- character(0)
-  expect_warning(withCallingHandlers(asn_save_all(res, d, format = "docx"),
+  expect_warning(withCallingHandlers(anovaflow_save_all(res, d, format = "docx"),
                                      message = function(m) { msgs <<- c(msgs, conditionMessage(m))
                                        invokeRestart("muffleMessage") }),
                  "portrait page")
@@ -42,7 +42,7 @@ test_that("#2 asn_save_all() keeps portrait pages and warns about wide tables", 
 })
 
 test_that("#3 (n = ) goes only under the innermost between-subjects heading over the columns", {
-  g <- asn_table(abc(), "desc", table_cols = c(A, B, C))
+  g <- anovaflow_table(abc(), "desc", table_cols = c(A, B, C))
   sp <- g[["_spanners"]]
   lab <- vapply(sp$spanner_label, as.character, "")
   lev_a <- lab[startsWith(sp$spanner_id, "sp1_")]
@@ -55,15 +55,15 @@ test_that("#4 #5 font names are escaped in Word and the pair is kept as given", 
   skip_if_not_installed("zip")
   res <- abc()
   f <- tempfile(fileext = ".docx")
-  asn_save(res, "anova", f, font = c("A\"B", "J<Font&"))
+  anovaflow_save(res, "anova", f, font = c("A\"B", "J<Font&"))
   x <- doc_xml(f)
   expect_true(grepl("w:ascii=\"A&quot;B\"", x, fixed = TRUE))
   expect_true(grepl("w:eastAsia=\"J&lt;Font&amp;\"", x, fixed = TRUE))
   if (requireNamespace("xml2", quietly = TRUE)) expect_no_error(xml2::read_xml(x))
   f2 <- tempfile(fileext = ".docx")
-  asn_save(res, "anova", f2, font = c("Arial", "Arial"))
+  anovaflow_save(res, "anova", f2, font = c("Arial", "Arial"))
   expect_true(grepl("w:eastAsia=\"Arial\"", doc_xml(f2), fixed = TRUE))
-  expect_error(asn_table(res, "anova", font = "Arial"), "two font names")
+  expect_error(anovaflow_table(res, "anova", font = "Arial"), "two font names")
 })
 
 test_that("#6 width estimates read entities as one character and count headings over several columns", {
@@ -75,21 +75,21 @@ test_that("#6 width estimates read entities as one character and count headings 
   amp <- tbl("<w:tr>", cell("&amp;&amp;"), "</w:tr>")
   plain <- tbl("<w:tr>", cell("aa"), "</w:tr>")
   # & は字の幅 100（1 字）として数える
-  expect_equal(anovasan:::.asn_docx_table_width(amp), anovasan:::.asn_docx_table_width(plain))
+  expect_equal(anovaflow:::.anovaflow_docx_table_width(amp), anovaflow:::.anovaflow_docx_table_width(plain))
   # 2 列にまたがる長い見出し（全角 20 字 = 4000 + 120）は，下の 2 列（各 570）より広い
   long <- tbl("<w:tr>", cell(strrep("日", 20), span = 2), "</w:tr>", "<w:tr>", cell("10.43"), cell("10.43"), "</w:tr>")
-  expect_equal(anovasan:::.asn_docx_table_width(long), 4120)
-  expect_equal(anovasan:::.asn_xml_unescape("a&amp;b&lt;c&#x65E5;&#26085;"), "a&b<c日日")
+  expect_equal(anovaflow:::.anovaflow_docx_table_width(long), 4120)
+  expect_equal(anovaflow:::.anovaflow_xml_unescape("a&amp;b&lt;c&#x65E5;&#26085;"), "a&b<c日日")
 })
 
 test_that("#7 labels are not read as Markdown", {
   res <- abc()
-  tmpl <- asn_label_template(res)
+  tmpl <- anovaflow_label_template(res)
   tmpl$label[tmpl$kind == "level" & tmpl$factor == "A" & tmpl$level == "a1"] <- "1. low"
   tmpl$label[tmpl$kind == "level" & tmpl$factor == "A" & tmpl$level == "a2"] <- "x*y*z <q>"
   tmpl$label[tmpl$kind == "factor" & tmpl$factor == "B"] <- "B_1"
-  res2 <- asn_relabel(res, tmpl)
-  h <- as.character(gt::as_raw_html(asn_table(res2, "desc", table_rows = A, table_cols = c(C, B)),
+  res2 <- anovaflow_relabel(res, tmpl)
+  h <- as.character(gt::as_raw_html(anovaflow_table(res2, "desc", table_rows = A, table_cols = c(C, B)),
                                     inline_css = FALSE))
   expect_false(grepl("<ol", h, fixed = TRUE))
   expect_true(grepl("1. low", h, fixed = TRUE))
@@ -99,15 +99,15 @@ test_that("#7 labels are not read as Markdown", {
 
 test_that("#8 Word information is kept on the table, not read back from CSS", {
   res <- abc()
-  g <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B), factor_heads = "combined")
+  g <- anovaflow_table(res, "desc", table_rows = A, table_cols = c(C, B), factor_heads = "combined")
   g <- gt::opt_css(g, css = "#other::before { content: \"asn-side-col:99\"; } #other .gt_column_spanner { border-bottom-style: none; }")
-  expect_true(is.na(anovasan:::.asn_table_side_col(g)))
-  expect_true(anovasan:::.asn_table_spanner_lines(g))
-  g2 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B), spanner_lines = FALSE)
-  expect_false(anovasan:::.asn_table_spanner_lines(g2))
-  expect_equal(anovasan:::.asn_table_side_col(g2), 2L)
-  expect_equal(anovasan:::.asn_table_fonts(g2), c("Times New Roman", "游明朝"))
-  expect_null(anovasan:::.asn_table_fonts(asn_table(res, "desc", font = NULL)))
+  expect_true(is.na(anovaflow:::.anovaflow_table_side_col(g)))
+  expect_true(anovaflow:::.anovaflow_table_spanner_lines(g))
+  g2 <- anovaflow_table(res, "desc", table_rows = A, table_cols = c(C, B), spanner_lines = FALSE)
+  expect_false(anovaflow:::.anovaflow_table_spanner_lines(g2))
+  expect_equal(anovaflow:::.anovaflow_table_side_col(g2), 2L)
+  expect_equal(anovaflow:::.anovaflow_table_fonts(g2), c("Times New Roman", "游明朝"))
+  expect_null(anovaflow:::.anovaflow_table_fonts(anovaflow_table(res, "desc", font = NULL)))
 })
 
 test_that("#10 making a table does not move the random number stream and gives the same HTML", {
@@ -115,28 +115,28 @@ test_that("#10 making a table does not move the random number stream and gives t
   set.seed(1)
   a <- stats::runif(1)
   set.seed(1)
-  g1 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B))
+  g1 <- anovaflow_table(res, "desc", table_rows = A, table_cols = c(C, B))
   b <- stats::runif(1)
   expect_identical(a, b)
-  g2 <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B))
+  g2 <- anovaflow_table(res, "desc", table_rows = A, table_cols = c(C, B))
   expect_identical(as.character(gt::as_raw_html(g1, inline_css = FALSE)),
                    as.character(gt::as_raw_html(g2, inline_css = FALSE)))
 })
 
 test_that("#11 gap accepts one named value and rejects bad values", {
   res <- abc()
-  d <- asn_table(res, "desc", table_rows = A, table_cols = c(C, B), gap = c(outer = 3))[["_data"]]
+  d <- anovaflow_table(res, "desc", table_rows = A, table_cols = c(C, B), gap = c(outer = 3))[["_data"]]
   expect_length(grep("^\\.gap_", names(d)), 5)
-  expect_equal(anovasan:::.asn_gap_widths(c(inner = 1, outer = 4)), c(outer = 4, inner = 1))
-  expect_error(asn_table(res, "desc", gap = -1), "non-negative")
-  expect_error(asn_table(res, "desc", gap = c(1, 2, 3)), "non-negative")
-  expect_error(asn_table(res, "desc", gap = c(a = 1, b = 2)), "outer")
+  expect_equal(anovaflow:::.anovaflow_gap_widths(c(inner = 1, outer = 4)), c(outer = 4, inner = 1))
+  expect_error(anovaflow_table(res, "desc", gap = -1), "non-negative")
+  expect_error(anovaflow_table(res, "desc", gap = c(1, 2, 3)), "non-negative")
+  expect_error(anovaflow_table(res, "desc", gap = c(a = 1, b = 2)), "outer")
 })
 
 test_that("Word: the row gap and the side column are applied to the right rows and cells", {
   skip_if_not_installed("zip")
   f <- tempfile(fileext = ".docx")
-  asn_save(abc(), "desc", f, table_rows = c(A, B), table_cols = C)
+  anovaflow_save(abc(), "desc", f, table_rows = c(A, B), table_cols = C)
   x <- doc_xml(f)
   rows <- regmatches(x, gregexpr("(?s)<w:tr\\b.*?</w:tr>", x, perl = TRUE))[[1]]
   body <- rows[!grepl("<w:tblHeader", rows, fixed = TRUE)]
@@ -151,9 +151,9 @@ test_that("Word over more options: combined, each, gap = 0, apa, number, no titl
   skip_on_cran()
   skip_if_not_installed("zip")
   res <- abc("ja")
-  tmpl <- asn_label_template(res)
+  tmpl <- anovaflow_label_template(res)
   tmpl$label[tmpl$kind == "level" & tmpl$factor == "B" & tmpl$level == "b1"] <- "<低> & 1."
-  res_l <- asn_relabel(res, tmpl)
+  res_l <- anovaflow_relabel(res, tmpl)
   ok <- function(x) {
     rows <- regmatches(x, gregexpr("(?s)<w:tr\\b.*?</w:tr>", x, perl = TRUE))[[1]]
     width <- vapply(rows, function(r) {
@@ -171,7 +171,7 @@ test_that("Word over more options: combined, each, gap = 0, apa, number, no titl
   for (o in opts) {
     for (r in list(res, res_l)) {
       f <- tempfile(fileext = ".docx")
-      suppressMessages(do.call(asn_save, c(list(r, "desc", f, table_rows = "A", table_cols = c("C", "B")), o)))
+      suppressMessages(do.call(anovaflow_save, c(list(r, "desc", f, table_rows = "A", table_cols = c("C", "B")), o)))
       expect_true(ok(doc_xml(f)), info = paste(names(o), unlist(o), collapse = " "))
     }
   }

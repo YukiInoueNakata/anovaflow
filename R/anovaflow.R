@@ -1,4 +1,4 @@
-# 入口の関数 anovasan()
+# 入口の関数 anovaflow()
 
 #' Factorial ANOVA with automatic follow-up tests
 #'
@@ -18,7 +18,7 @@
 #' @param format `"wide"` (default) or `"long"`.
 #' @param within_names Names of the within-subject factors (wide data). If omitted, they are
 #'   guessed from the column names (split by `names_sep`) and named `within1`, `within2`, ... with a
-#'   message; [asn_check()] shows the call to paste with your own names.
+#'   message; [anovaflow_check()] shows the call to paste with your own names.
 #' @param names_sep,names_pattern,columns,within_levels How wide column names map to
 #'   within-subject levels: a separator (default `"_"`), a regular expression with one
 #'   group per factor, a table of columns and levels, or the order of levels.
@@ -43,23 +43,24 @@
 #' @param non_numeric Values of the dependent variable that cannot be read as numbers:
 #'   `"missing"` (default; treated as missing with a warning listing them) or `"stop"`.
 #' @param labels A label dictionary for display (CSV path, data frame with columns kind, factor,
-#'   level and label, or a list). See [asn_label_template()].
+#'   level and label, or a list). See [anovaflow_label_template()].
 #' @param lang Language of printed output: `"ja"` or `"en"`.
 #' @param y_range The range of the scale, e.g. `c(1, 7)` for a 7-point rating. Figures use it as
-#'   the y axis (see [asn_fig()]). The default `NULL` lets the axis follow the data.
-#' @return An object of class `anovasan`.
+#'   the y axis (see [anovaflow_fig()]). The default `NULL` lets the axis follow the data.
+#' @return An object of class `anovaflow`.
 #' @examples
-#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#' res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
 #'                 within_names = "time")
 #' res
 #'
 #' # long data
-#' long <- data.frame(id = rep(asn_example$id, 3), group = rep(asn_example$group, 3),
+#' long <- data.frame(id = rep(anovaflow_example$id, 3), group = rep(anovaflow_example$group, 3),
 #'                    time = rep(c("pre", "post", "follow"), each = 24),
-#'                    score = c(asn_example$pre, asn_example$post, asn_example$follow))
-#' res2 <- anovasan(long, dv = score, between = group, within = time, id = id, format = "long")
+#'                    score = c(anovaflow_example$pre, anovaflow_example$post,
+#'                              anovaflow_example$follow))
+#' res2 <- anovaflow(long, dv = score, between = group, within = time, id = id, format = "long")
 #' @export
-anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, format = c("wide", "long"),
+anovaflow <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, format = c("wide", "long"),
                      within_names = NULL, names_sep = "_", names_pattern = NULL, columns = NULL,
                      within_levels = NULL, type = 3, measured = NULL, post_alpha = 0.05,
                      posthoc = c("shaffer", "holm", "bonferroni", "none"), posthoc_welch = NULL,
@@ -74,11 +75,11 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
   error_term <- match.arg(error_term)
   small_cell <- match.arg(small_cell)
   sphericity <- match.arg(sphericity, c("gg", "none", "hf", "cm", "lb", "auto_gg"))
-  input <- .asn_prepare(data, rlang::enquo(dv), rlang::enquo(between), rlang::enquo(within), rlang::enquo(id),
+  input <- .anovaflow_prepare(data, rlang::enquo(dv), rlang::enquo(between), rlang::enquo(within), rlang::enquo(id),
                         format = format, within_names = within_names, names_sep = names_sep,
                         names_pattern = names_pattern, columns = columns, within_levels = within_levels,
                         na_strings = na_strings, decimal_mark = decimal_mark, big_mark = big_mark)
-  guess <- .asn_guess_note(input, .asn_lang(lang))   # within_names を省いて仮の名前を付けたら知らせて進める
+  guess <- .anovaflow_guess_note(input, .anovaflow_lang(lang))   # within_names を省いて仮の名前を付けたら知らせて進める
   if (!is.null(guess)) message(guess)
   # 数値にできなかった値（原版と同じく欠損とみなす）
   cv <- input$conversions
@@ -88,20 +89,20 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
       tab <- table(paste0(bad$dv, ": \"", bad$original, "\""))
       vals <- paste0(names(tab), " (", as.integer(tab), ")", collapse = ", ")
       msg <- if (non_numeric == "stop") {
-        gettextf("Values that could not be read as numbers (stopped): %s. See asn_check() for details.", vals)
+        gettextf("Values that could not be read as numbers (stopped): %s. See anovaflow_check() for details.", vals)
       } else {
-        gettextf("Values that could not be read as numbers (treated as missing): %s. See asn_check() for details.", vals)
+        gettextf("Values that could not be read as numbers (treated as missing): %s. See anovaflow_check() for details.", vals)
       }
       if (non_numeric == "stop") stop(msg, call. = FALSE) else warning(msg, call. = FALSE)
     }
   }
   mq <- rlang::enquo(measured)
-  measured <- if (rlang::quo_is_null(mq)) character(0) else .asn_names_of(mq, NULL)
+  measured <- if (rlang::quo_is_null(mq)) character(0) else .anovaflow_names_of(mq, NULL)
   settings <- list(type = type, measured = measured, post_alpha = post_alpha, posthoc = posthoc,
                    posthoc_welch = posthoc_welch, sphericity = sphericity, sph_test = sph_test, sph_alpha = sph_alpha,
                    check = check,
                    error_term = error_term, min_n = min_n, small_cell = small_cell,
-                   lang = .asn_lang(lang), y_range = .asn_check_y_range(y_range))
+                   lang = .anovaflow_lang(lang), y_range = .anovaflow_check_y_range(y_range))
   ul <- input$unused_levels
   if (length(ul)) {
     message(gettextf("Levels defined in the data but with no rows were dropped: %s",
@@ -109,12 +110,12 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
   }
   dvs <- input$design$dv
   if (length(dvs) == 1) {
-    results <- stats::setNames(list(.asn_analyze_dv(input, dvs, settings)), dvs)
+    results <- stats::setNames(list(.anovaflow_analyze_dv(input, dvs, settings)), dvs)
     failed <- NULL
   } else {
     # 従属変数が複数なら，止める条件（人数 0 のセルなど）に当たった従属変数だけを理由つきで外し，ほかは続ける
     tried <- lapply(stats::setNames(dvs, dvs), function(v) {
-      tryCatch(.asn_analyze_dv(input, v, settings), error = function(e) e)
+      tryCatch(.anovaflow_analyze_dv(input, v, settings), error = function(e) e)
     })
     bad <- vapply(tried, function(x) inherits(x, "error"), TRUE)
     if (all(bad)) stop(conditionMessage(tried[[1]]), call. = FALSE)
@@ -134,14 +135,14 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
   }
   res <- structure(list(input = input, design = input$design, settings = settings, results = results, labels = NULL,
                         failed = failed),
-                   class = "anovasan")
-  if (!is.null(labels)) res <- asn_relabel(res, labels)
+                   class = "anovaflow")
+  if (!is.null(labels)) res <- anovaflow_relabel(res, labels)
   res
 }
 
-# 出力の言語（引数 > options(anovasan.lang) > R の言語の設定）
-.asn_lang <- function(lang = NULL) {
-  if (is.null(lang)) lang <- getOption("anovasan.lang", NULL)
+# 出力の言語（引数 > options(anovaflow.lang) > R の言語の設定）
+.anovaflow_lang <- function(lang = NULL) {
+  if (is.null(lang)) lang <- getOption("anovaflow.lang", NULL)
   if (is.null(lang)) {
     loc <- paste(c(Sys.getenv(c("LANGUAGE", "LANG")), Sys.getlocale("LC_COLLATE")), collapse = " ")
     lang <- if (grepl("(^| )ja|Japanese", loc)) "ja" else "en"
@@ -150,22 +151,22 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
 }
 
 # 1 つの従属変数の分析（従属変数ごとに完結させる）
-.asn_analyze_dv <- function(input, v, settings) {
-  cc <- .asn_complete_cases(input, v, min_n = settings$min_n, small_cell = settings$small_cell)
+.anovaflow_analyze_dv <- function(input, v, settings) {
+  cc <- .anovaflow_complete_cases(input, v, min_n = settings$min_n, small_cell = settings$small_cell)
   d <- cc$data
   between <- input$design$between
   wl <- input$design$within_levels
   type <- settings$type
-  core <- .asn_anova_core(d, ".id", v, between, wl, type = type, measured = settings$measured)
+  core <- .anovaflow_anova_core(d, ".id", v, between, wl, type = type, measured = settings$measured)
 
   # 球面性（被験者内の要因があるとき）と補正の方法（既定は常に GG）
-  sph <- if (length(wl)) .asn_sphericity(d, ".id", v, between, wl, test = settings$sph_test) else NULL
+  sph <- if (length(wl)) .anovaflow_sphericity(d, ".id", v, between, wl, test = settings$sph_test) else NULL
   sph_method <- settings$sphericity
-  tab <- .asn_apply_epsilon(core, sph, if (is.null(sph)) "none" else sph_method, sph_alpha = settings$sph_alpha)
+  tab <- .anovaflow_apply_epsilon(core, sph, if (is.null(sph)) "none" else sph_method, sph_alpha = settings$sph_alpha)
 
   # 等分散性と正規性
-  levene <- .asn_levene(d, ".id", v, between, wl)
-  normality <- .asn_normality(d, ".id", v, between, wl)
+  levene <- .anovaflow_levene(d, ".id", v, between, wl)
+  normality <- .anovaflow_normality(d, ".id", v, between, wl)
   welch <- if (!is.null(settings$posthoc_welch)) {
     isTRUE(settings$posthoc_welch)
   } else if (settings$check) {
@@ -174,19 +175,19 @@ anovasan <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL, 
     FALSE
   }
 
-  fu <- .asn_followup(d, ".id", v, between, wl, type = type, post_alpha = settings$post_alpha,
+  fu <- .anovaflow_followup(d, ".id", v, between, wl, type = type, post_alpha = settings$post_alpha,
                       method = settings$posthoc, welch = welch, error = settings$error_term, anova_tab = tab,
                       sphericity = sph_method, sph_test = settings$sph_test, sph_alpha = settings$sph_alpha)
-  notes <- .asn_assumption_notes(sph, levene, settings$check, sph_method)
+  notes <- .anovaflow_assumption_notes(sph, levene, settings$check, sph_method)
   list(dv = v, data = d, excluded = cc$excluded, cell_n = cc$cell_n, n = length(unique(d$.id)),
        anova = tab, sphericity = sph, sphericity_method = sph_method, levene = levene, normality = normality,
        welch = welch, simple = fu$simple, mc = fu$mc,
-       desc = .asn_descriptives(d, ".id", v, between, wl), notes = notes)
+       desc = .anovaflow_descriptives(d, ".id", v, between, wl), notes = notes)
 }
 
 # check = FALSE のときの「大きな崩れ」の 1 行の注意．球面性は補正しないとき（sphericity = "none"）
 # だけ出す．Global の行と 2 水準の効果を除き，検定が p < .001 か GG < .75．等分散性は p < .001
-.asn_assumption_notes <- function(sph, levene, check, sph_method = "none") {
+.anovaflow_assumption_notes <- function(sph, levene, check, sph_method = "none") {
   if (check) return(character(0))
   out <- character(0)
   if (!is.null(sph) && identical(sph_method, "none")) {

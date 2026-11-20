@@ -4,36 +4,36 @@ xl_res <- function(lang = "en") {
   set.seed(1)
   w <- data.frame(id = 1:12, g = rep(c("ctrl", "exp"), 6))
   for (a in c("a1", "a2")) for (b in c("b1", "b2")) w[[paste0(a, "_", b)]] <- round(stats::rnorm(12), 2)
-  suppressMessages(anovasan(w, between = g, within = a1_b1:a2_b2, id = id, within_names = c("A", "B"), lang = lang))
+  suppressMessages(anovaflow(w, between = g, within = a1_b1:a2_b2, id = id, within_names = c("A", "B"), lang = lang))
 }
 
 test_that("markup is split into runs with italics, bold, sub- and superscripts", {
-  r <- .asn_markup_runs("*η*<sub>p</sub><sup>2</sup>")
+  r <- .anovaflow_markup_runs("*η*<sub>p</sub><sup>2</sup>")
   expect_equal(r$text, c("η", "p", "2"))
   expect_equal(r$italic, c(TRUE, FALSE, FALSE))
   expect_equal(r$va, c("", "subscript", "superscript"))
-  r <- .asn_markup_runs("**Table 2**")
+  r <- .anovaflow_markup_runs("**Table 2**")
   expect_equal(r$text, "Table 2")
   expect_true(r$bold)
-  r <- .asn_markup_runs("h1<br>(<i>n</i> = 3)")
+  r <- .anovaflow_markup_runs("h1<br>(<i>n</i> = 3)")
   expect_equal(paste(r$text, collapse = ""), "h1 (n = 3)")
   expect_equal(r$italic, c(FALSE, TRUE, FALSE))
-  expect_equal(.asn_markup_runs("a\\_b \\*x")$text, "a_b *x")   # Markdown のエスケープは字に戻す
-  expect_equal(nrow(.asn_markup_runs("")), 0)
+  expect_equal(.anovaflow_markup_runs("a\\_b \\*x")$text, "a_b *x")   # Markdown のエスケープは字に戻す
+  expect_equal(nrow(.anovaflow_markup_runs("")), 0)
 })
 
 test_that("sheet names are made valid for Excel", {
-  s <- .asn_sheet_names(c("01_mc/A@g=ctrl", "02_x:y*z?[1]", strrep("a", 40), strrep("a", 40)))
+  s <- .anovaflow_sheet_names(c("01_mc/A@g=ctrl", "02_x:y*z?[1]", strrep("a", 40), strrep("a", 40)))
   expect_false(any(grepl("[\\[\\]:*?/\\\\]", s, perl = TRUE)))
   expect_true(all(nchar(s) <= 31))
   expect_false(anyDuplicated(s) > 0)
 })
 
-test_that("asn_save() writes a table to xlsx with merged headings, numbers and rich text", {
+test_that("anovaflow_save() writes a table to xlsx with merged headings, numbers and rich text", {
   skip_if_not_installed("openxlsx2")
   res <- xl_res()
   f <- tempfile(fileext = ".xlsx")
-  asn_save(res, "desc", f, what = "table")
+  anovaflow_save(res, "desc", f, what = "table")
   wb <- openxlsx2::wb_load(f)
   expect_equal(openxlsx2::wb_get_sheet_names(wb)[[1]], "Table")
   df <- openxlsx2::wb_to_df(wb, col_names = FALSE)
@@ -56,7 +56,7 @@ test_that("ANOVA tables keep p without a leading zero as text and Japanese runs 
   skip_if_not_installed("openxlsx2")
   res <- xl_res("ja")
   f <- tempfile(fileext = ".xlsx")
-  asn_save(res, "anova", f)
+  anovaflow_save(res, "anova", f)
   df <- openxlsx2::wb_to_df(openxlsx2::wb_load(f), col_names = FALSE)
   expect_true(any(grepl("^\\.[0-9]{3}$", unlist(df))))   # p は ".045" のまま
   x <- paste(readLines(unz(f, "xl/worksheets/sheet1.xml"), warn = FALSE, encoding = "UTF-8"), collapse = "")
@@ -64,12 +64,12 @@ test_that("ANOVA tables keep p without a leading zero as text and Japanese runs 
   expect_match(x, "Times New Roman", fixed = TRUE)
 })
 
-test_that("asn_save_all(format = 'xlsx') writes one workbook with a sheet per table and figure", {
+test_that("anovaflow_save_all(format = 'xlsx') writes one workbook with a sheet per table and figure", {
   skip_if_not_installed("openxlsx2")
   skip_if_not_installed("ragg")
   res <- xl_res()
   d <- tempfile("xl_")
-  m <- suppressMessages(asn_save_all(res, d, format = "xlsx"))
+  m <- suppressMessages(anovaflow_save_all(res, d, format = "xlsx"))
   f <- unique(m$file)
   expect_length(f, 1)
   expect_true(file.exists(f))
@@ -77,23 +77,23 @@ test_that("asn_save_all(format = 'xlsx') writes one workbook with a sheet per ta
   expect_equal(length(sh), nrow(m))
   expect_true(all(nchar(sh) <= 31))
   # 図も xlsx に（画像として貼る）
-  p <- suppressMessages(asn_fig(res, "desc"))
+  p <- suppressMessages(anovaflow_fig(res, "desc"))
   f2 <- tempfile(fileext = ".xlsx")
-  asn_save(p, file = f2)
+  anovaflow_save(p, file = f2)
   expect_true(any(grepl("^xl/media/", utils::unzip(f2, list = TRUE)$Name)))
 })
 
 test_that("level names such as 01 stay text and sheet names differ ignoring case", {
   skip_if_not_installed("openxlsx2")
-  s <- .asn_sheet_names(c("A", "a", "'x'", strrep("b", 40), strrep("B", 40)))
+  s <- .anovaflow_sheet_names(c("A", "a", "'x'", strrep("b", 40), strrep("B", 40)))
   expect_false(anyDuplicated(tolower(s)) > 0)
   expect_true(all(nchar(s) <= 31))
   expect_false(any(grepl("^'|'$", s)))
   set.seed(3)
   d <- data.frame(id = 1:8, g = rep(c("01", "02"), 4), y = round(stats::rnorm(8), 2), stringsAsFactors = FALSE)
-  res <- suppressMessages(anovasan(d, between = g, dv = y, id = id))
+  res <- suppressMessages(anovaflow(d, between = g, dv = y, id = id))
   f <- tempfile(fileext = ".xlsx")
-  asn_save(res, "desc", f, what = "table", show_n = FALSE)
+  anovaflow_save(res, "desc", f, what = "table", show_n = FALSE)
   df <- openxlsx2::wb_to_df(openxlsx2::wb_load(f), col_names = FALSE)
   cells <- unlist(df)
   expect_true(all(c("01", "02") %in% cells))   # 水準名は文字のまま

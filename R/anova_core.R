@@ -21,7 +21,7 @@
 # だけ使う．要因名に空白・`:`・`s` などが含まれても，計算と誤差の対応は崩れない．R の式（formula）も使わない．
 
 # 被験者内のセルの並び（前の要因ほど遅く変わる）
-.asn_within_cells <- function(within_levels) {
+.anovaflow_within_cells <- function(within_levels) {
   if (length(within_levels) == 0) {
     return(data.frame(row.names = 1L))
   }
@@ -32,25 +32,25 @@
 }
 
 # k 水準の要因の正規直交の対比（k × (k - 1)．各列の和はゼロ）
-.asn_orthonormal_contrasts <- function(k) {
+.anovaflow_orthonormal_contrasts <- function(k) {
   h <- stats::contr.helmert(k)
   sweep(h, 2, sqrt(colSums(h^2)), "/")
 }
 
 # 被験者内の効果（被験者内の要因の番号の集まり w_set）の対比行列（セル数 × df）
-.asn_within_contrast <- function(n_levels, w_set) {
+.anovaflow_within_contrast <- function(n_levels, w_set) {
   if (length(n_levels) == 0) {
     return(matrix(1, 1, 1))
   }
   mats <- lapply(seq_along(n_levels), function(j) {
     k <- n_levels[j]
-    if (j %in% w_set) .asn_orthonormal_contrasts(k) else matrix(1 / sqrt(k), k, 1)
+    if (j %in% w_set) .anovaflow_orthonormal_contrasts(k) else matrix(1 / sqrt(k), k, 1)
   })
   Reduce(kronecker, mats)
 }
 
 # 1:m のすべての部分集合（空集合を含む．次数の低い順・番号の順）
-.asn_subsets <- function(m) {
+.anovaflow_subsets <- function(m) {
   out <- list(integer(0))
   for (r in seq_len(m)) {
     out <- c(out, utils::combn(seq_len(m), r, simplify = FALSE))
@@ -59,7 +59,7 @@
 }
 
 # 行ごとのクロネッカー積（被験者間の交互作用の列を作る）
-.asn_row_kronecker <- function(a, b) {
+.anovaflow_row_kronecker <- function(a, b) {
   out <- matrix(0, nrow(a), ncol(a) * ncol(b))
   k <- 0L
   for (i in seq_len(ncol(a))) {
@@ -72,8 +72,8 @@
 }
 
 # long のデータを被験者 × 被験者内のセルの行列にする．構造の誤りはここで止める
-.asn_long_to_matrix <- function(data, id, dv, between, within_levels) {
-  cells <- .asn_within_cells(within_levels)
+.anovaflow_long_to_matrix <- function(data, id, dv, between, within_levels) {
+  cells <- .anovaflow_within_cells(within_levels)
   id_chr <- as.character(data[[id]])
   ids <- unique(id_chr)
   wnames <- names(within_levels)
@@ -111,14 +111,14 @@
       # 1 人の被験者に被験者間の条件が 2 つ以上ある
       stop(gettextf("Between-subjects factor '%s' is not constant within participants.", f), call. = FALSE)
     }
-    lv <- .asn_between_levels(data[[f]])
+    lv <- .anovaflow_between_levels(data[[f]])
     factor(v[first], levels = lv[lv %in% v[first]])
   })
   list(Y = Y, between = bdat, ids = ids)
 }
 
 # 被験者間の要因の水準の順: factor ならその水準の順（データに現れるものだけ），文字列などならデータに現れる順
-.asn_between_levels <- function(x) {
+.anovaflow_between_levels <- function(x) {
   present <- unique(as.character(x[!is.na(x)]))
   if (is.factor(x)) {
     lv <- levels(x)
@@ -130,7 +130,7 @@
 
 # 被験者間のセル（要因の水準の組）を見分ける factor．水準の番号の組で見分けるので，水準名に区切りの文字
 # （"." など）が入っても別のセルが合体しない．セルの並びは前の要因ほど遅く変わる
-.asn_cell_index <- function(bfac, n) {
+.anovaflow_cell_index <- function(bfac, n) {
   if (length(bfac) == 0) {
     return(factor(rep("all", n)))
   }
@@ -141,12 +141,12 @@
 }
 
 # 被験者間の計画行列（和がゼロの対比．交互作用まですべて）と，列ごとの項の番号
-.asn_between_design <- function(bfac, n) {
-  terms <- .asn_subsets(length(bfac))
+.anovaflow_between_design <- function(bfac, n) {
+  terms <- .anovaflow_subsets(length(bfac))
   codes <- lapply(bfac, function(f) stats::contr.sum(nlevels(f))[as.integer(f), , drop = FALSE])
   blocks <- lapply(terms, function(s) {
     m <- matrix(1, n, 1)
-    for (j in s) m <- .asn_row_kronecker(m, codes[[j]])
+    for (j in s) m <- .anovaflow_row_kronecker(m, codes[[j]])
     m
   })
   list(X = do.call(cbind, blocks), assign = rep(seq_along(terms), vapply(blocks, ncol, 1L)), terms = terms)
@@ -164,7 +164,7 @@
 #' @return 分散分析の表（tibble）．効果の行と誤差の行を持つ．effect_id・error_id は中の識別子
 #'   （"b1.2|w1" のように被験者間と被験者内の要因の番号）で，effect は表示用の名前
 #' @noRd
-.asn_anova_core <- function(data, id, dv, between = character(0), within_levels = list(), type = 3,
+.anovaflow_anova_core <- function(data, id, dv, between = character(0), within_levels = list(), type = 3,
                             measured = character(0)) {
   if (!(identical(type, 3) || identical(type, 2) || identical(type, 3L) || identical(type, 2L))) {
     stop("'type' must be 2 or 3.", call. = FALSE)
@@ -187,10 +187,10 @@
     stop(gettextf("Factors must have at least two levels: %s", paste(one_level, collapse = ", ")), call. = FALSE)
   }
 
-  m <- .asn_long_to_matrix(data, id, dv, between, within_levels)
+  m <- .anovaflow_long_to_matrix(data, id, dv, between, within_levels)
   Y <- m$Y
   n <- nrow(Y)
-  des <- .asn_between_design(m$between, n)
+  des <- .anovaflow_between_design(m$between, n)
   X <- des$X
   qx <- qr(X)
   if (qx$rank < ncol(X)) {
@@ -210,8 +210,8 @@
   }
 
   rows <- list()
-  for (w_set in .asn_subsets(length(within_levels))) {
-    C <- .asn_within_contrast(n_levels, w_set)
+  for (w_set in .anovaflow_subsets(length(within_levels))) {
+    C <- .anovaflow_within_contrast(n_levels, w_set)
     Z <- Y %*% C
     df_w <- ncol(C)
     B <- qr.coef(qx, Z)

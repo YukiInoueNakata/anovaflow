@@ -12,10 +12,10 @@
 #'   \item{pre, post, follow}{Scores before, after and some time after the training.}
 #' }
 #' @examples
-#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#' res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
 #'                 within_names = "time")
-#' asn_stat(res, "anova/group:time")
-"asn_example"
+#' anovaflow_stat(res, "anova/group:time")
+"anovaflow_example"
 
 #' Example data: between-subjects design (fictitious)
 #'
@@ -32,9 +32,9 @@
 #'   \item{score}{Test score.}
 #' }
 #' @examples
-#' res <- anovasan(asn_between, dv = score, between = c(method, feedback))
-#' asn_stat(res, "anova/method:feedback")
-"asn_between"
+#' res <- anovaflow(anovaflow_between, dv = score, between = c(method, feedback))
+#' anovaflow_stat(res, "anova/method:feedback")
+"anovaflow_between"
 
 #' Example data: two within-subject factors and a group (fictitious)
 #'
@@ -50,10 +50,10 @@
 #'   \item{concrete_immediate, concrete_day, concrete_week, abstract_immediate, abstract_day, abstract_week}{Words recalled.}
 #' }
 #' @examples
-#' res <- anovasan(asn_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,
+#' res <- anovaflow(anovaflow_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,
 #'                 within_names = c("word", "delay"))
-#' asn_stat(res, "anova/word:delay")
-"asn_within2"
+#' anovaflow_stat(res, "anova/word:delay")
+"anovaflow_within2"
 
 #' Example data: three within-subject factors (fictitious)
 #'
@@ -70,7 +70,7 @@
 #'     times in milliseconds.}
 #' }
 #' @examples
-#' res <- anovasan(asn_within3, dv = rt, within = -id, id = id,
+#' res <- anovaflow(anovaflow_within3, dv = rt, within = -id, id = id,
 #'                 within_names = c("match", "task", "hand"))
-#' asn_stat(res, "anova/match:task:hand")
-"asn_within3"
+#' anovaflow_stat(res, "anova/match:task:hand")
+"anovaflow_within3"

@@ -1,20 +1,20 @@
 ---
-title: "Getting started with anovasan"
+title: "Getting started with anovaflow"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Getting started with anovasan}
+  %\VignetteIndexEntry{Getting started with anovaflow}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "en", anovaflow.hint_cind_shown = TRUE)
 ```
 
-## What anovasan can do
+## What anovaflow can do
 
-anovasan is a package for running the **analysis of variance** (ANOVA), which is widely used in psychology experiments and surveys, in R. It is modelled on the output and ease of use of "ANOVA-kun" (anovakun, <https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>) by Ryuta Iseki. (The computations are written independently from the formulas in published papers, and no code from ANOVA-kun is included.)
+anovaflow is a package for running the **analysis of variance** (ANOVA), which is widely used in psychology experiments and surveys, in R. It is modelled on the output and ease of use of "ANOVA-kun" (anovakun, <https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>) by Ryuta Iseki. (The computations are written independently from the formulas in published papers, and no code from ANOVA-kun is included.)
 
 With a single command, it does all of the following:
 
@@ -58,16 +58,16 @@ Designs with four or more factors can be analysed in the same way.
 2. Install **RStudio**: go to https://posit.co/download/rstudio-desktop/ and download and install the free version (RStudio Desktop). RStudio is a window that makes R easier to use.
 3. Open RStudio. If you type a command into the pane labelled "Console" (bottom left, or left) and press Enter, the command runs.
 
-### Install anovasan
+### Install anovaflow
 
 Type the following two lines into the Console (press Enter after each line).
 
 ```{r, eval = FALSE}
 install.packages("remotes")
-remotes::install_github("YukiInoueNakata/anovasan")
+remotes::install_github("YukiInoueNakata/anovaflow")
 ```
 
-The first line installs a tool for installing packages from GitHub (remotes), and the second line installs anovasan. If you are asked "Update all/some/none?" along the way, it is fine to type `3` (None) and press Enter.
+The first line installs a tool for installing packages from GitHub (remotes), and the second line installs anovaflow. If you are asked "Update all/some/none?" along the way, it is fine to type `3` (None) and press Enter.
 
 To export to Word, Excel or image files, you need some additional packages. To install them all at once, use the following line.
 
@@ -80,7 +80,7 @@ install.packages(c("officer", "zip", "xml2", "openxlsx2", "svglite", "webshot2")
 Each time you start R (RStudio), run the following line. It is the command that makes the package ready to use.
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
 ## 3. Your first analysis (5 minutes)
@@ -90,10 +90,10 @@ Let's try everything once with the practice data that come with the package.
 ### Look at the data
 
 ```{r}
-head(asn_example)
+head(anovaflow_example)
 ```
 
-`asn_example` is the name of fictitious practice data. `head()` is a command that shows the first 6 rows. Each row is one person, and there are the following columns.
+`anovaflow_example` is the name of fictitious practice data. `head()` is a command that shows the first 6 rows. Each row is one person, and there are the following columns.
 
 | Column | Meaning |
 |---|---|
@@ -107,13 +107,13 @@ This is a two-factor mixed design with group (2 levels) and time (3 occasions). 
 ### Check the data
 
 ```{r}
-asn_check(asn_example, between = group, within = pre:follow, id = id, within_names = "time")
+anovaflow_check(anovaflow_example, between = group, within = pre:follow, id = id, within_names = "time")
 ```
 
 | What you wrote | Meaning |
 |---|---|
-| `asn_check(` | The function that checks the data. It does not run the analysis; it checks the factors, the numbers of participants, missing values, values that are not numbers, and so on |
-| `asn_example` | The name of the data to use |
+| `anovaflow_check(` | The function that checks the data. It does not run the analysis; it checks the factors, the numbers of participants, missing values, values that are not numbers, and so on |
+| `anovaflow_example` | The name of the data to use |
 | `between = group` | The column for the between-subjects factor (groups that people are divided into). Here, `group` |
 | `within = pre:follow` | The columns for the within-subjects conditions. `pre:follow` means "the columns from `pre` to `follow`" |
 | `id = id` | The column with the participant numbers (the left side is the name of the argument, the right side is the name of the column) |
@@ -124,13 +124,13 @@ If the "Notes" at the end say "No problems found.", you can go on to the analysi
 ### Run the analysis
 
 ```{r}
-res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")
 ```
 
-Pass the same things as for `asn_check()`, plus `dv = score`, to `anovasan()`.
+Pass the same things as for `anovaflow_check()`, plus `dv = score`, to `anovaflow()`.
 
-- `dv = score`: the **name** given to the dependent variable (the score you want to compare). When the conditions are laid out side by side, as in these data, the scores are split across three columns, so `dv =` does not choose a column; it gives a name. This name appears on the vertical axis of figures and in table titles (if you leave it out, the name is `y`). You can leave it out in `asn_check()`. For data with only between-subjects factors, and for long data, `dv =` points to the column with the scores.
+- `dv = score`: the **name** given to the dependent variable (the score you want to compare). When the conditions are laid out side by side, as in these data, the scores are split across three columns, so `dv =` does not choose a column; it gives a name. This name appears on the vertical axis of figures and in table titles (if you leave it out, the name is `y`). You can leave it out in `anovaflow_check()`. For data with only between-subjects factors, and for long data, `dv =` points to the column with the scores.
 - `res <-`: this means "store the results under the name `res`". Any name will do.
 
 ### Look at the results
@@ -144,19 +144,19 @@ From the top, you see the descriptive statistics, the ANOVA table, the test of s
 ### Statistics for the text, tables and figures
 
 ```{r}
-asn_stat(res, "anova/group:time")
-asn_table(res, "desc")
+anovaflow_stat(res, "anova/group:time")
+anovaflow_table(res, "desc")
 ```
 
 ```{r, fig.alt = "A figure showing the mean scores at each time point, with a separate line for each group."}
-asn_fig(res, "desc")
+anovaflow_fig(res, "desc")
 ```
 
-- `asn_stat(res, "anova/group:time")`: turns the row of the ANOVA table for the group x time interaction into the form you write in a paper.
-- `asn_table(res, "desc")`: the table of descriptive statistics.
-- `asn_fig(res, "desc")`: the figure of the means.
+- `anovaflow_stat(res, "anova/group:time")`: turns the row of the ANOVA table for the group x time interaction into the form you write in a paper.
+- `anovaflow_table(res, "desc")`: the table of descriptive statistics.
+- `anovaflow_fig(res, "desc")`: the figure of the means.
 
-`"anova/group:time"` and `"desc"` are the **IDs** (name tags) of the results. You can see the list of IDs at the end of the output when you print `res`, or with `asn_list(res)`. For details, see "[Turning results into text, tables and figures](results-en.html)".
+`"anova/group:time"` and `"desc"` are the **IDs** (name tags) of the results. You can see the list of IDs at the end of the output when you print `res`, or with `anovaflow_list(res)`. For details, see "[Turning results into text, tables and figures](results-en.html)".
 
 ## 4. Analysing your own data
 
@@ -175,6 +175,6 @@ The numbers are checked by tests that compare them with ANOVA-kun. Some of the d
 
 - The threshold for going on to follow-up tests is *p* < .05 (in ANOVA-kun it is *p* < .10). With `post_alpha = .10` it is the same.
 - The default correction for sphericity is always Greenhouse-Geisser (ANOVA-kun applies no correction). With `sphericity = "none"` it is the same. The default test of sphericity is Mauchly's test (in ANOVA-kun it is Mendoza's test). With `sph_test = "mendoza"` it is the same.
-- In Mendoza's multisample sphericity test, when the group sizes are unequal, anovasan computes it exactly as in the formulas of the paper, so the values may differ.
+- In Mendoza's multisample sphericity test, when the group sizes are unequal, anovaflow computes it exactly as in the formulas of the paper, so the values may differ.
 - Interactions of three or more factors are also decomposed automatically, down to simple interactions, simple simple effects and multiple comparisons.
 - The automatic follow-up tests are an exploratory decomposition, and the error rate across the whole family of tests is not controlled. If needed, correct the raw *p* values of the results with `p.adjust()`.

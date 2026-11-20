@@ -2,7 +2,7 @@
 
 ref <- readRDS(test_path("fixtures", "ref_anovakun.rds"))
 
-# 原版の効果の名前（"A x B"）を anovasan の名前（"A:B"）にする
+# 原版の効果の名前（"A x B"）を anovaflow の名前（"A:B"）にする
 to_effect <- function(x) gsub(" x ", ":", x, fixed = TRUE)
 
 # 原版の表で，効果の行の誤差は，その行より後で最初に出てくる F の無い行（Total を除く）
@@ -14,7 +14,7 @@ error_row_of <- function(tab, i) {
 run_core <- function(case, type = 3) {
   d <- case$data
   within_levels <- lapply(stats::setNames(case$within, case$within), function(f) levels(d[[f]]))
-  anovasan:::.asn_anova_core(d, id = "s", dv = "y", between = case$between, within_levels = within_levels,
+  anovaflow:::.anovaflow_anova_core(d, id = "s", dv = "y", between = case$between, within_levels = within_levels,
                              type = type)
 }
 
@@ -63,7 +63,7 @@ test_that("factor names with spaces, colons, or 's' do not change the results", 
   names(d2)[match(names(new), names(d2))] <- unname(new)
   within_levels <- list(levels(d$C), levels(d$D))
   names(within_levels) <- new[c("C", "D")]
-  got <- anovasan:::.asn_anova_core(d2, id = "pid", dv = "y", between = unname(new[c("A", "B")]),
+  got <- anovaflow:::.anovaflow_anova_core(d2, id = "pid", dv = "y", between = unname(new[c("A", "B")]),
                                     within_levels = within_levels)
   expect_equal(got$ss, base$ss, tolerance = 1e-10)
   expect_equal(got$f, base$f, tolerance = 1e-10)
@@ -79,18 +79,18 @@ test_that("within factor named like an interaction keeps the right error term", 
                    stringsAsFactors = FALSE)
   g$v <- stats::rnorm(nrow(g)) + as.integer(factor(g$s)) / 4
   wl <- list(X = c("x1", "x2"), Y = c("y1", "y2"), Z = c("z1", "z2"))
-  base <- anovasan:::.asn_anova_core(g, "s", "v", character(0), wl)
+  base <- anovaflow:::.anovaflow_anova_core(g, "s", "v", character(0), wl)
   g2 <- g
   names(g2)[match(c("X", "Y", "Z"), names(g2))] <- c("A", "B", "A:B")
   wl2 <- stats::setNames(wl, c("A", "B", "A:B"))
-  got <- anovasan:::.asn_anova_core(g2, "s", "v", character(0), wl2)
+  got <- anovaflow:::.anovaflow_anova_core(g2, "s", "v", character(0), wl2)
   expect_equal(got$f, base$f, tolerance = 1e-10)
   expect_equal(got$ss_error, base$ss_error, tolerance = 1e-10)
 })
 
 test_that("zero residual df gives an untestable status instead of NaN", {
   d <- data.frame(s = paste0("p", 1:3), A = c("a1", "a2", "a3"), y = c(1, 2, 4))
-  got <- anovasan:::.asn_anova_core(d, "s", "y", "A")
+  got <- anovaflow:::.anovaflow_anova_core(d, "s", "y", "A")
   e <- got[got$type == "effect", ]
   expect_equal(e$status, "untestable_no_error_df")
   expect_true(is.na(e$f) && is.na(e$p) && is.na(e$peta2))
@@ -100,16 +100,16 @@ test_that("structural errors stop with a message", {
   d <- data.frame(s = rep(paste0("p", 1:4), each = 2), B = rep(c("b1", "b2"), 4), y = 1:8)
   wl <- list(B = c("b1", "b2"))
   dup <- rbind(d, d[1, ])
-  expect_error(anovasan:::.asn_anova_core(dup, "s", "y", character(0), wl), "more than one row")
+  expect_error(anovaflow:::.anovaflow_anova_core(dup, "s", "y", character(0), wl), "more than one row")
   miss <- d[-1, ]
-  expect_error(anovasan:::.asn_anova_core(miss, "s", "y", character(0), wl), "missing values")
+  expect_error(anovaflow:::.anovaflow_anova_core(miss, "s", "y", character(0), wl), "missing values")
   bad <- d
   bad$B[1] <- "b9"
-  expect_error(anovasan:::.asn_anova_core(bad, "s", "y", character(0), wl), "not listed")
+  expect_error(anovaflow:::.anovaflow_anova_core(bad, "s", "y", character(0), wl), "not listed")
   incons <- cbind(d, A = c("a1", "a2", rep(c("a1", "a2"), each = 3)))
-  expect_error(anovasan:::.asn_anova_core(incons, "s", "y", "A", wl), "not constant")
+  expect_error(anovaflow:::.anovaflow_anova_core(incons, "s", "y", "A", wl), "not constant")
   one <- d
-  expect_error(anovasan:::.asn_anova_core(one, "s", "y", character(0), list(B = c("b1", "b2"), C = "c1")),
+  expect_error(anovaflow:::.anovaflow_anova_core(one, "s", "y", character(0), list(B = c("b1", "b2"), C = "c1")),
                "at least two levels")
 })
 
@@ -124,7 +124,7 @@ for (case in ref) {
   test_that(paste0("generalized eta squared with measured factors matches anovakun: ", case$name), {
     d <- case$data
     wl <- lapply(stats::setNames(case$within, case$within), function(f) levels(d[[f]]))
-    got <- anovasan:::.asn_anova_core(d, "s", "y", case$between, wl, measured = case$geta_measured)
+    got <- anovaflow:::.anovaflow_anova_core(d, "s", "y", case$between, wl, measured = case$geta_measured)
     got <- got[got$type == "effect", ]
     ex <- case$table_geta
     ex <- ex[!is.na(ex$f), ]
@@ -141,7 +141,7 @@ for (case in ref) {
 
 test_that("unknown measured factors are rejected", {
   expect_error(
-    anovasan:::.asn_anova_core(ref$AsB$data, "s", "y", "A", list(B = levels(ref$AsB$data$B)), measured = "Z"),
+    anovaflow:::.anovaflow_anova_core(ref$AsB$data, "s", "y", "A", list(B = levels(ref$AsB$data$B)), measured = "Z"),
     "'measured' names factors not in the design: Z"
   )
 })

@@ -1,4 +1,4 @@
-# anovasan
+# anovaflow
 
 井関龍太先生の「ANOVA君」（anovakun．<https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>）の出力と使い勝手に倣って作った，分散分析の R パッケージです（開発中）．
 
@@ -13,51 +13,51 @@
 
 ```r
 # install.packages("remotes")
-remotes::install_github("YukiInoueNakata/anovasan")
+remotes::install_github("YukiInoueNakata/anovaflow")
 ```
 
 ## 説明書
 
 R を初めて使う人にも分かるように，説明書のサイトを用意しています（日本語と英語）．
 
-- [はじめに](https://yukiinouenakata.github.io/anovasan/articles/anovasan.html): R の準備・インストール・最初の分析
-- 計画ごとの使い方: [1 要因の被験者間](https://yukiinouenakata.github.io/anovasan/articles/design-1b.html)，[1 要因の被験者内](https://yukiinouenakata.github.io/anovasan/articles/design-1w.html)，[2 要因の被験者間](https://yukiinouenakata.github.io/anovasan/articles/design-2b.html)，[2 要因の被験者内](https://yukiinouenakata.github.io/anovasan/articles/design-2w.html)，[2 要因の混合](https://yukiinouenakata.github.io/anovasan/articles/design-2m.html)，[3 要因の被験者間](https://yukiinouenakata.github.io/anovasan/articles/design-3b.html)，[3 要因の被験者内](https://yukiinouenakata.github.io/anovasan/articles/design-3w.html)，[3 要因の混合（間 2 × 内 1）](https://yukiinouenakata.github.io/anovasan/articles/design-3m-2b1w.html)，[3 要因の混合（間 1 × 内 2）](https://yukiinouenakata.github.io/anovasan/articles/design-3m-1b2w.html)
-- [よくある質問](https://yukiinouenakata.github.io/anovasan/articles/faq.html)，[関数と引数の一覧](https://yukiinouenakata.github.io/anovasan/articles/functions.html)
-- [LLM（ChatGPT など）に聞くとき](https://yukiinouenakata.github.io/anovasan/articles/llm.html): 使い方を LLM に理解させるための説明を同梱しています（`inst/llm/anovasan-llm.md`）
-- English: [Getting started](https://yukiinouenakata.github.io/anovasan/articles/anovasan-en.html)
+- [はじめに](https://yukiinouenakata.github.io/anovaflow/articles/anovaflow.html): R の準備・インストール・最初の分析
+- 計画ごとの使い方: [1 要因の被験者間](https://yukiinouenakata.github.io/anovaflow/articles/design-1b.html)，[1 要因の被験者内](https://yukiinouenakata.github.io/anovaflow/articles/design-1w.html)，[2 要因の被験者間](https://yukiinouenakata.github.io/anovaflow/articles/design-2b.html)，[2 要因の被験者内](https://yukiinouenakata.github.io/anovaflow/articles/design-2w.html)，[2 要因の混合](https://yukiinouenakata.github.io/anovaflow/articles/design-2m.html)，[3 要因の被験者間](https://yukiinouenakata.github.io/anovaflow/articles/design-3b.html)，[3 要因の被験者内](https://yukiinouenakata.github.io/anovaflow/articles/design-3w.html)，[3 要因の混合（間 2 × 内 1）](https://yukiinouenakata.github.io/anovaflow/articles/design-3m-2b1w.html)，[3 要因の混合（間 1 × 内 2）](https://yukiinouenakata.github.io/anovaflow/articles/design-3m-1b2w.html)
+- [よくある質問](https://yukiinouenakata.github.io/anovaflow/articles/faq.html)，[関数と引数の一覧](https://yukiinouenakata.github.io/anovaflow/articles/functions.html)
+- [LLM（ChatGPT など）に聞くとき](https://yukiinouenakata.github.io/anovaflow/articles/llm.html): 使い方を LLM に理解させるための説明を同梱しています（`inst/llm/anovaflow-llm.md`）
+- English: [Getting started](https://yukiinouenakata.github.io/anovaflow/articles/anovaflow-en.html)
 
 ## 使い方の例
 
 ```r
-library(anovasan)
+library(anovaflow)
 
-# 例のデータ asn_example（wide: 1 行が 1 人．被験者内の条件 pre, post, follow が列）
-res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+# 例のデータ anovaflow_example（wide: 1 行が 1 人．被験者内の条件 pre, post, follow が列）
+res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")
 res                         # ANOVA君風の表と，取り出せる結果の一覧
 
-asn_list(res)               # 取り出せる結果の一覧（ID と使える形）
-asn_stat(res, "anova/group:time")
+anovaflow_list(res)               # 取り出せる結果の一覧（ID と使える形）
+anovaflow_stat(res, "anova/group:time")
 #> *F*(1.73, 38.15) = 9.99, *MS*~e~ = 1.48, *p* < .001, *η*~p~^2^ = .31
-asn_table(res, "desc")      # 記述統計の表（gt）
-asn_fig(res, "simple/time@group=training")   # 図（ggplot）
+anovaflow_table(res, "desc")      # 記述統計の表（gt）
+anovaflow_fig(res, "simple/time@group=training")   # 図（ggplot）
 ```
 
-R Markdown の本文では `` `r asn_stat(res, "anova/group:time")` `` のように書くと，数値を手で写さずに済みます．`results = "asis"` のチャンクで `asn_report(res)` を呼ぶと，見出しつきで表・図・統計値を順に出します．
+R Markdown の本文では `` `r anovaflow_stat(res, "anova/group:time")` `` のように書くと，数値を手で写さずに済みます．`results = "asis"` のチャンクで `anovaflow_report(res)` を呼ぶと，見出しつきで表・図・統計値を順に出します．
 
 ### 主な関数
 
 | 関数 | すること |
 |---|---|
-| `anovasan()` | 分散分析と自動の下位検定 |
-| `asn_check()` | 分析の前に入力を確かめる（計画・列と条件の対応・要因の値と人数・型の変換・欠損・セルの人数） |
-| `asn_list()` | 取り出せる結果の一覧 |
-| `asn_stat()` | 本文に書く統計値の文字列（APA 形式） |
-| `asn_table()` | 表（gt．日本心理学会の手びきと APA 第 7 版の体裁．タイトルと (*N* = ●) を自動で付け，`number`・`style`・`stub_label` で番号・罫線・見出しを選ぶ） |
-| `asn_fig()` | 図（ggplot．エラーバーは SD・SE・CI・cin・cind） |
-| `asn_report()` | R Markdown の見出しつきの出力 |
-| `asn_save()`・`asn_save_all()` | 表と図の書き出し（docx・xlsx・png・svg ほか） |
-| `asn_label_template()`・`asn_relabel()` | 表示のラベルの辞書（CSV）のひな形と付け替え |
+| `anovaflow()` | 分散分析と自動の下位検定 |
+| `anovaflow_check()` | 分析の前に入力を確かめる（計画・列と条件の対応・要因の値と人数・型の変換・欠損・セルの人数） |
+| `anovaflow_list()` | 取り出せる結果の一覧 |
+| `anovaflow_stat()` | 本文に書く統計値の文字列（APA 形式） |
+| `anovaflow_table()` | 表（gt．日本心理学会の手びきと APA 第 7 版の体裁．タイトルと (*N* = ●) を自動で付け，`number`・`style`・`stub_label` で番号・罫線・見出しを選ぶ） |
+| `anovaflow_fig()` | 図（ggplot．エラーバーは SD・SE・CI・cin・cind） |
+| `anovaflow_report()` | R Markdown の見出しつきの出力 |
+| `anovaflow_save()`・`anovaflow_save_all()` | 表と図の書き出し（docx・xlsx・png・svg ほか） |
+| `anovaflow_label_template()`・`anovaflow_relabel()` | 表示のラベルの辞書（CSV）のひな形と付け替え |
 
 ### 主な引数
 

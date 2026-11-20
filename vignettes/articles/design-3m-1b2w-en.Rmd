@@ -4,7 +4,7 @@ title: "Three-way mixed design (1 between x 2 within)"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3.5)
-options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "en", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ## When to use it
@@ -16,13 +16,13 @@ Example: dividing 24 people into a group that memorizes by "repeating" and a gro
 ## Getting ready
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
 ## The example data
 
 ```{r}
-head(asn_within2)
+head(anovaflow_within2)
 ```
 
 | Column | Meaning |
@@ -34,7 +34,7 @@ head(asn_within2)
 ## 1. Check the data
 
 ```{r}
-asn_check(asn_within2, between = group, within = concrete_immediate:abstract_week, id = id,
+anovaflow_check(anovaflow_within2, between = group, within = concrete_immediate:abstract_week, id = id,
           within_names = c("word", "delay"))
 ```
 
@@ -47,7 +47,7 @@ asn_check(asn_within2, between = group, within = concrete_immediate:abstract_wee
 ## 2. Run the analysis
 
 ```{r}
-res <- anovasan(asn_within2, dv = recall, between = group, within = concrete_immediate:abstract_week,
+res <- anovaflow(anovaflow_within2, dv = recall, between = group, within = concrete_immediate:abstract_week,
                 id = id, within_names = c("word", "delay"))
 ```
 
@@ -67,26 +67,26 @@ res
 ## 4. Write it in your paper
 
 ```{r}
-asn_stat(res, "anova/group:word")
-asn_stat(res, "simple/group@word=concrete")
-asn_stat(res, "simple/group@word=abstract")
+anovaflow_stat(res, "anova/group:word")
+anovaflow_stat(res, "simple/group@word=concrete")
+anovaflow_stat(res, "simple/group@word=abstract")
 ```
 
-> The interaction between memorization method and word type was significant, `r asn_stat(res, "anova/group:word")`. Analyses of simple effects showed that, for concrete words, the imagery group recalled more words than the repetition group, `r asn_stat(res, "simple/group@word=concrete")`, whereas for abstract words the groups did not differ, `r asn_stat(res, "simple/group@word=abstract")`.
+> The interaction between memorization method and word type was significant, `r anovaflow_stat(res, "anova/group:word")`. Analyses of simple effects showed that, for concrete words, the imagery group recalled more words than the repetition group, `r anovaflow_stat(res, "simple/group@word=concrete")`, whereas for abstract words the groups did not differ, `r anovaflow_stat(res, "simple/group@word=abstract")`.
 
 ## 5. Tables and figures
 
 ```{r}
-asn_table(res, "desc")
+anovaflow_table(res, "desc")
 ```
 
 ```{r, fig.alt = "Figure showing the mean number of words recalled at each delay, with separate lines for each memorization method and separate panels for each word type."}
-asn_fig(res, "desc", fig_x = delay, fig_trace = group, fig_panel = word)
+anovaflow_fig(res, "desc", fig_x = delay, fig_trace = group, fig_panel = word)
 ```
 
 ## Using your own data
 
 ```{r, eval = FALSE}
-res <- anovasan(mydata, dv = dv_name, between = group_column, within = first_condition_column:last_condition_column,
+res <- anovaflow(mydata, dv = dv_name, between = group_column, within = first_condition_column:last_condition_column,
                 id = id_column, within_names = c("factor1_name", "factor2_name"))
 ```

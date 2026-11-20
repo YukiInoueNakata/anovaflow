@@ -2,29 +2,29 @@
 title: "Functions and arguments"
 ---
 
-This page summarizes the functions and arguments of anovasan. A detailed description of each function is under the function reference in the menu at the top. In R, you can also see it by typing the function name with `?` in front, as in `?anovasan`.
+This page summarizes the functions and arguments of anovaflow. A detailed description of each function is under the function reference in the menu at the top. In R, you can also see it by typing the function name with `?` in front, as in `?anovaflow`.
 
 ## List of functions
 
 | Function | What it does | When to use it |
 |---|---|---|
-| `asn_check()` | Checks the data (does not run the analysis) | Before the analysis |
-| `anovasan()` | Runs the analysis of variance and the follow-up tests all at once | Analysis |
-| `asn_list()` | Lists the IDs of the results you can extract | When you look up an ID |
-| `asn_stat()` | One line of statistics to write in your text | The text of a paper |
-| `asn_table()` | A table (gt) | Tables in a paper |
-| `asn_fig()` | A figure (ggplot) | Figures in a paper |
-| `asn_report()` | Prints tables, figures, and statistics in order, with headings | When you output everything at once in R Markdown |
-| `asn_save()` | Saves one table or figure to a file | When you want Word, Excel, or an image |
-| `asn_save_all()` | Saves all tables and figures at once | When you hand everything over at once |
-| `asn_relabel()` | Changes how factor names, level names, and dependent variable names are displayed | When you want names shown in another language, for example |
-| `asn_label_template()` | Writes out a template (CSV) for a label dictionary | When you write display names in Excel |
+| `anovaflow_check()` | Checks the data (does not run the analysis) | Before the analysis |
+| `anovaflow()` | Runs the analysis of variance and the follow-up tests all at once | Analysis |
+| `anovaflow_list()` | Lists the IDs of the results you can extract | When you look up an ID |
+| `anovaflow_stat()` | One line of statistics to write in your text | The text of a paper |
+| `anovaflow_table()` | A table (gt) | Tables in a paper |
+| `anovaflow_fig()` | A figure (ggplot) | Figures in a paper |
+| `anovaflow_report()` | Prints tables, figures, and statistics in order, with headings | When you output everything at once in R Markdown |
+| `anovaflow_save()` | Saves one table or figure to a file | When you want Word, Excel, or an image |
+| `anovaflow_save_all()` | Saves all tables and figures at once | When you hand everything over at once |
+| `anovaflow_relabel()` | Changes how factor names, level names, and dependent variable names are displayed | When you want names shown in another language, for example |
+| `anovaflow_label_template()` | Writes out a template (CSV) for a label dictionary | When you write display names in Excel |
 
-Practice data: `asn_example` (2 between + 1 within), `asn_between` (3 between), `asn_within2` (2 within + 1 between), `asn_within3` (3 within).
+Practice data: `anovaflow_example` (2 between + 1 within), `anovaflow_between` (3 between), `anovaflow_within2` (2 within + 1 between), `anovaflow_within3` (3 within).
 
-## anovasan() and asn_check(): analysis and checking the data
+## anovaflow() and anovaflow_check(): analysis and checking the data
 
-`asn_check()` takes the same arguments as `anovasan()` (except for the analysis settings).
+`anovaflow_check()` takes the same arguments as `anovaflow()` (except for the analysis settings).
 
 ### Data and design
 
@@ -42,7 +42,7 @@ Practice data: `asn_example` (2 between + 1 within), `asn_between` (3 between), 
 | `columns` | none | A table matching columns to levels (a data frame or the name of a CSV file) |
 | `within_levels` | none | Level names when levels are determined by the order of the columns (for example, `list(B = c("b1", "b2"), C = c("c1", "c2"))`) |
 | `labels` | none | A label dictionary for display ([Changing display names](labels-en.html)) |
-| `lang` | R's language | The language of tables, figures, and reports. `"ja"` or `"en"`. You can also set it with `options(anovasan.lang = )` |
+| `lang` | R's language | The language of tables, figures, and reports. `"ja"` or `"en"`. You can also set it with `options(anovaflow.lang = )` |
 
 ### How values are read
 
@@ -55,7 +55,7 @@ Practice data: `asn_example` (2 between + 1 within), `asn_between` (3 between), 
 | `min_n` | 2 | The minimum number of people needed in a between-subjects cell |
 | `small_cell` | `"stop"` | What to do when a cell has fewer people than `min_n`. `"stop"` stops; `"warn"` only warns |
 
-### Analysis settings (`anovasan()` only)
+### Analysis settings (`anovaflow()` only)
 
 | Argument | Default | Meaning |
 |---|---|---|
@@ -70,34 +70,34 @@ Practice data: `asn_example` (2 between + 1 within), `asn_between` (3 between), 
 | `measured` | none | Factors that were only measured (not manipulated) (for example, `sex`). Used to calculate generalized η² |
 | `error_term` | `"auto"` | The error term for simple effects in between-subjects-only designs. `"auto"` uses the overall error; `"subset"` uses the error from only the data in that condition |
 
-### Arguments for asn_check() only
+### Arguments for anovaflow_check() only
 
 | Argument | Default | Meaning |
 |---|---|---|
 | `show_all` | `FALSE` | `TRUE` also shows a frequency table of the values of the dependent variable |
 
-## asn_list(): the list of results
+## anovaflow_list(): the list of results
 
-It has only one form, `asn_list(res)`. It returns the columns `id` (the ID of the result), `kind` (the type), `forms` (what can be made: `stat` statistics for the text, `table` a table, `fig` a figure), and `usage` (an example of how to call it).
+It has only one form, `anovaflow_list(res)`. It returns the columns `id` (the ID of the result), `kind` (the type), `forms` (what can be made: `stat` statistics for the text, `table` a table, `fig` a figure), and `usage` (an example of how to call it).
 
-## asn_stat(): statistics for the text
+## anovaflow_stat(): statistics for the text
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `res` | (required) | The result of `anovasan()` |
+| `res` | (required) | The result of `anovaflow()` |
 | `id` | none | The ID of the result (for example, `"anova/group:time"`) |
 | `effect`, `at`, `pair` | none | Point to a result by its parts instead of an ID (for example, `effect = "time", at = list(group = "training")`) |
 | `dv` | none | The name of the dependent variable when there are two or more |
 | `es` | `"peta2"` | The effect size. `"geta2"` (generalized η²), `"eta2"`, `"none"` |
-| `mse` | `TRUE` | Include *MS*~e~ (the mean square of the error). You can change the default with `options(anovasan.mse = FALSE)` |
+| `mse` | `TRUE` | Include *MS*~e~ (the mean square of the error). You can change the default with `options(anovaflow.mse = FALSE)` |
 | `style` | `"markdown"` | `"unicode"` gives characters that do not need R Markdown |
 
-## asn_table(): tables
+## anovaflow_table(): tables
 
 | Argument | Default | Meaning |
 |---|---|---|
 | `res`, `id` | `id = "desc"` | The result and the ID. `"desc"` (descriptive statistics), `"anova"` (ANOVA table), `"simple/..."`, `"mc/..."` |
-| `dv`, `effect`, `at`, `pair` | none | Same as in `asn_stat()` |
+| `dv`, `effect`, `at`, `pair` | none | Same as in `anovaflow_stat()` |
 | `title` | automatic | The title. Replace it with text, or remove it with `FALSE` |
 | `title_n` | `TRUE` | Add (*N* = ...) after the title |
 | `number` | `TRUE` | The "Table" line above the title. A number gives "Table 2"; `FALSE` removes it |
@@ -112,12 +112,12 @@ It has only one form, `asn_list(res)`. It returns the columns `id` (the ID of th
 | `stub_label` | automatic | The heading of the leftmost column |
 | `font` | Times New Roman and Yu Mincho | The fonts for Latin letters and digits and for Japanese. `NULL` for the gt default |
 
-## asn_fig(): figures
+## anovaflow_fig(): figures
 
 | Argument | Default | Meaning |
 |---|---|---|
 | `res`, `id` | `id = "desc"` | The result and the ID |
-| `dv`, `effect`, `at` | none | Same as in `asn_stat()` |
+| `dv`, `effect`, `at` | none | Same as in `anovaflow_stat()` |
 | `error` | `"sd"` | The error bars. `"se"` (standard error), `"ci"` (95% confidence interval), `"cin"` (normalized confidence interval), `"cind"` (difference-adjusted normalized confidence interval) |
 | `type` | `"line"` | The type of figure. `"bar"` (bars), `"box"` (box plots), `"violin"` (violin plots) |
 | `fig_x`, `fig_trace`, `fig_panel` | automatic | The factors placed on the horizontal axis, the lines (legend), and the panels |
@@ -125,7 +125,7 @@ It has only one form, `asn_list(res)`. It returns the columns `id` (the ID of th
 | `show_n` | `TRUE` | Show (*n* = ...) for between-subjects levels |
 | `sig_lines` | `TRUE` | In figures of multiple comparisons, connect significant pairs with lines and stars |
 
-## asn_report(): output with headings (R Markdown)
+## anovaflow_report(): output with headings (R Markdown)
 
 | Argument | Default | Meaning |
 |---|---|---|
@@ -133,32 +133,32 @@ It has only one form, `asn_list(res)`. It returns the columns `id` (the ID of th
 | `level` | 2 | The heading level for each dependent variable (2 gives `##`) |
 | `sections` | all | The sections to output. `"desc"`, `"anova"`, `"followup"`, `"check"` |
 | `table`, `fig` | `TRUE` | Output tables and figures |
-| `fig_dir` | `"anovasan_figs"` | The folder for the figure files |
+| `fig_dir` | `"anovaflow_figs"` | The folder for the figure files |
 | `fig_width`, `fig_height` | 5, 3.5 | The size of the figures (inches) |
 | `split` | `"effect"` | How the tables of follow-up tests are split. `"none"`, `"condition"` |
 
 Use it in a chunk with `results = "asis"`.
 
-## asn_save() and asn_save_all(): saving
+## anovaflow_save() and anovaflow_save_all(): saving
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `res` | (required) | The result. You can also pass a table or figure that you have modified directly to `asn_save()` |
-| `id` | (required for `asn_save()`) | The ID of the result to save |
-| `file` | (required for `asn_save()`) | The file name. The extension decides the format: `.docx` (Word), `.xlsx` (Excel), `.png`, `.svg`, `.pdf`, `.html` |
+| `res` | (required) | The result. You can also pass a table or figure that you have modified directly to `anovaflow_save()` |
+| `id` | (required for `anovaflow_save()`) | The ID of the result to save |
+| `file` | (required for `anovaflow_save()`) | The file name. The extension decides the format: `.docx` (Word), `.xlsx` (Excel), `.png`, `.svg`, `.pdf`, `.html` |
 | `what` | automatic | `"table"` or `"fig"`. Use `"table"` to save a table as an image |
 | `width`, `height`, `dpi` | 5, 3.5, 300 | The size (inches) and resolution of figures |
 | `overwrite` | `FALSE` | Overwrite a file with the same name |
-| `...` | | Arguments passed to `asn_table()` or `asn_fig()` (for example, `error = "cind"`) |
-| `dir` | (required for `asn_save_all()`) | The folder to save into |
-| `format` | `c("docx", "png", "svg")` | The formats for `asn_save_all()`. `"xlsx"` gives a single Excel file |
+| `...` | | Arguments passed to `anovaflow_table()` or `anovaflow_fig()` (for example, `error = "cind"`) |
+| `dir` | (required for `anovaflow_save_all()`) | The folder to save into |
+| `format` | `c("docx", "png", "svg")` | The formats for `anovaflow_save_all()`. `"xlsx"` gives a single Excel file |
 
-## asn_relabel() and asn_label_template(): display names
+## anovaflow_relabel() and anovaflow_label_template(): display names
 
 | Function and arguments | Meaning |
 |---|---|
-| `asn_relabel(res, labels)` | `labels` is a list, the name of a CSV file, or a table (columns `kind`, `factor`, `level`, `label`) |
-| `asn_label_template(res, file)` | A template listing all factors, levels, and dependent variables. If `file` is omitted, it only returns the table |
+| `anovaflow_relabel(res, labels)` | `labels` is a list, the name of a CSV file, or a table (columns `kind`, `factor`, `level`, `label`) |
+| `anovaflow_label_template(res, file)` | A template listing all factors, levels, and dependent variables. If `file` is omitted, it only returns the table |
 
 ## Settings that change things all at once (options)
 
@@ -166,7 +166,7 @@ If you run these first after starting R, they change the defaults from then on.
 
 | Setting | Meaning |
 |---|---|
-| `options(anovasan.lang = "en")` | The language of tables, figures, and reports |
-| `options(anovasan.mse = FALSE)` | Do not show *MS*~e~ in `asn_stat()` |
-| `options(anovasan.number = FALSE)` | Do not show the "Table" line in tables |
-| `options(anovasan.title_case = FALSE)` | Do not capitalize the first letters of English titles |
+| `options(anovaflow.lang = "en")` | The language of tables, figures, and reports |
+| `options(anovaflow.mse = FALSE)` | Do not show *MS*~e~ in `anovaflow_stat()` |
+| `options(anovaflow.number = FALSE)` | Do not show the "Table" line in tables |
+| `options(anovaflow.title_case = FALSE)` | Do not capitalize the first letters of English titles |

@@ -24,7 +24,7 @@
 # 自由度の補正に使うときは 1 で頭打ちにする（Huynh & Feldt, 1976; Chi et al., 2012）．
 
 # Mendoza (1980) の検定統計量．A_list は群ごとの積和行列（p × p）
-.asn_mendoza <- function(A_list) {
+.anovaflow_mendoza <- function(A_list) {
   p <- ncol(A_list[[1]])
   q <- length(A_list)
   n_g <- vapply(A_list, function(a) attr(a, "n_g"), 1)
@@ -60,7 +60,7 @@
 }
 
 # GG・HF・CM・LB のイプシロン（E はプールした積和行列，nu_e は誤差の自由度）
-.asn_epsilons <- function(E, nu_e) {
+.anovaflow_epsilons <- function(E, nu_e) {
   p <- ncol(E)
   if (p == 1) {
     return(c(lb = 1, gg = 1, hf = 1, cm = 1))
@@ -74,12 +74,12 @@
 
 #' 球面性の検定とイプシロン（内部関数）
 #'
-#' @inheritParams .asn_anova_core
+#' @inheritParams .anovaflow_anova_core
 #' @param test "mendoza"（多標本．既定）か "mauchly"
-#' @return 被験者内の効果ごとの表（tibble）．effect_id は .asn_anova_core の誤差の識別子と同じ形
+#' @return 被験者内の効果ごとの表（tibble）．effect_id は .anovaflow_anova_core の誤差の識別子と同じ形
 #'   （"err|w1.2"）で，被験者内の効果を指す．"global" の行は被験者内のすべてのセルをまとめたもの
 #' @noRd
-.asn_sphericity <- function(data, id, dv, between = character(0), within_levels = list(),
+.anovaflow_sphericity <- function(data, id, dv, between = character(0), within_levels = list(),
                             test = c("mauchly", "mendoza")) {
   test <- match.arg(test)
   data <- as.data.frame(data)
@@ -87,28 +87,28 @@
     return(NULL)
   }
   n_levels <- vapply(within_levels, length, 1L)
-  m <- .asn_long_to_matrix(data, id, dv, between, within_levels)
+  m <- .anovaflow_long_to_matrix(data, id, dv, between, within_levels)
   Y <- m$Y
   n <- nrow(Y)
-  des <- .asn_between_design(m$between, n)
+  des <- .anovaflow_between_design(m$between, n)
   qx <- qr(des$X)
   nu_e <- n - ncol(des$X)
-  group <- .asn_cell_index(m$between, n)
+  group <- .anovaflow_cell_index(m$between, n)
 
   one <- function(C, label, eff_id) {
     R <- qr.resid(qx, Y %*% C)
     E <- crossprod(R)
-    eps <- .asn_epsilons(E, nu_e)
+    eps <- .anovaflow_epsilons(E, nu_e)
     if (test == "mendoza") {
       A_list <- lapply(split(seq_len(n), group), function(i) {
         a <- crossprod(R[i, , drop = FALSE])
         attr(a, "n_g") <- length(i) - 1
         a
       })
-      st <- .asn_mendoza(A_list)
+      st <- .anovaflow_mendoza(A_list)
     } else {
       attr(E, "n_g") <- nu_e
-      st <- .asn_mendoza(list(E))
+      st <- .anovaflow_mendoza(list(E))
       # Mauchly の W = lambda^(2 / nu_e)．lambda は人数が多いと 0 に丸められるので，対数のまま戻す（レビュー #5）
       st["lambda"] <- if (is.na(st["log_lambda"])) NA_real_ else exp(2 * st[["log_lambda"]] / nu_e)
       p_dim <- ncol(C)
@@ -133,13 +133,13 @@
   }
 
   rows <- list()
-  w_sets <- .asn_subsets(length(within_levels))[-1]
+  w_sets <- .anovaflow_subsets(length(within_levels))[-1]
   if (length(within_levels) >= 2) {
-    C_all <- do.call(cbind, lapply(w_sets, function(w) .asn_within_contrast(n_levels, w)))
+    C_all <- do.call(cbind, lapply(w_sets, function(w) .anovaflow_within_contrast(n_levels, w)))
     rows[[1]] <- one(C_all, "Global", "global")
   }
   for (w in w_sets) {
-    rows[[length(rows) + 1L]] <- one(.asn_within_contrast(n_levels, w),
+    rows[[length(rows) + 1L]] <- one(.anovaflow_within_contrast(n_levels, w),
                                      paste(names(within_levels)[w], collapse = ":"),
                                      paste0("err|w", paste(w, collapse = ".")))
   }
@@ -153,7 +153,7 @@
 #   倒して GG で補正する（note = "sphericity_test_unavailable"）
 # イプシロンが得られないときは補正せず，note = "epsilon_unavailable" を付ける
 # 戻り値: list(eps = 使うイプシロン, used = 使った方法, note = 注記)
-.asn_choose_epsilon <- function(method, sph_p, lb, gg, hf, cm, sph_alpha = 0.05) {
+.anovaflow_choose_epsilon <- function(method, sph_p, lb, gg, hf, cm, sph_alpha = 0.05) {
   n <- length(gg)
   eps <- rep(1, n)
   used <- rep("none", n)
@@ -181,15 +181,15 @@
 
 #' イプシロンで自由度と p を補正する（内部関数）
 #'
-#' @param tab .asn_anova_core の表
-#' @param sph .asn_sphericity の表
-#' @param method "none"・"gg"・"hf"・"cm"・"lb"・"auto_gg"（.asn_choose_epsilon）
+#' @param tab .anovaflow_anova_core の表
+#' @param sph .anovaflow_sphericity の表
+#' @param method "none"・"gg"・"hf"・"cm"・"lb"・"auto_gg"（.anovaflow_choose_epsilon）
 #' @param sph_alpha "auto_gg" の判定の基準
 #' @return tab に epsilon_method・epsilon・df_corr・df_error_corr・p_corr を足したもの．
 #'   イプシロンは 1 で頭打ちにして使う（Huynh & Feldt, 1976; Chi et al., 2012）．
 #'   被験者間の効果と誤差の行は補正しない（epsilon = 1）
 #' @noRd
-.asn_apply_epsilon <- function(tab, sph, method = c("none", "gg", "hf", "cm", "lb", "auto_gg"), sph_alpha = 0.05) {
+.anovaflow_apply_epsilon <- function(tab, sph, method = c("none", "gg", "hf", "cm", "lb", "auto_gg"), sph_alpha = 0.05) {
   method <- match.arg(method)
   eps <- rep(1, nrow(tab))
   used <- rep("none", nrow(tab))
@@ -197,7 +197,7 @@
   if (method != "none" && !is.null(sph)) {
     i <- match(tab$error_id, sph$effect_id)
     hit <- which(tab$type == "effect" & !is.na(i))
-    ch <- .asn_choose_epsilon(method, sph$p[i[hit]], sph$lb[i[hit]], sph$gg[i[hit]], sph$hf[i[hit]],
+    ch <- .anovaflow_choose_epsilon(method, sph$p[i[hit]], sph$lb[i[hit]], sph$gg[i[hit]], sph$hf[i[hit]],
                               sph$cm[i[hit]], sph_alpha = sph_alpha)
     eps[hit] <- ch$eps
     used[hit] <- ch$used

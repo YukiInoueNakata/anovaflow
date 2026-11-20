@@ -4,25 +4,25 @@ title: "よくある質問"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "ja", anovaflow.hint_cind_shown = TRUE)
 ```
 
 このページの例は，次の結果 `res` を使います（[2 要因の混合計画](design-2m.html)の例）．
 
 ```{r}
-library(anovasan)
-res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+library(anovaflow)
+res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")
 ```
 
-`asn_table()` が返す表は gt の表，`asn_fig()` が返す図は ggplot の図です．どちらも，後ろに関数を足して直せます（図は `+`，表は `|>`）．直したものは `asn_save()` でそのまま保存できます．
+`anovaflow_table()` が返す表は gt の表，`anovaflow_fig()` が返す図は ggplot の図です．どちらも，後ろに関数を足して直せます（図は `+`，表は `|>`）．直したものは `anovaflow_save()` でそのまま保存できます．
 
 ## 表について
 
 ### 表のタイトルを変えたい・消したい
 
 ```{r}
-asn_table(res, "anova", title = "得点の分散分析表")
+anovaflow_table(res, "anova", title = "得点の分散分析表")
 ```
 
 - `title = "..."`: タイトルを差し替える
@@ -32,15 +32,15 @@ asn_table(res, "anova", title = "得点の分散分析表")
 ### 「Table」の行を「Table 2」にしたい・消したい
 
 ```{r}
-asn_table(res, "desc", number = 2)
+anovaflow_table(res, "desc", number = 2)
 ```
 
-`number = FALSE` で消えます．いつも消すなら，最初に `options(anovasan.number = FALSE)` を実行しておきます．
+`number = FALSE` で消えます．いつも消すなら，最初に `options(anovaflow.number = FALSE)` を実行しておきます．
 
 ### 小数の桁を変えたい
 
 ```{r}
-asn_table(res, "desc", digits = 1)
+anovaflow_table(res, "desc", digits = 1)
 ```
 
 ### SD を平均の下に置きたい・1 つのセルに入れたい
@@ -48,13 +48,13 @@ asn_table(res, "desc", digits = 1)
 `stats = "stack"` で SD を平均の下の行に括弧付きで，`stats = "cell"` で「10.27 (1.80)」のように 1 つのセルに入れます．列が多くて Word の横幅に収まらないときにも使えます．
 
 ```{r}
-asn_table(res, "desc", stats = "cell")
+anovaflow_table(res, "desc", stats = "cell")
 ```
 
 ### 行と列に置く要因を入れ替えたい
 
 ```{r}
-asn_table(res, "desc", table_rows = time, table_cols = group)
+anovaflow_table(res, "desc", table_rows = time, table_cols = group)
 ```
 
 既定では，被験者間の要因が行，被験者内の要因が列です．
@@ -62,7 +62,7 @@ asn_table(res, "desc", table_rows = time, table_cols = group)
 ### 左上の見出し（「要因」など）を変えたい
 
 ```{r}
-asn_table(res, "anova", stub_label = "変動因")
+anovaflow_table(res, "anova", stub_label = "変動因")
 ```
 
 ### 罫線を APA の見本どおり（すべて同じ細さ）にしたい
@@ -71,12 +71,12 @@ asn_table(res, "anova", stub_label = "変動因")
 
 ### (n = 12) を消したい
 
-`asn_table(res, "desc", show_n = FALSE)` です．図も `asn_fig(res, "desc", show_n = FALSE)` で消えます．
+`anovaflow_table(res, "desc", show_n = FALSE)` です．図も `anovaflow_fig(res, "desc", show_n = FALSE)` で消えます．
 
 ### 表に注を足したい
 
 ```{r}
-asn_table(res, "anova") |>
+anovaflow_table(res, "anova") |>
   gt::tab_source_note("注）自由度は Greenhouse-Geisser の方法で補正した．")
 ```
 
@@ -85,7 +85,7 @@ asn_table(res, "anova") |>
 ### 図にタイトルを付けたい・軸の名前を変えたい
 
 ```{r, fig.alt = "タイトルと縦軸の名前を付けた，時期ごとの得点の平均の図．"}
-asn_fig(res, "desc") +
+anovaflow_fig(res, "desc") +
   ggplot2::labs(title = "得点の変化", y = "得点（点）", x = "時期")
 ```
 
@@ -94,30 +94,30 @@ asn_fig(res, "desc") +
 ### 縦軸の範囲を決めたい（尺度の範囲にしたい）
 
 ```{r, fig.alt = "縦軸を 0 から 20 にした，時期ごとの得点の平均の図．"}
-asn_fig(res, "desc", y_range = c(0, 20))
+anovaflow_fig(res, "desc", y_range = c(0, 20))
 ```
 
 `y_range` に尺度の範囲（例: 7 件法なら `c(1, 7)`）を書くと，縦軸がその範囲になります．
 
-- `anovasan(..., y_range = c(1, 7))` と分析のときに書けば，すべての図（`asn_report()`・`asn_save_all()` の図も）に効きます．
+- `anovaflow(..., y_range = c(1, 7))` と分析のときに書けば，すべての図（`anovaflow_report()`・`anovaflow_save_all()` の図も）に効きます．
 - 範囲を超えるエラーバーは，範囲の端で切ります．天井効果・床効果のときに，ありえない値までバーが伸びないようにするためです．
 - 図の注に，範囲と，実際の得点の最小値・最大値が入ります．
 - 多重比較の線と星は，範囲の上に描きます．目盛りは範囲の中だけに打ちます．
 
-範囲を決めずに見た目だけを変えるなら，`asn_fig(res, "desc") + ggplot2::coord_cartesian(ylim = c(0, 20))` でもできます（`scale_y_continuous(limits = …)` は範囲の外にかかるエラーバーが消えるので避けます）．
+範囲を決めずに見た目だけを変えるなら，`anovaflow_fig(res, "desc") + ggplot2::coord_cartesian(ylim = c(0, 20))` でもできます（`scale_y_continuous(limits = …)` は範囲の外にかかるエラーバーが消えるので避けます）．
 
 ### 水準が 2 つの効果は，どう報告すればよいか
 
 水準が 2 つなら，主効果や単純主効果が有意な時点で「2 つの平均に差がある」ことが分かるので，多重比較は要りません．2 つの平均と，差の 95% 信頼区間を添えて，向きと大きさを書きます．
 
-> 事後では，訓練群（`r asn_stat(res, "desc/group=training,time=post")`）の得点が統制群（`r asn_stat(res, "desc/group=control,time=post")`）より高かった（`r asn_stat(res, "simple/group@time=post")`; `r asn_stat(res, "diff/group@time=post/training-control")`）．
+> 事後では，訓練群（`r anovaflow_stat(res, "desc/group=training,time=post")`）の得点が統制群（`r anovaflow_stat(res, "desc/group=control,time=post")`）より高かった（`r anovaflow_stat(res, "simple/group@time=post")`; `r anovaflow_stat(res, "diff/group@time=post/training-control")`）．
 
-数値は `asn_stat(res, "desc/…")` と `asn_stat(res, "diff/…")` で取り出せます（「[結果を本文・表・図にする](results.html)」）．
+数値は `anovaflow_stat(res, "desc/…")` と `anovaflow_stat(res, "diff/…")` で取り出せます（「[結果を本文・表・図にする](results.html)」）．
 
 ### 横軸と線（凡例）を入れ替えたい
 
 ```{r, fig.alt = "群ごとの得点の平均を，時期で線を分けて示した図．"}
-asn_fig(res, "desc", fig_x = group, fig_trace = time)
+anovaflow_fig(res, "desc", fig_x = group, fig_trace = time)
 ```
 
 `fig_panel =` でパネル（小さな図）に分ける要因も選べます．
@@ -127,7 +127,7 @@ asn_fig(res, "desc", fig_x = group, fig_trace = time)
 `type = "bar"`（棒グラフ），`type = "box"`（箱ひげ図），`type = "violin"`（バイオリンプロット）です．`points = TRUE` で一人ひとりの値を重ねられます．
 
 ```{r, fig.alt = "時期ごとの得点の平均の棒グラフ．"}
-asn_fig(res, "desc", type = "bar")
+anovaflow_fig(res, "desc", type = "bar")
 ```
 
 ### エラーバーを標準誤差や信頼区間にしたい
@@ -136,35 +136,35 @@ asn_fig(res, "desc", type = "bar")
 
 ### 多重比較の図の線と星を消したい
 
-`asn_fig(res, "mc/time@group=training", sig_lines = FALSE)` です．
+`anovaflow_fig(res, "mc/time@group=training", sig_lines = FALSE)` です．
 
 ### 凡例を下に置きたい・文字を大きくしたい
 
 ```{r, fig.alt = "凡例を下に置き，文字を大きくした図．"}
-asn_fig(res, "desc") +
+anovaflow_fig(res, "desc") +
   ggplot2::theme(legend.position = "bottom", text = ggplot2::element_text(size = 14))
 ```
 
 ### 図の大きさを変えて保存したい
 
 ```{r, eval = FALSE}
-asn_save(res, "desc", "desc.png", width = 6, height = 4)   # 単位はインチ
+anovaflow_save(res, "desc", "desc.png", width = 6, height = 4)   # 単位はインチ
 ```
 
 ### Word に貼った図を直したい
 
-`asn_save()` で Word（.docx）に保存した図は，Word の中で図を右クリック →「図形に変換」を選ぶと，線や文字を 1 つずつ直せます（Microsoft 365・Office 2016 以降．svglite パッケージが要ります）．
+`anovaflow_save()` で Word（.docx）に保存した図は，Word の中で図を右クリック →「図形に変換」を選ぶと，線や文字を 1 つずつ直せます（Microsoft 365・Office 2016 以降．svglite パッケージが要ります）．
 
 ## 本文の統計値について
 
 ### MSe を外したい
 
-`asn_stat(res, "anova/time", mse = FALSE)` です．いつも外すなら `options(anovasan.mse = FALSE)` を最初に実行します．
+`anovaflow_stat(res, "anova/time", mse = FALSE)` です．いつも外すなら `options(anovaflow.mse = FALSE)` を最初に実行します．
 
 ### 一般化 η² を書きたい
 
 ```{r}
-asn_stat(res, "anova/group:time", es = "geta2")
+anovaflow_stat(res, "anova/group:time", es = "geta2")
 ```
 
 性別や年齢のような，操作していない（測っただけの）要因があるときは，分析のときに `measured = sex` のように指定します．一般化 η² の計算に使われます．
@@ -174,12 +174,12 @@ asn_stat(res, "anova/group:time", es = "geta2")
 `style = "unicode"` にすると，斜体の記号などを使わない文字になります．
 
 ```{r}
-asn_stat(res, "anova/group:time", style = "unicode")
+anovaflow_stat(res, "anova/group:time", style = "unicode")
 ```
 
 ### どんな ID があるか分からない
 
-`asn_list(res)` で一覧が出ます．`res` を表示したときの最後にも出ます．ID の読み方は「[結果を本文・表・図にする](results.html)」．
+`anovaflow_list(res)` で一覧が出ます．`res` を表示したときの最後にも出ます．ID の読み方は「[結果を本文・表・図にする](results.html)」．
 
 ## 分析の設定について
 
@@ -188,18 +188,18 @@ asn_stat(res, "anova/group:time", style = "unicode")
 下位検定は，*p* が `post_alpha`（既定 .05）より小さい効果だけで行います．すべての効果で行うなら `post_alpha = 1` にします．
 
 ```{r, eval = FALSE}
-res_all <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+res_all <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                     within_names = "time", post_alpha = 1)
 ```
 
 ### ANOVA君と同じ設定にしたい
 
 ```{r, eval = FALSE}
-res_ak <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+res_ak <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                    within_names = "time", post_alpha = .10, sphericity = "none", sph_test = "mendoza")
 ```
 
-| 引数 | anovasan の既定 | ANOVA君の既定 |
+| 引数 | anovaflow の既定 | ANOVA君の既定 |
 |---|---|---|
 | `post_alpha` | .05 | .10 |
 | `sphericity`（球面性の補正） | `"gg"`（いつも Greenhouse-Geisser） | `"none"`（補正しない） |
@@ -225,11 +225,11 @@ res_ak <- anovasan(asn_example, dv = score, between = group, within = pre:follow
 
 ### 「数値に変えられない値」と言われた
 
-得点の列に，数字として読めない値（全角の数字，「欠席」などの文字，`1,234` のようなカンマ）があります．`asn_check()` で場所を確かめて，元のデータを直してください．既定では，そうした値は欠損として扱い，警告で知らせます．止めたいときは `non_numeric = "stop"` です．
+得点の列に，数字として読めない値（全角の数字，「欠席」などの文字，`1,234` のようなカンマ）があります．`anovaflow_check()` で場所を確かめて，元のデータを直してください．既定では，そうした値は欠損として扱い，警告で知らせます．止めたいときは `non_numeric = "stop"` です．
 
 ### 「セルの人数が少ない」と言われて止まる
 
-被験者間の組み合わせ（セル）に 1 人以下しかいないと止まります．`asn_check()` の「被験者間のセルの人数」で確かめてください．続けたいときは `small_cell = "warn"` で警告だけにできます．
+被験者間の組み合わせ（セル）に 1 人以下しかいないと止まります．`anovaflow_check()` の「被験者間のセルの人数」で確かめてください．続けたいときは `small_cell = "warn"` で警告だけにできます．
 
 ### 欠損のある人はどう扱われるか
 
@@ -238,16 +238,16 @@ res_ak <- anovasan(asn_example, dv = score, between = group, within = pre:follow
 ### 表や図を英語で出したい
 
 ```{r, eval = FALSE}
-res_en <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+res_en <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                    within_names = "time", lang = "en")
 ```
 
-R を起動するたびに英語にするなら `options(anovasan.lang = "en")` を最初に実行します．
+R を起動するたびに英語にするなら `options(anovaflow.lang = "en")` を最初に実行します．
 
 ### エラーの文を日本語（英語）にしたい
 
 エラーと警告の文は，R の言語の設定に従います．`Sys.setenv(LANGUAGE = "ja")` で日本語，`Sys.setenv(LANGUAGE = "en")` で英語になります．
 
-### 論文に anovasan を使ったことを書きたい
+### 論文に anovaflow を使ったことを書きたい
 
-`citation("anovasan")` で，引用の書き方が出ます．使ったバージョンは `packageVersion("anovasan")` で分かります．
+`citation("anovaflow")` で，引用の書き方が出ます．使ったバージョンは `packageVersion("anovaflow")` で分かります．

@@ -4,23 +4,23 @@ title: "Turning results into text, tables and figures"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "en", anovaflow.hint_cind_shown = TRUE)
 ```
 
-This page explains how to make, from the results of `anovasan()`, the statistics you write in the text of a paper, tables, figures, and Word and Excel files. The examples use the data of [the two-factor mixed design](design-2m-en.html).
+This page explains how to make, from the results of `anovaflow()`, the statistics you write in the text of a paper, tables, figures, and Word and Excel files. The examples use the data of [the two-factor mixed design](design-2m-en.html).
 
 ```{r}
-library(anovasan)
-res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+library(anovaflow)
+res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")
 ```
 
 ## 1. Extracting results (IDs)
 
-Every result is referred to by an ID. You get the list with `asn_list()`.
+Every result is referred to by an ID. You get the list with `anovaflow_list()`.
 
 ```{r}
-asn_list(res)
+anovaflow_list(res)
 ```
 
 ### How to read an ID
@@ -39,21 +39,21 @@ An ID is a name tag that joins "which result it is" with `/` and `@`.
 | `mc/factor@condition` | All the multiple comparisons for a simple effect (tables and figures) | `"mc/time@group=training"` |
 | `mc/factor@condition/level1-level2` | One pair in the multiple comparisons | `"mc/time@group=training/pre-post"` |
 
-When there are two or more dependent variables, the ID starts with the name of the dependent variable (e.g., `"anx/anova/group:time"`). The `forms` column of `asn_list(res)` shows what you can make with that ID (`stat` = statistics for the text, `table` = a table, `fig` = a figure).
+When there are two or more dependent variables, the ID starts with the name of the dependent variable (e.g., `"anx/anova/group:time"`). The `forms` column of `anovaflow_list(res)` shows what you can make with that ID (`stat` = statistics for the text, `table` = a table, `fig` = a figure).
 
 ### Statistics for the text
 
-`asn_stat()` returns a string of statistics for the text (Markdown in APA style).
+`anovaflow_stat()` returns a string of statistics for the text (Markdown in APA style).
 
 ```{r}
-asn_stat(res, "anova/group:time")
-asn_stat(res, "simple/time@group=training")
-asn_stat(res, "mc/time@group=training/pre-post")
+anovaflow_stat(res, "anova/group:time")
+anovaflow_stat(res, "simple/time@group=training")
+anovaflow_stat(res, "mc/time@group=training/pre-post")
 ```
 
-If you write `` `r knitr::inline_expr('asn_stat(res, "anova/group:time")')` `` in the text of an R Markdown document, the numbers are filled in as follows:
+If you write `` `r knitr::inline_expr('anovaflow_stat(res, "anova/group:time")')` `` in the text of an R Markdown document, the numbers are filled in as follows:
 
-> The interaction between group and time was significant, `r asn_stat(res, "anova/group:time")`.
+> The interaction between group and time was significant, `r anovaflow_stat(res, "anova/group:time")`.
 
 Because you do not copy the numbers by hand, copying mistakes cannot happen.
 
@@ -61,12 +61,12 @@ Because you do not copy the numbers by hand, copying mistakes cannot happen.
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `mse` | `TRUE` | Put the error mean square *MS*~e~ after *F*. `FALSE` removes it (you can also change the default with `options(anovasan.mse = FALSE)`) |
+| `mse` | `TRUE` | Put the error mean square *MS*~e~ after *F*. `FALSE` removes it (you can also change the default with `options(anovaflow.mse = FALSE)`) |
 | `es` | `"peta2"` | The effect size. `"geta2"` (generalized η²), `"eta2"` (η²), `"none"` (not written) |
 | `style` | `"markdown"` | `"unicode"` gives characters (`F(1, 22) = ...`) that you can paste into Word and so on without using R Markdown |
 
 ```{r}
-asn_stat(res, "anova/group:time", mse = FALSE, es = "geta2", style = "unicode")
+anovaflow_stat(res, "anova/group:time", mse = FALSE, es = "geta2", style = "unicode")
 ```
 
 ### Pointing to "which effect, in which condition" instead of an ID
@@ -82,39 +82,39 @@ An ID is a single string such as `"simple/time@group=training"`. You can also po
 For example, the following two lines point to the same result. Both mean "looking only at the training group, do scores differ by time (pretest, posttest, follow-up)?", that is, the simple effect of time within the training group.
 
 ```{r}
-asn_stat(res, "simple/time@group=training")                      # pointing with an ID
-asn_stat(res, effect = "time", at = list(group = "training"))    # pointing with the structure
+anovaflow_stat(res, "simple/time@group=training")                      # pointing with an ID
+anovaflow_stat(res, effect = "time", at = list(group = "training"))    # pointing with the structure
 ```
 
 If you leave out `at`, you get the main effect of time without fixing the group (the row `anova/time` of the ANOVA table). Adding `pair` gives the multiple comparison between the pretest and the posttest within the training group.
 
 ```{r}
-asn_stat(res, effect = "time")
-asn_stat(res, effect = "time", at = list(group = "training"), pair = c("pre", "post"))
+anovaflow_stat(res, effect = "time")
+anovaflow_stat(res, effect = "time", at = list(group = "training"), pair = c("pre", "post"))
 ```
 
 Pointing with the structure is convenient because you can pass the levels as variables. With an ID you have to build the string, as in `paste0("simple/time@group=", g)`, but with the structure you only swap the level, so you can line up the same statistics for each group.
 
 ```{r}
-for (g in levels(asn_example$group)) {
-  cat(g, ": ", asn_stat(res, effect = "time", at = list(group = g)), "\n", sep = "")
+for (g in levels(anovaflow_example$group)) {
+  cat(g, ": ", anovaflow_stat(res, effect = "time", at = list(group = g)), "\n", sep = "")
 }
 ```
 
-This reads as: the difference across time was not significant in the control group, but was significant in the training group. Internally, the arguments are rebuilt into an ID and looked up, so if you point to a combination that was not computed, an error tells you the matching IDs (the list of IDs is in `asn_list()`).
+This reads as: the difference across time was not significant in the control group, but was significant in the training group. Internally, the arguments are rebuilt into an ID and looked up, so if you point to a combination that was not computed, an error tells you the matching IDs (the list of IDs is in `anovaflow_list()`).
 
 ## 2. Tables and figures
 
 Tables are made with gt and figures with ggplot, in APA style.
 
 ```{r}
-asn_table(res, "desc")
-asn_table(res, "mc/time@group=training")
+anovaflow_table(res, "desc")
+anovaflow_table(res, "mc/time@group=training")
 ```
 
 ```{r, fig.alt = c("A line graph showing the mean scores by time for each group. Error bars are standard deviations.", "A figure showing the mean scores by time in the training group. Error bars are difference-adjusted normalized confidence intervals.")}
-asn_fig(res, "desc")
-asn_fig(res, "mc/time@group=training", error = "cind")
+anovaflow_fig(res, "desc")
+anovaflow_fig(res, "mc/time@group=training", error = "cind")
 ```
 
 Choose the error bars with `error =`. The default is the standard deviation (`"sd"`); the other choices are the standard error (`"se"`), the 95% confidence interval (`"ci"`), the Cousineau-Morey normalized confidence interval (`"cin"`) and the difference-adjusted normalized confidence interval (`"cind"`). For figures that compare within-subjects conditions, `"cind"` is suitable. With `type =` you can choose the kind of figure from a line graph, a bar graph, a box plot and a violin plot, and with `points = TRUE` you can overlay the individual values.
@@ -122,45 +122,45 @@ Choose the error bars with `error =`. The default is the standard deviation (`"s
 You can change the layout of the descriptive statistics table with `table_rows`, `table_cols` and `stats`.
 
 ```{r}
-asn_table(res, "desc", stats = "cell")
+anovaflow_table(res, "desc", stats = "cell")
 ```
 
 The format of the tables follows the Japanese Psychological Association's manual for writing and submission (2022 edition) and the 7th edition of the APA manual.
 
 - The title is made automatically from the dependent variable, the factors and the kind of table. (*N* = ...) is added at the end (`title_n = FALSE` removes it). You can replace it with `title = "..."` and remove it with `title = FALSE`.
-- "Table" is added on the line above the title (the number is added on the document side). `number = 2` gives "Table 2", and `number = FALSE` or `options(anovasan.number = FALSE)` removes it.
+- "Table" is added on the line above the title (the number is added on the document side). `number = 2` gives "Table 2", and `number = FALSE` or `options(anovaflow.number = FALSE)` removes it.
 - Only horizontal rules are used, and none is drawn above the title. `style = "jpa"` (default) makes only the top rule thick, as in the example in the manual; `style = "apa"` makes them all the same thickness.
 - The heading of the leftmost column can be replaced with `stub_label =` (e.g., `stub_label = "Source"`).
 - The name of a column factor is placed between the row headings and the numbers, at the same height as the tier of that factor's levels (`factor_heads = "side"`; default). `factor_heads = "combined"` puts them together in one tier at the very top, as "C / B", and `"each"` shows the factor name above its levels, tier by tier.
 - A 2 mm gap is put between groups of columns, and the rule under the headings is broken for each group (`gap = 2`; `gap = 0` for no gap).
 - When two or more factors are placed in the rows, a little space is left above the row where the level of the outermost factor changes.
-- When there are several dependent variables and you do not specify a dependent variable, as in `asn_table(res, "desc")` or `asn_table(res, "anova")`, they are combined in one table. In the descriptive statistics, the dependent variable becomes the outermost tier of the columns; in the ANOVA table, a group of rows is made for each dependent variable and the effect rows are indented by one character. When the people excluded for missing values differ between dependent variables and the numbers of people are not equal, N (and n for each group) is written in a note to the table or in the heading of each group. For a table of one dependent variable, specify it, as in `dv = "anx"` or `"anx/desc"`. Figures work the same way: `asn_fig(res, "desc")` gives one figure with a separate panel for each dependent variable (the scale of the vertical axis is set for each dependent variable; if the group sizes differ between dependent variables, (n = ...) is not shown).
-- When a table with many columns is exported to Word and does not fit on a portrait page, the page is turned to landscape (A4). If it does not fit in landscape either, a warning appears. In that case, put the SD on the line below the M (`stats = "stack"`) or put some of the factors in the rows (`table_rows`). Because the Word output of `asn_save_all()` puts everything into one document, the page stays portrait and only the warning appears.
+- When there are several dependent variables and you do not specify a dependent variable, as in `anovaflow_table(res, "desc")` or `anovaflow_table(res, "anova")`, they are combined in one table. In the descriptive statistics, the dependent variable becomes the outermost tier of the columns; in the ANOVA table, a group of rows is made for each dependent variable and the effect rows are indented by one character. When the people excluded for missing values differ between dependent variables and the numbers of people are not equal, N (and n for each group) is written in a note to the table or in the heading of each group. For a table of one dependent variable, specify it, as in `dv = "anx"` or `"anx/desc"`. Figures work the same way: `anovaflow_fig(res, "desc")` gives one figure with a separate panel for each dependent variable (the scale of the vertical axis is set for each dependent variable; if the group sizes differ between dependent variables, (n = ...) is not shown).
+- When a table with many columns is exported to Word and does not fit on a portrait page, the page is turned to landscape (A4). If it does not fit in landscape either, a warning appears. In that case, put the SD on the line below the M (`stats = "stack"`) or put some of the factors in the rows (`table_rows`). Because the Word output of `anovaflow_save_all()` puts everything into one document, the page stays portrait and only the warning appears.
 
 ```{r}
-asn_table(res, "anova", number = 2, style = "apa")
+anovaflow_table(res, "anova", number = 2, style = "apa")
 ```
 
-When you export to Word (`asn_save(res, "desc", "desc.docx")`), you get the same rules and title.
+When you export to Word (`anovaflow_save(res, "desc", "desc.docx")`), you get the same rules and title.
 
 ## 3. Output with headings in R Markdown
 
-If you call `asn_report(res)` in a chunk with `results = "asis"`, it prints the tables, figures and statistics in order, with headings for the dependent variables, the sections (descriptive statistics, ANOVA, follow-up tests) and the significant effects.
+If you call `anovaflow_report(res)` in a chunk with `results = "asis"`, it prints the tables, figures and statistics in order, with headings for the dependent variables, the sections (descriptive statistics, ANOVA, follow-up tests) and the significant effects.
 
 ````
 ```{r, results = "asis"}`r ''`
-asn_report(res)
+anovaflow_report(res)
 ```
 ````
 
 ## 4. Exporting to Word, Excel and images
 
 ```{r, eval = FALSE}
-asn_save(res, "desc", "desc.png")            # figure
-asn_save(res, "anova", "anova.docx")         # table (Word)
-asn_save(res, "anova", "anova.xlsx")         # table (Excel)
-asn_save_all(res, "out", format = c("docx", "svg"))   # everything at once
-asn_save_all(res, "out", format = "xlsx")    # one Excel file (one table or figure per sheet)
+anovaflow_save(res, "desc", "desc.png")            # figure
+anovaflow_save(res, "anova", "anova.docx")         # table (Word)
+anovaflow_save(res, "anova", "anova.xlsx")         # table (Excel)
+anovaflow_save_all(res, "out", format = c("docx", "svg"))   # everything at once
+anovaflow_save_all(res, "out", format = "xlsx")    # one Excel file (one table or figure per sheet)
 ```
 
 In Excel, tables are written with their tiers of headings, merged cells and APA rules intact. Numbers are written as number cells, and the decimal places are kept by the display format (values without the leading 0, such as ".045" for *p*, stay as text). The italics of *M*, *SD* and (*n* = ...) are also kept, and Japanese characters are written in Yu Mincho and letters and numbers in Times New Roman. Exporting to Excel requires the openxlsx2 package.
@@ -171,7 +171,7 @@ When you draw a figure with Japanese text to a PDF from Rscript, you may get a w
 
 ## 5. Fine-tuning tables and figures
 
-`asn_table()` returns a gt table and `asn_fig()` returns a ggplot figure. Both are R lists, so you can read out which settings they have and change them by adding functions on top. It is also a good idea to show the settings you read out to an LLM and ask "how do I remove this line?".
+`anovaflow_table()` returns a gt table and `anovaflow_fig()` returns a ggplot figure. Both are R lists, so you can read out which settings they have and change them by adding functions on top. It is also a good idea to show the settings you read out to an LLM and ask "how do I remove this line?".
 
 **Figures (ggplot)**
 
@@ -179,7 +179,7 @@ When you draw a figure with Japanese text to a PDF from Rscript, you may get a w
 - Changing: whatever you add with `+` takes priority over the earlier settings.
 
 ```{r, eval = FALSE}
-p <- asn_fig(res, "desc")
+p <- anovaflow_fig(res, "desc")
 p$labels
 p + ggplot2::labs(y = "Score") +
   ggplot2::scale_y_continuous(limits = c(0, 20)) +
@@ -194,20 +194,20 @@ Values fixed in a layer (such as `geom_line()`), like the thickness of a line, d
 - Changing: add `gt::tab_options()`, `gt::tab_style()`, `gt::cols_label()`, `gt::tab_footnote()` and so on.
 
 ```{r, eval = FALSE}
-g <- asn_table(res, "anova")
+g <- anovaflow_table(res, "anova")
 subset(g[["_options"]], grepl("border", parameter))[, c("parameter", "value")]
 g <- g |> gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_body(rows = 1))
 ```
 
 **Exporting what you have changed**
 
-You can pass a table or figure you have changed directly to `asn_save()` (no ID is needed).
+You can pass a table or figure you have changed directly to `anovaflow_save()` (no ID is needed).
 
 ```{r, eval = FALSE}
-asn_save(g, file = "anova.docx")
-asn_save(p + ggplot2::labs(y = "Score"), file = "desc.png")
+anovaflow_save(g, file = "anova.docx")
+anovaflow_save(p + ggplot2::labs(y = "Score"), file = "desc.png")
 ```
 
-Word tables are reset to the anovasan format when they are exported. Therefore the following items changed with gt are not kept in Word: rules (thickness and position), cell padding and paragraph spacing, typeface (what you specified with `font =`), and the colour and size of the title. Because of how gt exports to Word, the font size of the body is 10 pt. Bold, italics, heading text, the text of the contents and notes are kept. In HTML and PNG, what you changed with gt appears as it is.
+Word tables are reset to the anovaflow format when they are exported. Therefore the following items changed with gt are not kept in Word: rules (thickness and position), cell padding and paragraph spacing, typeface (what you specified with `font =`), and the colour and size of the title. Because of how gt exports to Word, the font size of the body is 10 pt. Bold, italics, heading text, the text of the contents and notes are kept. In HTML and PNG, what you changed with gt appears as it is.
 
 Examples of fine-tuning are collected in "[Frequently asked questions](faq-en.html)".

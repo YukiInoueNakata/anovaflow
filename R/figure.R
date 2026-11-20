@@ -2,7 +2,7 @@
 
 # 要因の役割: 指定が無ければ「被験者内（設計の順）→ 被験者間（設計の順）」で横軸 → 線 → パネルに入れる．
 # 入りきらない要因は，その水準ごとに別の図にする
-.asn_fig_roles <- function(factors, within_names, fig_x = NULL, fig_trace = NULL, fig_panel = NULL) {
+.anovaflow_fig_roles <- function(factors, within_names, fig_x = NULL, fig_trace = NULL, fig_panel = NULL) {
   given <- c(x = fig_x, trace = fig_trace, panel = fig_panel)
   if (anyDuplicated(given)) stop("The same factor is given to two roles.", call. = FALSE)
   if (!all(given %in% factors)) {
@@ -22,7 +22,7 @@
   roles
 }
 
-.asn_theme_apa <- function() {
+.anovaflow_theme_apa <- function() {
   ggplot2::theme_classic(base_size = 12) +
     ggplot2::theme(legend.position = "right", strip.background = ggplot2::element_blank(),
                    plot.caption = ggplot2::element_text(hjust = 0), axis.text = ggplot2::element_text(colour = "black"))
@@ -30,11 +30,11 @@
 
 # 被験者ごとの値（残す被験者内の要因の条件ごと．省く被験者内の要因は被験者ごとに平均する）．箱ひげ図・
 # バイオリンプロット・個人のデータ点に使う
-.asn_subject_scores <- function(d, dv, between, within_levels, keep) {
-  m <- .asn_long_to_matrix(d, ".id", dv, between, within_levels)
+.anovaflow_subject_scores <- function(d, dv, between, within_levels, keep) {
+  m <- .anovaflow_long_to_matrix(d, ".id", dv, between, within_levels)
   wn <- names(within_levels)
   w_keep <- wn[wn %in% keep]
-  cells <- .asn_within_cells(within_levels)
+  cells <- .anovaflow_within_cells(within_levels)
   key <- if (length(w_keep)) do.call(paste, c(lapply(match(w_keep, wn), function(j) cells[[j]]), sep = "\r")) else
     rep("", max(1, nrow(cells)))
   groups <- unique(key)
@@ -49,12 +49,12 @@
 }
 
 # 有意なペアの線と *（調整済みの p）
-.asn_add_sig_lines <- function(p, desc, m, xf, lab, lang, y_range = NULL) {
+.anovaflow_add_sig_lines <- function(p, desc, m, xf, lab, lang, y_range = NULL) {
   m <- m[m$status == "tested" & !is.na(m$p_adj) & m$p_adj < 0.05, ]
   if (nrow(m) == 0) return(p)
   xs <- as.character(desc[[xf]])
-  pos <- function(lv) match(.asn_lab_level(lab, xf, lv), xs)
-  g <- .asn_sig_geom(desc, y_range)
+  pos <- function(lv) match(.anovaflow_lab_level(lab, xf, lv), xs)
+  g <- .anovaflow_sig_geom(desc, y_range)
   top <- g$top
   step <- g$step
   m <- m[order(abs(pos(m$level1) - pos(m$level2))), ]
@@ -69,11 +69,11 @@
                           inherit.aes = FALSE) +
     ggplot2::geom_text(data = seg, ggplot2::aes(x = (.data$x1 + .data$x2) / 2, y = .data$y + tick * 0.4,
                                                 label = .data$star), inherit.aes = FALSE, vjust = 0) +
-    ggplot2::labs(caption = paste0(p$labels$caption, intToUtf8(10), .asn_wrap(.asn_tr("note_sig", lang))))
+    ggplot2::labs(caption = paste0(p$labels$caption, intToUtf8(10), .anovaflow_wrap(.anovaflow_tr("note_sig", lang))))
 }
 
 # 有意の線の高さ: 一番高いエラーバーの上から，範囲の 1 割ずつ上げる．縦軸の範囲があれば，範囲で切った高さを使う
-.asn_sig_geom <- function(desc, y_range = NULL) {
+.anovaflow_sig_geom <- function(desc, y_range = NULL) {
   lo <- desc$mean - desc$.err
   hi <- desc$mean + desc$.err
   if (!is.null(y_range)) {
@@ -85,7 +85,7 @@
 }
 
 # 縦軸の範囲（尺度の範囲）を確かめる．NULL か，小さい順の有限の数 2 つ
-.asn_check_y_range <- function(y_range) {
+.anovaflow_check_y_range <- function(y_range) {
   if (is.null(y_range)) return(NULL)
   if (!is.numeric(y_range) || length(y_range) != 2 || any(!is.finite(y_range)) || y_range[1] >= y_range[2]) {
     stop("'y_range' must be two numbers, smallest first, e.g. c(1, 7).", call. = FALSE)
@@ -94,17 +94,17 @@
 }
 
 # 縦軸の範囲の注: 尺度の範囲と観測値の最小値・最大値．エラーバーを範囲で切ったらそのことも書く
-.asn_y_range_note <- function(y_range, values, clipped, lang) {
+.anovaflow_y_range_note <- function(y_range, values, clipped, lang) {
   if (is.null(y_range)) return(NULL)
   num <- function(x) format(round(x, 2), trim = TRUE, scientific = FALSE)
   v <- values[is.finite(values)]
-  out <- sprintf(.asn_tr("note_y_range", lang), num(y_range[1]), num(y_range[2]), num(min(v)), num(max(v)))
-  if (clipped) out <- paste0(out, if (lang == "ja") "" else " ", .asn_tr("note_y_clip", lang))
-  .asn_wrap(out)
+  out <- sprintf(.anovaflow_tr("note_y_range", lang), num(y_range[1]), num(y_range[2]), num(min(v)), num(max(v)))
+  if (clipped) out <- paste0(out, if (lang == "ja") "" else " ", .anovaflow_tr("note_y_clip", lang))
+  .anovaflow_wrap(out)
 }
 
 # 縦軸を尺度の範囲にする．目盛りは範囲の中だけに打つ．有意の線を描くときは上に余白を足す（upper）
-.asn_apply_y_range <- function(p, y_range, upper = NULL) {
+.anovaflow_apply_y_range <- function(p, y_range, upper = NULL) {
   if (is.null(y_range)) return(p)
   br <- pretty(y_range)
   br <- br[br >= y_range[1] - 1e-9 & br <= y_range[2] + 1e-9]
@@ -114,11 +114,11 @@
 
 # 注記を折り返す．英語は語で折る．日本語は空白が無いので幅で折る（全角 1 字を 1，半角を 0.6 と数え，
 # 1 行は全角 width * 0.8 字分まで）．英字の語の途中・「p < .05」の中では切らず，「，．）」などを行頭に・「（」を行末に置かない
-.asn_wrap <- function(text, width = 40) {
+.anovaflow_wrap <- function(text, width = 40) {
   nl <- intToUtf8(10)
   if (length(text) != 1 || is.na(text) || !nzchar(text)) return(text)
   paras <- strsplit(text, nl, fixed = TRUE)[[1]]
-  if (length(paras) > 1) return(paste(vapply(paras, .asn_wrap, "", width = width), collapse = nl))
+  if (length(paras) > 1) return(paste(vapply(paras, .anovaflow_wrap, "", width = width), collapse = nl))
   if (all(utf8ToInt(text) < 128)) {
     return(paste(strwrap(text, width = round(width * 1.6)), collapse = nl))
   }
@@ -151,7 +151,7 @@
 }
 
 # 1 枚の図
-.asn_plot_one <- function(d, roles, dv_label, error, type, caption, n_lab, lab = NULL, raw = NULL,
+.anovaflow_plot_one <- function(d, roles, dv_label, error, type, caption, n_lab, lab = NULL, raw = NULL,
                           y_range = NULL, y_upper = NULL) {
   d$.x <- factor(d[[roles$x]], levels = unique(d[[roles$x]]))
   d$.lo <- d$mean - d$.err
@@ -165,7 +165,7 @@
   relabel <- function(f, two_lines = FALSE) {
     lv <- unique(as.character(d[[f]]))
     map <- if (!is.null(n_lab[[f]])) stats::setNames(n_lab[[f]][lv], lv) else stats::setNames(lv, lv)
-    function(b) .asn_n_exprs(unname(ifelse(b %in% names(map), map[b], b)), two_lines)
+    function(b) .anovaflow_n_exprs(unname(ifelse(b %in% names(map), map[b], b)), two_lines)
   }
   # facet の見出し: 指定した要因の水準だけ (n = ●) を式にする
   facet_lab <- function(f) {
@@ -253,16 +253,16 @@
       }
     }
   }
-  fx <- .asn_lab_factor(lab, roles$x)
-  ft <- if (is.null(roles$trace)) NULL else .asn_lab_factor(lab, roles$trace)
+  fx <- .anovaflow_lab_factor(lab, roles$x)
+  ft <- if (is.null(roles$trace)) NULL else .anovaflow_lab_factor(lab, roles$trace)
   labs <- if (type %in% c("bar", "box", "violin")) ggplot2::labs(x = fx, y = dv_label, fill = ft, caption = caption) else
     ggplot2::labs(x = fx, y = dv_label, linetype = ft, shape = ft, caption = caption)
-  .asn_apply_y_range(p + labs + .asn_theme_apa(), y_range, y_upper)
+  .anovaflow_apply_y_range(p + labs + .anovaflow_theme_apa(), y_range, y_upper)
 }
 
 #' Figure of a result
 #'
-#' Plots means with error bars for a result ID from [asn_list()]: the whole design
+#' Plots means with error bars for a result ID from [anovaflow_list()]: the whole design
 #' (`"desc"`), an effect (`"anova/group:time"`), simple effects (`"simple/time@*"`,
 #' `"simple/time@group=ctrl"`) or the means compared in multiple comparisons.
 #'
@@ -270,8 +270,8 @@
 #' gives one figure with a panel for each dependent variable (each with its own y scale). The
 #' (n = ...) labels are dropped when the group sizes differ between dependent variables.
 #'
-#' @inheritParams asn_stat
-#' @param dv,effect,at The result by structure (see [asn_stat()]).
+#' @inheritParams anovaflow_stat
+#' @param dv,effect,at The result by structure (see [anovaflow_stat()]).
 #' @param error Error bars: `"sd"` (default), `"se"`, `"ci"` (95% CI), `"cin"` (Cousineau-Morey
 #'   normalized CI) or `"cind"` (difference-adjusted normalized CI; Baguley, 2012).
 #' @param type `"line"` (default), `"bar"`, `"box"` (box plot) or `"violin"`. Box and violin plots
@@ -284,22 +284,22 @@
 #' @param y_range The range of the scale, e.g. `c(1, 7)`, used as the y axis. Error bars beyond the
 #'   range are cut at its ends, and the note gives the range and the observed minimum and maximum.
 #'   Lines for significant pairs are drawn above the range. The default is the `y_range` given to
-#'   [anovasan()]; `NULL` lets the axis follow the data.
+#'   [anovaflow()]; `NULL` lets the axis follow the data.
 #' @return A ggplot object, or a list of them when some factors are split into separate figures.
 #' @examples
-#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#' res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
 #'                 within_names = "time")
-#' asn_fig(res, "desc")
-#' asn_fig(res, "desc", error = "cind", points = TRUE)
-#' asn_fig(res, "mc/time@group=training")
+#' anovaflow_fig(res, "desc")
+#' anovaflow_fig(res, "desc", error = "cind", points = TRUE)
+#' anovaflow_fig(res, "mc/time@group=training")
 #' @export
-asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error = c("sd", "se", "ci", "cin", "cind"),
+anovaflow_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error = c("sd", "se", "ci", "cin", "cind"),
                     type = c("line", "bar", "box", "violin"), fig_x = NULL, fig_trace = NULL, fig_panel = NULL,
                     show_n = TRUE, points = FALSE, sig_lines = TRUE, y_range = res$settings$y_range) {
-  stopifnot(inherits(res, "anovasan"))
-  y_range <- .asn_check_y_range(y_range)
+  stopifnot(inherits(res, "anovaflow"))
+  y_range <- .anovaflow_check_y_range(y_range)
   # 要因の名前は引用符なしでも文字列でもよい（表の table_rows と同じ）
-  nm <- function(q) if (rlang::quo_is_null(q)) NULL else .asn_names_of(q, NULL)
+  nm <- function(q) if (rlang::quo_is_null(q)) NULL else .anovaflow_names_of(q, NULL)
   fig_x <- nm(rlang::enquo(fig_x))
   fig_trace <- nm(rlang::enquo(fig_trace))
   fig_panel <- nm(rlang::enquo(fig_panel))
@@ -308,18 +308,18 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   lang <- res$settings$lang
   between <- res$design$between
   wn <- names(res$design$within_levels)
-  multi <- .asn_multi_dvs(res, id, dv)
+  multi <- .anovaflow_multi_dvs(res, id, dv)
   if (!is.null(multi)) {
     if (id != "desc") stop(gettextf("'%s' has no figure.", id), call. = FALSE)
-    return(.asn_fig_multi(res, multi, error = error, type = type, fig_x = fig_x, fig_trace = fig_trace,
+    return(.anovaflow_fig_multi(res, multi, error = error, type = type, fig_x = fig_x, fig_trace = fig_trace,
                           fig_panel = fig_panel, show_n = show_n, points = points, y_range = y_range))
   }
-  sp <- .asn_split_dv(res, id, dv)
+  sp <- .anovaflow_split_dv(res, id, dv)
   if (identical(sp$bare, "desc")) {
     v <- sp$dv
     row <- list(dv = v, kind = "desc", effect = paste(c(between, wn), collapse = ":"), at = "")
   } else {
-    row <- .asn_locate(res, id, dv, effect = effect, at = at)
+    row <- .anovaflow_locate(res, id, dv, effect = effect, at = at)
     if (!grepl("fig", row$forms)) stop(gettextf("'%s' has no figure.", row$id), call. = FALSE)
   }
   r <- res$results[[row$dv]]
@@ -333,9 +333,9 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   w_cur <- res$design$within_levels
   if (nzchar(at_txt) && at_txt != "*") {
     at_vals <- if (row$kind == "simple") r$simple$at[[row$ref]] else
-      r$mc$at[[match(.asn_strip_dv(row$id, row$dv), r$mc$group_id)]]
+      r$mc$at[[match(.anovaflow_strip_dv(row$id, row$dv), r$mc$group_id)]]
     for (f in names(at_vals)) {
-      sub <- .asn_subset_design(d, b_cur, w_cur, f, at_vals[[f]])
+      sub <- .anovaflow_subset_design(d, b_cur, w_cur, f, at_vals[[f]])
       d <- sub$data
       b_cur <- sub$between
       w_cur <- sub$within_levels
@@ -346,7 +346,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     factors <- strsplit(src, ":", fixed = TRUE)[[1]]
   }
   keep <- setdiff(unique(factors), names(at_vals))
-  desc <- .asn_descriptives(d, ".id", row$dv, b_cur, w_cur, keep = keep)
+  desc <- .anovaflow_descriptives(d, ".id", row$dv, b_cur, w_cur, keep = keep)
   pooled <- any(desc$pooled_between)
   err_kind <- if (error == "sd" && pooled) "se" else error
   note_key <- if (error == "sd" && pooled) "error_sd_to_se" else paste0("error_", err_kind)
@@ -358,16 +358,16 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   desc$.err <- switch(err_kind, sd = desc$sd, se = desc$se, ci = desc$ci_upper - desc$mean,
                       cin = desc$cin_upper - desc$mean, cind = desc$cind_upper - desc$mean)
   # 被験者内の要因があるのに SD か SE なら，cind が向いていると 1 度だけ案内する
-  if (error %in% c("sd", "se") && length(wn) && !isTRUE(getOption("anovasan.hint_cind_shown"))) {
-    options(anovasan.hint_cind_shown = TRUE)
-    hint <- .asn_tr("hint_cind", lang)   # 日英の文は messages.csv から引く（po/ の訳の対象ではない）
+  if (error %in% c("sd", "se") && length(wn) && !isTRUE(getOption("anovaflow.hint_cind_shown"))) {
+    options(anovaflow.hint_cind_shown = TRUE)
+    hint <- .anovaflow_tr("hint_cind", lang)   # 日英の文は messages.csv から引く（po/ の訳の対象ではない）
     message(hint)
   }
   lab <- res$labels
-  caption <- .asn_wrap(.asn_tr(note_key, lang))
+  caption <- .anovaflow_wrap(.anovaflow_tr(note_key, lang))
   clipped <- !is.null(y_range) && type %in% c("line", "bar") &&
     any(desc$mean + desc$.err > y_range[2] | desc$mean - desc$.err < y_range[1], na.rm = TRUE)
-  yr_note <- .asn_y_range_note(y_range, d[[row$dv]], clipped, lang)
+  yr_note <- .anovaflow_y_range_note(y_range, d[[row$dv]], clipped, lang)
   if (!is.null(yr_note)) caption <- paste0(caption, intToUtf8(10), yr_note)
   # 被験者間の水準の下の (n = ●)
   n_lab <- list()
@@ -375,22 +375,22 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     for (f in intersect(keep, b_cur)) {
       lv <- unique(as.character(desc[[f]]))
       ids <- d[!duplicated(d$.id), ]
-      n_lab[[f]] <- stats::setNames(paste0(.asn_lab_level(lab, f, lv), intToUtf8(10), "(n = ",
+      n_lab[[f]] <- stats::setNames(paste0(.anovaflow_lab_level(lab, f, lv), intToUtf8(10), "(n = ",
                                            vapply(lv, function(l) sum(as.character(ids[[f]]) == l), 1L), ")"),
-                                    .asn_lab_level(lab, f, lv))
+                                    .anovaflow_lab_level(lab, f, lv))
     }
   }
   raw <- NULL
   if (type %in% c("box", "violin") || points) {
-    raw <- .asn_subject_scores(d, row$dv, b_cur, w_cur, keep)
-    for (f in keep) raw[[f]] <- .asn_lab_level(lab, f, raw[[f]])
+    raw <- .anovaflow_subject_scores(d, row$dv, b_cur, w_cur, keep)
+    for (f in keep) raw[[f]] <- .anovaflow_lab_level(lab, f, raw[[f]])
     attr(raw, "points") <- points
-    attr(raw, "caption") <- .asn_wrap(.asn_tr(paste0("note_", type), lang))
+    attr(raw, "caption") <- .anovaflow_wrap(.anovaflow_tr(paste0("note_", type), lang))
     if (!is.null(yr_note)) attr(raw, "caption") <- paste0(attr(raw, "caption"), intToUtf8(10), yr_note)
   }
   plot_factors <- setdiff(keep, names(at_vals))
-  for (f in keep) desc[[f]] <- .asn_lab_level(lab, f, desc[[f]])
-  roles <- .asn_fig_roles(plot_factors, wn, fig_x, fig_trace, fig_panel)
+  for (f in keep) desc[[f]] <- .anovaflow_lab_level(lab, f, desc[[f]])
+  roles <- .anovaflow_fig_roles(plot_factors, wn, fig_x, fig_trace, fig_panel)
   # 被験者間の要因が図に 2 つ以上あると，水準ごとの人数（周辺の人数）は 1 点の人数と合わない．
   # そのときは水準の (n = ●) を外し，条件（セル）ごとの人数を注に書く
   b_shown <- intersect(plot_factors, b_cur)
@@ -399,37 +399,37 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     ids <- d[!duplicated(d$.id), ]
     cn <- as.integer(table(interaction(ids[b_shown], drop = TRUE)))
     rng <- if (min(cn) == max(cn)) as.character(cn[1]) else paste0(min(cn), "\u2013", max(cn))
-    caption <- paste0(caption, intToUtf8(10), .asn_wrap(sprintf(.asn_tr("note_cell_n", lang), rng)))
+    caption <- paste0(caption, intToUtf8(10), .anovaflow_wrap(sprintf(.anovaflow_tr("note_cell_n", lang), rng)))
     if (!is.null(raw)) attr(raw, "caption") <- paste0(attr(raw, "caption"), intToUtf8(10),
-                                                       .asn_wrap(sprintf(.asn_tr("note_cell_n", lang), rng)))
+                                                       .anovaflow_wrap(sprintf(.anovaflow_tr("note_cell_n", lang), rng)))
   }
-  title_at <- if (length(at_vals)) .asn_lab_at(lab, at_vals) else NULL
+  title_at <- if (length(at_vals)) .anovaflow_lab_at(lab, at_vals) else NULL
   if (length(roles$split) == 0) {
     sig <- row$kind == "mc" && sig_lines && at_txt != "*" && is.null(roles$trace) && is.null(roles$panel)
     y_upper <- NULL
     if (sig && !is.null(y_range)) {
       # 有意の線は尺度の範囲の上に描くので，その分だけ縦軸を上に延ばす（目盛りは範囲の中だけ）
-      mm <- r$mc[r$mc$group_id == .asn_strip_dv(row$id, row$dv), ]
+      mm <- r$mc[r$mc$group_id == .anovaflow_strip_dv(row$id, row$dv), ]
       k <- sum(mm$status == "tested" & !is.na(mm$p_adj) & mm$p_adj < 0.05)
-      g <- .asn_sig_geom(desc, y_range)
+      g <- .anovaflow_sig_geom(desc, y_range)
       if (k > 0) y_upper <- g$top + g$step * (k + 0.6)
     }
-    p <- .asn_plot_one(desc, roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, raw,
+    p <- .anovaflow_plot_one(desc, roles, .anovaflow_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, raw,
                        y_range = y_range, y_upper = y_upper)
     # 多重比較の図: 1 つの要因の平均に，有意なペアの線と * を描く
     if (sig) {
-      gid <- .asn_strip_dv(row$id, row$dv)
-      p <- .asn_add_sig_lines(p, desc, r$mc[r$mc$group_id == gid, ], roles$x, lab, lang, y_range)
+      gid <- .anovaflow_strip_dv(row$id, row$dv)
+      p <- .anovaflow_add_sig_lines(p, desc, r$mc[r$mc$group_id == gid, ], roles$x, lab, lang, y_range)
     }
     return(if (is.null(title_at)) p else p + ggplot2::ggtitle(title_at))
   }
-  split_key <- .asn_split_key(desc, roles$split, lab)   # タイトルの要因名・水準名もラベル辞書で表示する
+  split_key <- .anovaflow_split_key(desc, roles$split, lab)   # タイトルの要因名・水準名もラベル辞書で表示する
   out <- lapply(unique(split_key), function(k) {
     rk <- if (is.null(raw)) NULL else {
-      sk <- .asn_split_key(raw, roles$split, lab)
+      sk <- .anovaflow_split_key(raw, roles$split, lab)
       structure(raw[sk == k, , drop = FALSE], points = points)
     }
-    .asn_plot_one(desc[split_key == k, ], roles, .asn_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, rk,
+    .anovaflow_plot_one(desc[split_key == k, ], roles, .anovaflow_lab_dv(lab, row$dv), error, type, caption, n_lab, lab, rk,
                   y_range = y_range) +
       ggplot2::ggtitle(paste(c(title_at, k), collapse = ", "))
   })
@@ -439,7 +439,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
 
 # 従属変数をまとめた図: 従属変数ごとにパネルを分け，縦軸の目盛りは従属変数ごと．
 # パネルの中の要因の役割は 1 つの従属変数の図と同じ．群の人数が従属変数のあいだでそろわなければ (n = ●) を出さない
-.asn_fig_multi <- function(res, dvs, error, type, fig_x = NULL, fig_trace = NULL, fig_panel = NULL, show_n = TRUE,
+.anovaflow_fig_multi <- function(res, dvs, error, type, fig_x = NULL, fig_trace = NULL, fig_panel = NULL, show_n = TRUE,
                            points = FALSE, y_range = NULL) {
   lang <- res$settings$lang
   lab <- res$labels
@@ -447,7 +447,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   wl <- res$design$within_levels
   wn <- names(wl)
   keep <- c(between, wn)
-  dv_lab <- make.unique(vapply(dvs, function(v) .asn_lab_dv(lab, v), ""), sep = " ")
+  dv_lab <- make.unique(vapply(dvs, function(v) .anovaflow_lab_dv(lab, v), ""), sep = " ")
   descs <- list()
   raws <- list()
   notes <- character(0)
@@ -455,7 +455,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
   for (i in seq_along(dvs)) {
     r <- res$results[[dvs[i]]]
     d <- r$data
-    desc <- .asn_descriptives(d, ".id", dvs[i], between, wl, keep = keep)
+    desc <- .anovaflow_descriptives(d, ".id", dvs[i], between, wl, keep = keep)
     pooled <- any(desc$pooled_between)
     err_kind <- if (error == "sd" && pooled) "se" else error
     note_key <- if (error == "sd" && pooled) "error_sd_to_se" else paste0("error_", err_kind)
@@ -469,29 +469,29 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     ids <- d[!duplicated(d$.id), , drop = FALSE]
     n_by[[i]] <- lapply(stats::setNames(between, between), function(f) table(as.character(ids[[f]])))
     if (type %in% c("box", "violin") || points) {
-      raw <- .asn_subject_scores(d, dvs[i], between, wl, keep)
-      for (f in keep) raw[[f]] <- .asn_lab_level(lab, f, raw[[f]])
+      raw <- .anovaflow_subject_scores(d, dvs[i], between, wl, keep)
+      for (f in keep) raw[[f]] <- .anovaflow_lab_level(lab, f, raw[[f]])
       raw$.dv <- dv_lab[i]
       raws[[i]] <- raw
     }
-    for (f in keep) desc[[f]] <- .asn_lab_level(lab, f, desc[[f]])
+    for (f in keep) desc[[f]] <- .anovaflow_lab_level(lab, f, desc[[f]])
     desc$.dv <- dv_lab[i]
     descs[[i]] <- desc
   }
-  if (error %in% c("sd", "se") && length(wn) && !isTRUE(getOption("anovasan.hint_cind_shown"))) {
-    options(anovasan.hint_cind_shown = TRUE)
-    hint <- .asn_tr("hint_cind", lang)   # 日英の文は messages.csv から引く（po/ の訳の対象ではない）
+  if (error %in% c("sd", "se") && length(wn) && !isTRUE(getOption("anovaflow.hint_cind_shown"))) {
+    options(anovaflow.hint_cind_shown = TRUE)
+    hint <- .anovaflow_tr("hint_cind", lang)   # 日英の文は messages.csv から引く（po/ の訳の対象ではない）
     message(hint)
   }
   cols <- Reduce(intersect, lapply(descs, names))
   desc <- do.call(rbind, lapply(descs, function(x) x[, cols, drop = FALSE]))
   desc$.dv <- factor(desc$.dv, levels = dv_lab)
-  caption <- .asn_wrap(paste(vapply(unique(notes), function(k) .asn_tr(k, lang), ""), collapse = " "))
+  caption <- .anovaflow_wrap(paste(vapply(unique(notes), function(k) .anovaflow_tr(k, lang), ""), collapse = " "))
   if (!is.null(y_range)) {
     clipped <- type %in% c("line", "bar") &&
       any(desc$mean + desc$.err > y_range[2] | desc$mean - desc$.err < y_range[1], na.rm = TRUE)
     vals <- unlist(lapply(dvs, function(v) res$results[[v]]$data[[v]]))
-    caption <- paste0(caption, intToUtf8(10), .asn_y_range_note(y_range, vals, clipped, lang))
+    caption <- paste0(caption, intToUtf8(10), .anovaflow_y_range_note(y_range, vals, clipped, lang))
   }
   raw <- NULL
   if (length(raws)) {
@@ -499,7 +499,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     raw <- do.call(rbind, lapply(raws, function(x) x[, rc, drop = FALSE]))
     raw$.dv <- factor(raw$.dv, levels = dv_lab)
     attr(raw, "points") <- points
-    attr(raw, "caption") <- .asn_wrap(.asn_tr(paste0("note_", type), lang))
+    attr(raw, "caption") <- .anovaflow_wrap(.anovaflow_tr(paste0("note_", type), lang))
   }
   # 被験者間の水準の下の (n = ●): 従属変数のあいだで人数がそろうときだけ
   n_lab <- list()
@@ -508,22 +508,22 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
     for (f in between) {
       lv <- unique(as.character(desc[[f]]))
       tb <- n_by[[1]][[f]]
-      names(tb) <- .asn_lab_level(lab, f, names(tb))
+      names(tb) <- .anovaflow_lab_level(lab, f, names(tb))
       n_lab[[f]] <- stats::setNames(paste0(lv, intToUtf8(10), "(n = ", as.integer(tb[lv]), ")"), lv)
     }
   }
-  roles <- .asn_fig_roles(keep, wn, fig_x, fig_trace, fig_panel)
-  ylab <- .asn_tr("fig_mean", lang)
+  roles <- .anovaflow_fig_roles(keep, wn, fig_x, fig_trace, fig_panel)
+  ylab <- .anovaflow_tr("fig_mean", lang)
   if (length(roles$split) == 0) {
-    return(.asn_plot_one(desc, roles, ylab, error, type, caption, n_lab, lab, raw, y_range = y_range))
+    return(.anovaflow_plot_one(desc, roles, ylab, error, type, caption, n_lab, lab, raw, y_range = y_range))
   }
-  split_key <- .asn_split_key(desc, roles$split, lab)   # タイトルの要因名・水準名もラベル辞書で表示する
+  split_key <- .anovaflow_split_key(desc, roles$split, lab)   # タイトルの要因名・水準名もラベル辞書で表示する
   out <- lapply(unique(split_key), function(k) {
     rk <- if (is.null(raw)) NULL else {
-      sk <- .asn_split_key(raw, roles$split, lab)
+      sk <- .anovaflow_split_key(raw, roles$split, lab)
       structure(raw[sk == k, , drop = FALSE], points = points, caption = attr(raw, "caption"))
     }
-    .asn_plot_one(desc[split_key == k, ], roles, ylab, error, type, caption, n_lab, lab, rk, y_range = y_range) +
+    .anovaflow_plot_one(desc[split_key == k, ], roles, ylab, error, type, caption, n_lab, lab, rk, y_range = y_range) +
       ggplot2::ggtitle(k)
   })
   stats::setNames(out, unique(split_key))
@@ -532,7 +532,7 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
 # "水準名\n(n = 6)" を，n を斜体にした plotmath の式にする．
 # 横軸は 2 行（two_lines = TRUE），凡例とパネルの見出しは 1 行（2 行だと凡例の項目が重なるため）．
 # 水準名は文字の定数として式に入れるので，記号を含んでも式として解釈されない．(n = ●) の無い名前はそのまま文字で返す
-.asn_n_exprs <- function(x, two_lines = FALSE) {
+.anovaflow_n_exprs <- function(x, two_lines = FALSE) {
   x <- as.character(x)
   m <- regmatches(x, regexec("^(.*)\n[(]n = ([0-9]+)[)]$", x))
   if (!any(lengths(m) > 0)) return(x)
@@ -546,14 +546,14 @@ asn_fig <- function(res, id = "desc", dv = NULL, effect = NULL, at = NULL, error
 }
 
 # ID の頭の従属変数の名前（"score/"）を外す．名前を正規表現に埋め込まない（"s[1]" のような名前でも誤らない）
-.asn_strip_dv <- function(id, dv) {
-  pre <- paste0(.asn_id_escape(dv), "/")
+.anovaflow_strip_dv <- function(id, dv) {
+  pre <- paste0(.anovaflow_id_escape(dv), "/")
   if (startsWith(id, pre)) substring(id, nchar(pre) + 1) else id
 }
 
 # 図を分けるときの見出し（"群 = 統制, 時期 = 事前"）．要因名・水準名はラベル辞書で表示する
-.asn_split_key <- function(x, split, lab) {
+.anovaflow_split_key <- function(x, split, lab) {
   do.call(paste, c(lapply(split, function(f) {
-    paste0(.asn_lab_factor(lab, f), " = ", .asn_lab_level(lab, f, as.character(x[[f]])))
+    paste0(.anovaflow_lab_factor(lab, f), " = ", .anovaflow_lab_level(lab, f, as.character(x[[f]])))
   }), sep = ", "))
 }

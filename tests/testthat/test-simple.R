@@ -8,7 +8,7 @@ for (case in ref_s) {
   for (eff in names(case$simple)) {
     test_that(paste0("simple effects match anovakun: ", case$name, " ", eff), {
       st <- case$simple[[eff]]$simtab
-      got <- anovasan:::.asn_simple_effects(case$data, "s", "y", case$between, wl_of(case), strsplit(eff, ":")[[1]])
+      got <- anovaflow:::.anovaflow_simple_effects(case$data, "s", "y", case$between, wl_of(case), strsplit(eff, ":")[[1]])
       eff_rows <- which(!is.na(st$f))
       ex <- st[eff_rows, ]
       i <- match(ex$source, paste(got$target, "at", got$at_level))
@@ -33,7 +33,7 @@ for (case in ref_s) {
                          if (wel) " (welch)" else ""), {
           parts <- strsplit(k, " at ", fixed = TRUE)[[1]]
           at_f <- setdiff(strsplit(eff, ":")[[1]], parts[1])
-          got <- anovasan:::.asn_simple_pairwise(case$data, "s", "y", case$between, wl_of(case),
+          got <- anovaflow:::.anovaflow_simple_pairwise(case$data, "s", "y", case$between, wl_of(case),
                                                  parts[1], at_f, parts[2], welch = wel)
           tab <- mcs[[k]]$tab
           j <- match(tab$pair, paste(got$level1, got$level2, sep = "-"))
@@ -66,7 +66,7 @@ test_that("three-way decomposition with a within factor equals the subset analys
   skip_if_not_installed("afex")
   case <- ref_s$AsBC232
   d <- case$data
-  got <- anovasan:::.asn_simple_effects(d, "s", "y", "A", wl_of(case), c("A", "B", "C"))
+  got <- anovaflow:::.anovaflow_simple_effects(d, "s", "y", "A", wl_of(case), c("A", "B", "C"))
   # 固定する要因は C・B・A の順で，残りは 2 要因の交互作用
   expect_equal(unique(got$at_factor), c("C", "B", "A"))
   expect_setequal(unique(got$target), c("A:B", "A:C", "B:C"))
@@ -84,9 +84,9 @@ test_that("three-way decomposition in a between-only design uses the overall err
   skip_if_not_installed("afex")
   case <- ref_s$ABCs232
   d <- case$data
-  full <- anovasan:::.asn_anova_core(d, "s", "y", c("A", "B", "C"), list())
+  full <- anovaflow:::.anovaflow_anova_core(d, "s", "y", c("A", "B", "C"), list())
   e <- full[full$type == "error", ]
-  got <- anovasan:::.asn_simple_effects(d, "s", "y", c("A", "B", "C"), list(), c("A", "B", "C"))
+  got <- anovaflow:::.anovaflow_simple_effects(d, "s", "y", c("A", "B", "C"), list(), c("A", "B", "C"))
   expect_true(all(got$error_source == "overall"))
   expect_true(all(got$df_error == e$df))
   expect_equal(got$ss_error, rep(e$ss, nrow(got)))
@@ -99,8 +99,8 @@ test_that("three-way decomposition in a between-only design uses the overall err
   }
   # 何段も分けるとき，最初の全体の分析の誤差を渡せる
   sub <- d[d$C == "c1", ]
-  ctx <- anovasan:::.asn_decomp_context(d, "s", "y", c("A", "B", "C"), list())
-  got2 <- anovasan:::.asn_simple_effects(sub, "s", "y", c("A", "B"), list(), c("A", "B"), context = ctx)
+  ctx <- anovaflow:::.anovaflow_decomp_context(d, "s", "y", c("A", "B", "C"), list())
+  got2 <- anovaflow:::.anovaflow_simple_effects(sub, "s", "y", c("A", "B"), list(), c("A", "B"), context = ctx)
   expect_true(all(got2$df_error == e$df))
 })
 
@@ -108,11 +108,11 @@ test_that("three-way decomposition in a between-only design uses the overall err
 test_that("a mixed design keeps subset errors after a within factor is fixed (review #2)", {
   case <- ref_s$ABsC232
   d <- case$data
-  ctx <- anovasan:::.asn_decomp_context(d, "s", "y", c("A", "B"), wl_of(case))
+  ctx <- anovaflow:::.anovaflow_decomp_context(d, "s", "y", c("A", "B"), wl_of(case))
   expect_false(ctx$between_only)
   sub <- d[d$C == "c1", ]
-  got <- anovasan:::.asn_simple_effects(sub, "s", "y", c("A", "B"), list(), c("A", "B"), context = ctx)
-  ref <- anovasan:::.asn_simple_effects(sub, "s", "y", c("A", "B"), list(), c("A", "B"), error = "subset")
+  got <- anovaflow:::.anovaflow_simple_effects(sub, "s", "y", c("A", "B"), list(), c("A", "B"), context = ctx)
+  ref <- anovaflow:::.anovaflow_simple_effects(sub, "s", "y", c("A", "B"), list(), c("A", "B"), error = "subset")
   expect_true(all(got$error_source == "subset"))
   expect_equal(got$f, ref$f)
   expect_equal(got$df_error, ref$df_error)
@@ -123,11 +123,11 @@ test_that("a mixed design keeps subset errors after a within factor is fixed (re
 test_that("pairwise comparisons after two splits use the first overall error (review #2)", {
   case <- ref_s$ABCs232
   d <- case$data
-  full <- anovasan:::.asn_anova_core(d, "s", "y", c("A", "B", "C"), list())
+  full <- anovaflow:::.anovaflow_anova_core(d, "s", "y", c("A", "B", "C"), list())
   e <- full[full$type == "error", ]
-  ctx <- anovasan:::.asn_decomp_context(d, "s", "y", c("A", "B", "C"), list())
+  ctx <- anovaflow:::.anovaflow_decomp_context(d, "s", "y", c("A", "B", "C"), list())
   sub <- d[d$C == "c1", ]
-  got <- anovasan:::.asn_simple_pairwise(sub, "s", "y", c("A", "B"), list(), "B", "A", "a2", context = ctx)
+  got <- anovaflow:::.anovaflow_simple_pairwise(sub, "s", "y", c("A", "B"), list(), "B", "A", "a2", context = ctx)
   expect_true(all(got$df == e$df))
   # 手計算: 最初の全体の誤差の平均平方で，分けたデータのセルの平均を比べる
   s2 <- sub[sub$A == "a2", ]
@@ -143,16 +143,16 @@ test_that("a factor named like an interaction is found by its identifier (review
   names(d)[2:5] <- c("A", "B", "C", "A:B")
   d$s <- seq_len(nrow(d))
   d$y <- sin(d$s) + d$s / 10
-  got <- anovasan:::.asn_simple_effects(d, "s", "y", c("A", "B", "C", "A:B"), list(), effect = c("A:B", "C"))
+  got <- anovaflow:::.anovaflow_simple_effects(d, "s", "y", c("A", "B", "C", "A:B"), list(), effect = c("A:B", "C"))
   k <- which(got$target == "A:B" & got$at_factor == "C" & got$at_level == "1")
   sub <- d[d$C == 1, ]
-  one <- anovasan:::.asn_anova_core(sub, "s", "y", c("A", "B", "A:B"), list())
+  one <- anovaflow:::.anovaflow_anova_core(sub, "s", "y", c("A", "B", "A:B"), list())
   expect_equal(got$ss[k], one$ss[one$effect_id == "b3|w"])   # 要因 "A:B" の主効果（交互作用 A:B ではない）
 })
 
 test_that("a branch with a one-level factor is marked untestable, not stopped (review #6)", {
   d <- data.frame(s = 1:9, A = rep(c("a", "a", "b"), each = 3), B = rep(c("x", "y", "x"), each = 3), y = 1:9)
-  got <- anovasan:::.asn_simple_effects(d, "s", "y", c("A", "B"), list(), c("A", "B"), error = "subset")
+  got <- anovaflow:::.anovaflow_simple_effects(d, "s", "y", c("A", "B"), list(), c("A", "B"), error = "subset")
   k <- which(got$target == "A" & got$at_level == "y")
   expect_equal(got$status[k], "untestable_design")
   expect_true(is.na(got$f[k]) && is.na(got$p[k]))
@@ -162,31 +162,31 @@ test_that("a branch with a one-level factor is marked untestable, not stopped (r
 
 test_that("rows with NA in the fixed factor are dropped when subsetting (review #9)", {
   d <- data.frame(s = 1:4, A = c("a", NA, "a", "b"), y = 1:4)
-  sub <- anovasan:::.asn_subset_design(d, "A", list(), "A", "a")
+  sub <- anovaflow:::.anovaflow_subset_design(d, "A", list(), "A", "a")
   expect_equal(sub$data$s, c(1, 3))
 })
 
 test_that("error = 'subset' uses the subset error even in a between-only design", {
   case <- ref_s$ABs23
-  got <- anovasan:::.asn_simple_effects(case$data, "s", "y", c("A", "B"), list(), c("A", "B"), error = "subset")
+  got <- anovaflow:::.anovaflow_simple_effects(case$data, "s", "y", c("A", "B"), list(), c("A", "B"), error = "subset")
   expect_true(all(got$error_source == "subset"))
   k <- which(got$target == "B" & got$at_level == "a2")
   sub <- case$data[case$data$A == "a2", ]
-  one <- anovasan:::.asn_anova_core(sub, "s", "y", "B", list())
+  one <- anovaflow:::.anovaflow_anova_core(sub, "s", "y", "B", list())
   expect_equal(got$df_error[k], one$df[one$type == "error"])
 })
 
 test_that("invalid effects are rejected", {
   case <- ref_s$ABs23
-  expect_error(anovasan:::.asn_simple_effects(case$data, "s", "y", c("A", "B"), list(), "A"), "two or more")
-  expect_error(anovasan:::.asn_simple_effects(case$data, "s", "y", c("A", "B"), list(), c("A", "Z")), "two or more")
+  expect_error(anovaflow:::.anovaflow_simple_effects(case$data, "s", "y", c("A", "B"), list(), "A"), "two or more")
+  expect_error(anovaflow:::.anovaflow_simple_effects(case$data, "s", "y", c("A", "B"), list(), c("A", "Z")), "two or more")
 })
 
 test_that("Welch comparisons do not run the overall analysis (re-review regression)", {
   # 全体の計画には空のセルがあるが，B = x では両群とも 3 人いて Welch 型の比較はできる
   d <- data.frame(s = 1:9, A = rep(c("a", "a", "b"), each = 3), B = rep(c("x", "y", "x"), each = 3),
                   y = c(1, 2, 4, 2, 4, 8, 5, 8, 9))
-  got <- anovasan:::.asn_simple_pairwise(d, "s", "y", c("A", "B"), list(), "A", "B", "x",
+  got <- anovaflow:::.anovaflow_simple_pairwise(d, "s", "y", c("A", "B"), list(), "A", "B", "x",
                                          welch = TRUE, method = "none")
   tt <- stats::t.test(c(1, 2, 4), c(5, 8, 9))
   expect_equal(got$t, unname(tt$statistic), tolerance = 1e-10)
@@ -200,7 +200,7 @@ for (case in ref_s) {
     for (eff in names(case[[paste0("simple_", m)]])) {
       test_that(paste0("sphericity-corrected simple effects match anovakun: ", case$name, " ", eff, " ", m), {
         s <- case[[paste0("simple_", m)]][[eff]]
-        got <- anovasan:::.asn_simple_effects(case$data, "s", "y", case$between, wl_of(case),
+        got <- anovaflow:::.anovaflow_simple_effects(case$data, "s", "y", case$between, wl_of(case),
                                               strsplit(eff, ":")[[1]], sphericity = m)
         lab <- paste(got$target, "at", got$at_level)
         ex <- s$simtab[!is.na(s$simtab$f), ]
@@ -222,16 +222,16 @@ for (case in ref_s) {
 }
 
 test_that("choosing epsilons: auto_gg, unavailable test or epsilon", {
-  ch <- anovasan:::.asn_choose_epsilon("auto_gg", sph_p = c(0.01, 0.2, NA, NA), lb = c(.5, .5, .5, NA),
+  ch <- anovaflow:::.anovaflow_choose_epsilon("auto_gg", sph_p = c(0.01, 0.2, NA, NA), lb = c(.5, .5, .5, NA),
                                        gg = c(.7, .8, .9, NA), hf = c(.8, .9, 1.2, NA), cm = c(.7, .8, .9, NA))
   expect_equal(ch$eps, c(.7, 1, .9, 1))
   expect_equal(ch$used, c("gg", "none", "gg", "none"))
   expect_equal(ch$note, c(NA, NA, "sphericity_test_unavailable", NA))
-  ch <- anovasan:::.asn_choose_epsilon("hf", sph_p = c(.5, .5), lb = c(.5, .5), gg = c(.7, .8), hf = c(1.3, NA), cm = c(.6, .7))
+  ch <- anovaflow:::.anovaflow_choose_epsilon("hf", sph_p = c(.5, .5), lb = c(.5, .5), gg = c(.7, .8), hf = c(1.3, NA), cm = c(.6, .7))
   expect_equal(ch$eps, c(1, 1))
   expect_equal(ch$used, c("hf", "none"))
   expect_equal(ch$note, c(NA, "epsilon_unavailable"))
   # 基準ちょうどの p は補正しない（p < 基準で判定）
-  ch <- anovasan:::.asn_choose_epsilon("auto_gg", sph_p = 0.05, lb = .5, gg = .7, hf = .8, cm = .7)
+  ch <- anovaflow:::.anovaflow_choose_epsilon("auto_gg", sph_p = 0.05, lb = .5, gg = .7, hf = .8, cm = .7)
   expect_equal(ch$used, "none")
 })

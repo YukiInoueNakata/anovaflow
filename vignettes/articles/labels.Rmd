@@ -4,7 +4,7 @@ title: "表示の名前を変える（ラベル辞書）"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "ja", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ## 何ができるか
@@ -17,11 +17,11 @@ options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
 - 水準の名前（例 `control` → 統制群）
 - 従属変数の名前（例 `score` → 得点）
 
-数値と ID は変わりません．`asn_stat(res, "simple/time@group=training")` のように，ID は元の名前のまま書きます．
+数値と ID は変わりません．`anovaflow_stat(res, "simple/time@group=training")` のように，ID は元の名前のまま書きます．
 
 ```{r}
-library(anovasan)
-res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+library(anovaflow)
+res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")
 ```
 
@@ -41,12 +41,12 @@ lab <- list(
   time  = list(name = "時期", levels = c(pre = "事前", post = "事後", follow = "追跡")),
   score = list(dv = "得点")
 )
-res_ja <- asn_relabel(res, lab)
-asn_table(res_ja, "desc")
+res_ja <- anovaflow_relabel(res, lab)
+anovaflow_table(res_ja, "desc")
 ```
 
 ```{r, fig.alt = "時期ごとの得点の平均を，群で線を分けて示した図．軸と凡例が日本語．"}
-asn_fig(res_ja, "desc")
+anovaflow_fig(res_ja, "desc")
 ```
 
 書き方の決まり:
@@ -55,12 +55,12 @@ asn_fig(res_ja, "desc")
 - 従属変数は `従属変数の元の名前 = list(dv = "表示する名前")` と書きます．
 - 要因の名前だけ変えるなら `group = "群"` と短く書けます．
 - 書かなかった要因・水準は，元の名前のまま出ます．
-- `asn_relabel(res, lab)` は，ラベルを付けた新しい結果を返します．ここでは `res_ja` という名前で受け取りました（`res` に上書きしても構いません）．
+- `anovaflow_relabel(res, lab)` は，ラベルを付けた新しい結果を返します．ここでは `res_ja` という名前で受け取りました（`res` に上書きしても構いません）．
 
-分析と同時に付けるなら，`anovasan()` に `labels = lab` を足します．
+分析と同時に付けるなら，`anovaflow()` に `labels = lab` を足します．
 
 ```{r, eval = FALSE}
-res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time", labels = lab)
 ```
 
@@ -69,13 +69,13 @@ res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, i
 ### 1. ひな形を書き出す
 
 ```{r, eval = FALSE}
-asn_label_template(res, "labels.csv")
+anovaflow_label_template(res, "labels.csv")
 ```
 
 作業フォルダに `labels.csv` ができます．すべての要因・水準・従属変数が並んでいて，`label` の列には今の名前が入っています．中身は次の表と同じです．
 
 ```{r}
-asn_label_template(res)
+anovaflow_label_template(res)
 ```
 
 | 列 | 意味 |
@@ -94,10 +94,10 @@ asn_label_template(res)
 ### 3. 読み込む
 
 ```{r, eval = FALSE}
-res_ja <- asn_relabel(res, "labels.csv")
+res_ja <- anovaflow_relabel(res, "labels.csv")
 ```
 
-辞書に書いた名前がデータに無い（綴りの違いなど），水準の名前が抜けている，2 つの水準に同じ名前を付けた，といったときは警告で知らせます．分析の前に `asn_check(..., labels = "labels.csv")` で確かめることもできます．
+辞書に書いた名前がデータに無い（綴りの違いなど），水準の名前が抜けている，2 つの水準に同じ名前を付けた，といったときは警告で知らせます．分析の前に `anovaflow_check(..., labels = "labels.csv")` で確かめることもできます．
 
 ## C. 表（データフレーム）で渡す
 
@@ -110,13 +110,13 @@ tab <- data.frame(
   level  = c("", "control", "training"),
   label  = c("群", "統制群", "訓練群")
 )
-res_g <- asn_relabel(res, tab)
-asn_table(res_g, "anova")
+res_g <- anovaflow_relabel(res, tab)
+anovaflow_table(res_g, "anova")
 ```
 
 ```{r, eval = FALSE}
 tab <- readxl::read_excel("labels.xlsx")   # Excel のファイルから読むとき
-res_g <- asn_relabel(res, tab)
+res_g <- anovaflow_relabel(res, tab)
 ```
 
 ## 英語の論文のとき

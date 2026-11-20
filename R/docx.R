@@ -8,52 +8,52 @@
 # - タイトルの文字が灰色（333333）で大きい → 黒・本文と同じ大きさ．
 # 線の太さ（w:sz）は 1/8 pt 単位．
 
-.asn_table_style <- function(g) {
+.anovaflow_table_style <- function(g) {
   o <- g[["_options"]]
   w <- o$value[[which(o$parameter == "column_labels_border_top_width")]]
   if (identical(w, "1px")) "apa" else "jpa"
 }
 
-# Word の手直しに渡す情報（asn_table() が表の属性 "asn_docx" に入れる．CSS の文字列から読み戻すと，別の CSS と
+# Word の手直しに渡す情報（anovaflow_table() が表の属性 "anovaflow_docx" に入れる．CSS の文字列から読み戻すと，別の CSS と
 # 取り違えたり，字体の組が HTML の字体の並びの重複の除去で崩れたりしたため）:
 # - spanner_lines: まとまりの見出しの下の線を引くか
 # - side_col: factor_heads = "side" の要因名の列の位置（左から何番目のセルか）．無ければ NA
 # - row_gap: 上を空ける本文の行（本文の何行目か）
 # - fonts: c(英数字, 日本語) の字体．NULL なら gt の既定のまま
-.asn_set_docx_info <- function(g, ...) {
-  info <- attr(g, "asn_docx")
+.anovaflow_set_docx_info <- function(g, ...) {
+  info <- attr(g, "anovaflow_docx")
   if (is.null(info)) info <- list()
   new <- list(...)
   info[names(new)] <- new
-  attr(g, "asn_docx") <- info
+  attr(g, "anovaflow_docx") <- info
   g
 }
-.asn_docx_info <- function(g, name, default) {
-  v <- attr(g, "asn_docx")[[name]]
+.anovaflow_docx_info <- function(g, name, default) {
+  v <- attr(g, "anovaflow_docx")[[name]]
   if (is.null(v)) default else v
 }
-.asn_table_spanner_lines <- function(g) isTRUE(.asn_docx_info(g, "spanner_lines", TRUE))
-.asn_table_side_col <- function(g) as.integer(.asn_docx_info(g, "side_col", NA_integer_))
-.asn_table_row_gap <- function(g) as.integer(.asn_docx_info(g, "row_gap", integer(0)))
-.asn_table_fonts <- function(g) .asn_docx_info(g, "fonts", NULL)
+.anovaflow_table_spanner_lines <- function(g) isTRUE(.anovaflow_docx_info(g, "spanner_lines", TRUE))
+.anovaflow_table_side_col <- function(g) as.integer(.anovaflow_docx_info(g, "side_col", NA_integer_))
+.anovaflow_table_row_gap <- function(g) as.integer(.anovaflow_docx_info(g, "row_gap", integer(0)))
+.anovaflow_table_fonts <- function(g) .anovaflow_docx_info(g, "fonts", NULL)
 
-# page = "auto": 表の幅でページの向きを決める（縦に収まらなければ A4 横）．"portrait": 縦のまま（asn_save_all() は
+# page = "auto": 表の幅でページの向きを決める（縦に収まらなければ A4 横）．"portrait": 縦のまま（anovaflow_save_all() は
 # 表を 1 つの文書に埋め込むので向きを変えられない）で，縦に収まらなければ警告する
-.asn_gtsave_docx <- function(g, file, page = c("auto", "portrait")) {
+.anovaflow_gtsave_docx <- function(g, file, page = c("auto", "portrait")) {
   page <- match.arg(page)
-  .asn_need("zip", gettext("fix tables written to Word"))
+  .anovaflow_need("zip", gettext("fix tables written to Word"))
   # 一時のファイルに書いて直してから置き換える（途中で止まっても，前からある出力を直す前の表で上書きしない）
   tmp <- tempfile(fileext = ".docx")
   on.exit(unlink(tmp), add = TRUE)
   gt::gtsave(g, tmp)
-  .asn_docx_fix(tmp, .asn_table_style(g), .asn_table_spanner_lines(g), .asn_table_fonts(g), .asn_table_side_col(g),
-                .asn_table_row_gap(g), page = page)
+  .anovaflow_docx_fix(tmp, .anovaflow_table_style(g), .anovaflow_table_spanner_lines(g), .anovaflow_table_fonts(g), .anovaflow_table_side_col(g),
+                .anovaflow_table_row_gap(g), page = page)
   if (!file.copy(tmp, file, overwrite = TRUE)) stop(gettextf("Could not write '%s'.", file), call. = FALSE)
   invisible(file)
 }
 
 # XML の属性値のエスケープ（& を先に変える．後にすると &quot; の & まで変えてしまう）
-.asn_xml_attr_escape <- function(s) {
+.anovaflow_xml_attr_escape <- function(s) {
   s <- gsub("&", "&amp;", s, fixed = TRUE)
   s <- gsub("<", "&lt;", s, fixed = TRUE)
   s <- gsub(">", "&gt;", s, fixed = TRUE)
@@ -61,7 +61,7 @@
 }
 
 # XML の文字の実体参照を戻す（幅の見積もりで &amp; を 5 字と数えないため）
-.asn_xml_unescape <- function(s) {
+.anovaflow_xml_unescape <- function(s) {
   s <- gsub("&lt;", "<", s, fixed = TRUE)
   s <- gsub("&gt;", ">", s, fixed = TRUE)
   s <- gsub("&quot;", "\"", s, fixed = TRUE)
@@ -77,25 +77,25 @@
 }
 
 # 英数字（ascii・hAnsi）と日本語（eastAsia）の字体
-.asn_docx_fonts <- function(x, fonts) {
+.anovaflow_docx_fonts <- function(x, fonts) {
   if (is.null(fonts)) return(x)
-  esc <- .asn_xml_attr_escape
+  esc <- .anovaflow_xml_attr_escape
   new <- sprintf("<w:rFonts w:ascii=\"%s\" w:hAnsi=\"%s\" w:eastAsia=\"%s\"/>", esc(fonts[1]), esc(fonts[1]), esc(fonts[2]))
   gsub("<w:rFonts\\b[^>]*?(?:/>|>\\s*</w:rFonts>)", new, x, perl = TRUE)
 }
 
-.asn_border <- function(side, sz) {
+.anovaflow_border <- function(side, sz) {
   if (is.null(sz)) return(sprintf("<w:%s w:val=\"nil\"/>", side))
   sprintf("<w:%s w:val=\"single\" w:sz=\"%d\" w:space=\"0\" w:color=\"000000\"/>", side, sz)
 }
 
 # 1 つの枠線の要素（<w:top .../> か <w:top ...></w:top>）
-.asn_border_re <- function(side) sprintf("(?s)<w:%s\\b[^>]*?(?:/>|>\\s*</w:%s>)", side, side)
+.anovaflow_border_re <- function(side) sprintf("(?s)<w:%s\\b[^>]*?(?:/>|>\\s*</w:%s>)", side, side)
 
 # セルの中の side の線を置き換える（無ければ足す）
-.asn_set_border <- function(cell, side, sz) {
-  re <- .asn_border_re(side)
-  new <- .asn_border(side, sz)
+.anovaflow_set_border <- function(cell, side, sz) {
+  re <- .anovaflow_border_re(side)
+  new <- .anovaflow_border(side, sz)
   if (grepl(re, cell, perl = TRUE)) return(sub(re, new, cell, perl = TRUE))
   if (is.null(sz)) return(cell)
   if (grepl("<w:tcBorders>", cell, fixed = TRUE)) {
@@ -112,7 +112,7 @@
 
 # gt は Markdown の斜体・下付き・上付き・太字を，RTF の書き方 {\i ...}・{\sub ...}・{\super ...}・{\b ...}
 # のまま run の外に書く（Word は無視する）．中の run の書式（rPr）に移す．入れ子は内側から順に直す
-.asn_docx_rtf_groups <- function(x) {
+.anovaflow_docx_rtf_groups <- function(x) {
   props <- c(i = "<w:i/>", b = "<w:b/>", sub = "<w:vertAlign w:val=\"subscript\"/>",
              super = "<w:vertAlign w:val=\"superscript\"/>")
   re <- "(?s)\\{\\\\(i|b|sub|super) ((?:(?![{}]).)*)\\}"
@@ -133,13 +133,13 @@
   x
 }
 
-.asn_map_cells <- function(row, f) {
+.anovaflow_map_cells <- function(row, f) {
   m <- gregexpr("(?s)<w:tc>.*?</w:tc>", row, perl = TRUE)
   regmatches(row, m) <- list(vapply(regmatches(row, m)[[1]], f, "", USE.NAMES = FALSE))
   row
 }
 
-.asn_docx_fix_xml <- function(x, style = "jpa", spanner_lines = TRUE, fonts = NULL, side_col = NA_integer_,
+.anovaflow_docx_fix_xml <- function(x, style = "jpa", spanner_lines = TRUE, fonts = NULL, side_col = NA_integer_,
                               row_gap = integer(0)) {
   thick <- if (style == "apa") 4L else 8L
   thin <- 4L
@@ -149,13 +149,13 @@
   x <- gsub("w:color w:val=\"333333\"", "w:color w:val=\"000000\"", x, fixed = TRUE)
   cap <- gregexpr("(?s)<w:p>(?:(?!</w:p>).)*?w:val=\"caption\".*?</w:p>", x, perl = TRUE)
   regmatches(x, cap) <- list(gsub("<w:sz w:val=\"24\"/>", "<w:sz w:val=\"20\"/>", regmatches(x, cap)[[1]], fixed = TRUE))
-  x <- .asn_docx_rtf_groups(x)
+  x <- .anovaflow_docx_rtf_groups(x)
   # 文字の空白を保つ（gt は xml:space="default" で書くので，Word が行の頭の空白（字下げの全角の空白）を捨てる）
   x <- gsub("xml:space=\"default\"", "xml:space=\"preserve\"", x, fixed = TRUE)
   # 行の頭の全角の空白（従属変数ごとの分散分析表の効果の行の字下げ）は，Word では段落の字下げにする
   # （空白のままだと Word が詰めて 3 pt ほどしか下がらない）．pPr の子の順: spacing → ind → jc
-  x <- .asn_docx_lead_indent(x)
-  x <- .asn_docx_fonts(x, fonts)
+  x <- .anovaflow_docx_lead_indent(x)
+  x <- .anovaflow_docx_fonts(x, fonts)
   # 表を左寄せに（タイトルの左端とそろえる）
   x <- gsub("(<w:tblPr>(?:(?!</w:tblPr>).)*?)<w:jc w:val=\"center\">\\s*</w:jc>", "\\1<w:jc w:val=\"start\"></w:jc>",
             x, perl = TRUE)
@@ -171,7 +171,7 @@
   last_body <- if (length(body)) max(body) else NA
   sides <- c("top", "bottom", "start", "end", "left", "right")
   black <- function(cell, side) {
-    hit <- regmatches(cell, regexpr(.asn_border_re(side), cell, perl = TRUE))
+    hit <- regmatches(cell, regexpr(.anovaflow_border_re(side), cell, perl = TRUE))
     length(hit) && grepl("w:val=\"single\"", hit) && !grepl("D3D3D3", hit, fixed = TRUE)
   }
   first_head <- which(is_head)[1]
@@ -187,7 +187,7 @@
     rows[i] <- gsub(sp_old, if (is_head[i]) sp_head else sp_body, rows[i], fixed = TRUE)
     gap_row <- !is_head[i] && match(i, body, 0L) %in% row_gap
     k <- 0L
-    rows[i] <- .asn_map_cells(rows[i], function(cell) {
+    rows[i] <- .anovaflow_map_cells(rows[i], function(cell) {
       k <<- k + 1L
       # 空きは各セルの最初の段落の上だけに付ける（水準名と (n = ●) は別の段落）
       if (gap_row) cell <- sub(sp_body, sp_gap, cell, fixed = TRUE)
@@ -198,10 +198,10 @@
       keep_bottom <- is_head[i] && black(cell, "bottom") && (spanner_lines || identical(i, last_head))
       # factor_heads = "side": 要因名の列（とその左）の見出しの下には線を引かない（いちばん下の見出しの行は除く）
       if (!is.na(side_col) && k <= side_col && !identical(i, last_head)) keep_bottom <- FALSE
-      for (s in sides) cell <- .asn_set_border(cell, s, NULL)
-      if (keep_top) cell <- .asn_set_border(cell, "top", if (!is.na(first_head) && i == first_head) thick else thin)
-      if (keep_bottom) cell <- .asn_set_border(cell, "bottom", thin)
-      if (!is.na(last_body) && i == last_body) cell <- .asn_set_border(cell, "bottom", thin)
+      for (s in sides) cell <- .anovaflow_set_border(cell, s, NULL)
+      if (keep_top) cell <- .anovaflow_set_border(cell, "top", if (!is.na(first_head) && i == first_head) thick else thin)
+      if (keep_bottom) cell <- .anovaflow_set_border(cell, "bottom", thin)
+      if (!is.na(last_body) && i == last_body) cell <- .anovaflow_set_border(cell, "bottom", thin)
       cell
     })
   }
@@ -209,18 +209,18 @@
   x
 }
 
-.asn_docx_fix <- function(file, style = "jpa", spanner_lines = TRUE, fonts = NULL, side_col = NA_integer_,
+.anovaflow_docx_fix <- function(file, style = "jpa", spanner_lines = TRUE, fonts = NULL, side_col = NA_integer_,
                          row_gap = integer(0), page = c("auto", "portrait")) {
   page <- match.arg(page)
-  .asn_need("zip", gettext("fix tables written to Word"))
-  dir <- tempfile("asn_docx_")
+  .anovaflow_need("zip", gettext("fix tables written to Word"))
+  dir <- tempfile("anovaflow_docx_")
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   utils::unzip(file, exdir = dir)
   f <- file.path(dir, "word", "document.xml")
   x <- readChar(f, file.size(f), useBytes = TRUE)
   Encoding(x) <- "UTF-8"
-  x <- .asn_docx_fix_xml(x, style, spanner_lines, fonts, side_col, row_gap)
-  x <- .asn_docx_page_for_width(x, page)
+  x <- .anovaflow_docx_fix_xml(x, style, spanner_lines, fonts, side_col, row_gap)
+  x <- .anovaflow_docx_page_for_width(x, page)
   con <- file(f, open = "wb")
   writeBin(charToRaw(enc2utf8(x)), con)
   close(con)
@@ -238,12 +238,12 @@
 # Word は，ページの本文の幅に収まらない表の列を細く詰め，字を 1〜2 字ずつ折り返して読めなくする
 # （折り返し禁止・自動調整・列の定義を足しても直らなかった）．そこで表の幅を見積もり，
 # 縦のページに収まらなければ横向き（A4）にし，横向きにも収まらなければ警告する．
-.asn_twips_portrait <- 9026    # A4 縦（11906）と Letter 縦（12240）のうち狭い A4 から，左右の余白 1440 ずつを引いた幅
-.asn_twips_landscape <- 13958  # A4 横（16838）から左右の余白を引いた幅
+.anovaflow_twips_portrait <- 9026    # A4 縦（11906）と Letter 縦（12240）のうち狭い A4 から，左右の余白 1440 ずつを引いた幅
+.anovaflow_twips_landscape <- 13958  # A4 横（16838）から左右の余白を引いた幅
 
 # 10 pt の字の幅（twip．1 pt = 20）の見積もり．Times New Roman の数字・小文字はおよそ 5 pt，ピリオド・コンマ・
 # 空白は 2.5 pt，括弧は 3.3 pt，大文字は 7 pt，日本語（全角）は 10 pt
-.asn_text_twips <- function(txt) {
+.anovaflow_text_twips <- function(txt) {
   cp <- utf8ToInt(enc2utf8(txt))
   if (!length(cp) || anyNA(cp)) return(0)
   ch <- intToUtf8(cp, multiple = TRUE)
@@ -255,7 +255,7 @@
 }
 
 # 表の幅の見積もり（twip．1 cm = 567）: 列ごとに，1 列だけのセルの字の幅の最大に，セルの左右の余白 120 を足す
-.asn_docx_table_width <- function(x) {
+.anovaflow_docx_table_width <- function(x) {
   rows <- regmatches(x, gregexpr("(?s)<w:tr\\b.*?</w:tr>", x, perl = TRUE))[[1]]
   if (!length(rows)) return(0)
   w <- numeric(0)
@@ -271,8 +271,8 @@
       len <- 0
       for (p in paras) {
         ts <- regmatches(p, gregexpr("<w:t(?:\\s[^>]*)?>[^<]*</w:t>", p, perl = TRUE))[[1]]
-        txt <- .asn_xml_unescape(paste(gsub("<[^>]*>", "", ts), collapse = ""))
-        len <- max(len, .asn_text_twips(txt))
+        txt <- .anovaflow_xml_unescape(paste(gsub("<[^>]*>", "", ts), collapse = ""))
+        len <- max(len, .anovaflow_text_twips(txt))
       }
       need <- len + 120
       if (span == 1L) {
@@ -296,21 +296,21 @@
   sum(w)
 }
 
-.asn_docx_page_for_width <- function(x, page = c("auto", "portrait")) {
+.anovaflow_docx_page_for_width <- function(x, page = c("auto", "portrait")) {
   page <- match.arg(page)
-  w <- .asn_docx_table_width(x)
+  w <- .anovaflow_docx_table_width(x)
   cm <- function(t) sprintf("%.0f cm", t / 567)
   landscape <- FALSE
-  if (w <= .asn_twips_portrait) {
+  if (w <= .anovaflow_twips_portrait) {
     # 縦に収まる
   } else if (page == "portrait") {
     # 訳（po/）は文字列 1 つごとに当てるので，文を分けずに 1 つの文字列で書く
-    warning(gettextf("The table is about %s wide, wider than a portrait page (%s), so Word squeezes its columns. Save it alone with asn_save() (landscape page), put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows).",
-                     cm(w), cm(.asn_twips_portrait)), call. = FALSE)
-  } else if (w > .asn_twips_landscape) {
+    warning(gettextf("The table is about %s wide, wider than a portrait page (%s), so Word squeezes its columns. Save it alone with anovaflow_save() (landscape page), put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows).",
+                     cm(w), cm(.anovaflow_twips_portrait)), call. = FALSE)
+  } else if (w > .anovaflow_twips_landscape) {
     landscape <- TRUE
     warning(gettextf("The table is about %s wide, wider than a landscape page (%s), so Word squeezes its columns. Put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows).",
-                     cm(w), cm(.asn_twips_landscape)), call. = FALSE)
+                     cm(w), cm(.anovaflow_twips_landscape)), call. = FALSE)
   } else {
     landscape <- TRUE
     message(gettextf("The table is about %s wide, so the Word page is set to landscape (A4).", cm(w)))
@@ -334,7 +334,7 @@
 
 # 段落の最初の文字のかたまり（w:t）の頭の空白（gt は全角の空白を半角に替えて書く）を外し，その段落に字下げ
 # （1 字 = 200 twip）を付ける．効果の名前などの頭に空白は無いので，字下げのために入れた空白だけが当たる
-.asn_docx_lead_indent <- function(x) {
+.anovaflow_docx_lead_indent <- function(x) {
   m <- gregexpr("(?s)<w:p>(?:(?!</w:p>).)*?</w:p>", x, perl = TRUE)
   paras <- regmatches(x, m)[[1]]
   if (!length(paras)) return(x)

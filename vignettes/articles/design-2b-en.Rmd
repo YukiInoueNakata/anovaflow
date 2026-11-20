@@ -4,7 +4,7 @@ title: "Two-way between-subjects design"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "en", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ## When to use it
@@ -19,20 +19,20 @@ The ANOVA table shows three rows.
 - **Main effect of feedback**: ignoring teaching method, do the means differ by whether feedback was given?
 - **Interaction**: does the way feedback works differ by teaching method? (For example, feedback helps with self-study but not with lectures.)
 
-If the interaction is significant, you go on to **simple effects** (looking at the effect of one factor at each level of the other factor). anovasan does this automatically.
+If the interaction is significant, you go on to **simple effects** (looking at the effect of one factor at each level of the other factor). anovaflow does this automatically.
 
 ## Getting ready
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
 ## The example data
 
-`asn_between` is a made-up practice dataset (72 people).
+`anovaflow_between` is a made-up practice dataset (72 people).
 
 ```{r}
-head(asn_between)
+head(anovaflow_between)
 ```
 
 | Column | Meaning |
@@ -46,7 +46,7 @@ head(asn_between)
 ## 1. Check the data
 
 ```{r}
-asn_check(asn_between, dv = score, between = c(method, feedback))
+anovaflow_check(anovaflow_between, dv = score, between = c(method, feedback))
 ```
 
 | What you wrote | Meaning |
@@ -59,7 +59,7 @@ Under "Participants per between-subjects cell", check the number of people in ea
 ## 2. Run the analysis
 
 ```{r}
-res <- anovasan(asn_between, dv = score, between = c(method, feedback))
+res <- anovaflow(anovaflow_between, dv = score, between = c(method, feedback))
 ```
 
 ## 3. Read the results
@@ -80,9 +80,9 @@ Multiple comparisons for the main effects (rows with an empty `at`) are also sho
 ## 4. Write it in your paper
 
 ```{r}
-asn_stat(res, "anova/method:feedback")
-asn_stat(res, "simple/feedback@method=self")
-asn_stat(res, "simple/feedback@method=lecture")
+anovaflow_stat(res, "anova/method:feedback")
+anovaflow_stat(res, "simple/feedback@method=self")
+anovaflow_stat(res, "simple/feedback@method=lecture")
 ```
 
 How to read the IDs:
@@ -90,24 +90,24 @@ How to read the IDs:
 - `"anova/method:feedback"`: the interaction row of the ANOVA table (`:` stands for an interaction)
 - `"simple/feedback@method=self"`: the simple effect of `feedback` when `method` is `self` (what comes after `@` means "within which condition")
 
-> The interaction between teaching method and feedback was significant, `r asn_stat(res, "anova/method:feedback")`. Simple effects analyses showed that the effect of feedback was significant for self-study, `r asn_stat(res, "simple/feedback@method=self")`, but not for lecture, `r asn_stat(res, "simple/feedback@method=lecture")`.
+> The interaction between teaching method and feedback was significant, `r anovaflow_stat(res, "anova/method:feedback")`. Simple effects analyses showed that the effect of feedback was significant for self-study, `r anovaflow_stat(res, "simple/feedback@method=self")`, but not for lecture, `r anovaflow_stat(res, "simple/feedback@method=lecture")`.
 
 ## 5. Tables and figures
 
 ```{r}
-asn_table(res, "desc")
+anovaflow_table(res, "desc")
 ```
 
 ```{r, fig.alt = "Figure showing the mean score for each teaching method, with separate lines for no feedback and feedback."}
-asn_fig(res, "desc")
+anovaflow_fig(res, "desc")
 ```
 
-To swap the horizontal axis and the lines, use `asn_fig(res, "desc", fig_x = feedback, fig_trace = method)`. You can get a table of the simple effects with `asn_table(res, "simple/feedback@*")` (`*` means "all conditions").
+To swap the horizontal axis and the lines, use `anovaflow_fig(res, "desc", fig_x = feedback, fig_trace = method)`. You can get a table of the simple effects with `anovaflow_table(res, "simple/feedback@*")` (`*` means "all conditions").
 
 ## Using your own data
 
 ```{r, eval = FALSE}
-asn_check(mydata, dv = score_column, between = c(factor1_column, factor2_column))
-res <- anovasan(mydata, dv = score_column, between = c(factor1_column, factor2_column))
+anovaflow_check(mydata, dv = score_column, between = c(factor1_column, factor2_column))
+res <- anovaflow(mydata, dv = score_column, between = c(factor1_column, factor2_column))
 res
 ```

@@ -6,7 +6,7 @@ resource_files:
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "ja", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ## どんなときに使うか
@@ -15,22 +15,22 @@ options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
 
 例: 講義・討論・自習の 3 つの教え方のどれかで学んだ学生のテストの得点を比べる．
 
-グループが 2 つだけなら *t* 検定と同じ結論になります．3 つ以上あるときは，分散分析で「どこかに差があるか」を調べ，そのあと多重比較で「どれとどれのあいだに差があるか」を調べます．anovasan はこの 2 段階を一度に行います．
+グループが 2 つだけなら *t* 検定と同じ結論になります．3 つ以上あるときは，分散分析で「どこかに差があるか」を調べ，そのあと多重比較で「どれとどれのあいだに差があるか」を調べます．anovaflow はこの 2 段階を一度に行います．
 
 ## 準備
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
-`library(anovasan)` は，R を起動するたびに 1 回実行します（パッケージを使える状態にする命令です）．インストールがまだなら「[はじめに](anovasan.html)」を見てください．
+`library(anovaflow)` は，R を起動するたびに 1 回実行します（パッケージを使える状態にする命令です）．インストールがまだなら「[はじめに](anovaflow.html)」を見てください．
 
 ## 例のデータ
 
-`asn_between` は，このパッケージに入っている練習用の架空のデータです．72 人の学生の得点が入っています．
+`anovaflow_between` は，このパッケージに入っている練習用の架空のデータです．72 人の学生の得点が入っています．
 
 ```{r}
-head(asn_between)
+head(anovaflow_between)
 ```
 
 `head()` は，データの最初の 6 行を見せる命令です．1 行が 1 人で，列の意味は次のとおりです．
@@ -47,18 +47,18 @@ head(asn_between)
 
 ## 1. データを確かめる
 
-分析の前に，`asn_check()` でデータに問題が無いかを確かめます．
+分析の前に，`anovaflow_check()` でデータに問題が無いかを確かめます．
 
 ```{r}
-asn_check(asn_between, dv = score, between = method)
+anovaflow_check(anovaflow_between, dv = score, between = method)
 ```
 
 書いたものの意味は次のとおりです．
 
 | 書いたもの | 意味 |
 |---|---|
-| `asn_check(` | データを確かめる関数 |
-| `asn_between` | 使うデータの名前 |
+| `anovaflow_check(` | データを確かめる関数 |
+| `anovaflow_between` | 使うデータの名前 |
 | `dv = score` | 従属変数（dependent variable．比べたい得点）の列．ここでは `score` の列 |
 | `between = method` | 被験者間の要因（人を分けたグループ）の列．ここでは `method` の列 |
 
@@ -66,10 +66,10 @@ asn_check(asn_between, dv = score, between = method)
 
 ## 2. 分析する
 
-`asn_check()` と同じものを `anovasan()` に渡します．
+`anovaflow_check()` と同じものを `anovaflow()` に渡します．
 
 ```{r}
-res <- anovasan(asn_between, dv = score, between = method)
+res <- anovaflow(anovaflow_between, dv = score, between = method)
 ```
 
 `res <-` は「結果に `res` という名前を付けてしまっておく」という意味です．名前は何でもかまいません（`result` や `kekka` でも動きます）．この名前を使って，あとで表や図を作ります．
@@ -78,7 +78,7 @@ res <- anovasan(asn_between, dv = score, between = method)
 
 ### 読む順番
 
-anovasan は，分散分析の後の検定（多重比較）までまとめて出します．全部を読む必要はありません．次の順に読みます．
+anovaflow は，分散分析の後の検定（多重比較）までまとめて出します．全部を読む必要はありません．次の順に読みます．
 
 ```{r flow, echo = FALSE, out.width = "100%", fig.alt = "1 要因の被験者間計画の結果を読む順番．何を確かめたかったかを決め，主効果が有意で水準が 3 つ以上なら多重比較へ進む．有意でなければそこで終わる．"}
 knitr::include_graphics("flow/design-1b.svg")
@@ -86,13 +86,13 @@ knitr::include_graphics("flow/design-1b.svg")
 
 - 主効果が有意でないことは，「教え方によって得点が違わない」ことの証拠にはなりません．
 - 水準が 2 つの要因なら，主効果が有意なら，それで「どちらが高いか」まで分かります．多重比較は要りません．報告には，2 つの平均（`desc/`）と，平均の差とその 95% 信頼区間（`diff/`．水準が 2 つのときだけ出ます）を添えます．
-- anovasan は，主効果の *p* が .05 未満なら多重比較を自動で計算します．
-- 自分の結果の ID は `asn_list(res)` で一覧できます．
+- anovaflow は，主効果の *p* が .05 未満なら多重比較を自動で計算します．
+- 自分の結果の ID は `anovaflow_list(res)` で一覧できます．
 
 ::: {.asn-policy}
 **研究室や指導教員によって方針が分かれる所**（迷ったら指導教員に確かめてください）
 
-- **後の検定（多重比較）に進む基準**．anovasan の既定は *p* < .05，ANOVA君の既定は *p* < .10 です（`post_alpha = .10` で ANOVA君と同じになります）．
+- **後の検定（多重比較）に進む基準**．anovaflow の既定は *p* < .05，ANOVA君の既定は *p* < .10 です（`post_alpha = .10` で ANOVA君と同じになります）．
 :::
 
 ### よくある困りごと: 主効果は有意なのに，多重比較でどの組も有意でない
@@ -135,24 +135,24 @@ res
 **方法**（分析の節）に書くこと:
 
 - 計画: 教え方（3 水準）を被験者間の要因とする 1 要因の計画であること．
-- 多重比較の調整の方法（anovasan の既定は Shaffer の方法）と有意水準．
-- 使ったソフトウェアとその版（R と anovasan）．
+- 多重比較の調整の方法（anovaflow の既定は Shaffer の方法）と有意水準．
+- 使ったソフトウェアとその版（R と anovaflow）．
 
 **結果**に書くこと:
 
-1. 記述統計: グループごとの平均と標準偏差（表か図．`asn_table(res, "desc")`，`asn_fig(res, "desc")`）．
+1. 記述統計: グループごとの平均と標準偏差（表か図．`anovaflow_table(res, "desc")`，`anovaflow_fig(res, "desc")`）．
 2. 分散分析: 教え方の主効果の統計量．有意でなくても書きます．
 3. 主効果が有意で水準が 3 つ以上なら，多重比較の結果．水準が 2 つなら，多重比較の代わりに 2 つの平均と差の信頼区間で，向きと大きさを示します．
 4. 統計値は *F*（自由度 1，自由度 2）・*MS*~e~・*p*・効果量（*η*~p~^2^）．多重比較は *t*（自由度）と調整した *p*．
 
 ### 数値の取り出し方
 
-`asn_stat()` に結果の `id` を渡すと，論文に書く形の統計値が出ます．
+`anovaflow_stat()` に結果の `id` を渡すと，論文に書く形の統計値が出ます．
 
 ```{r}
-asn_stat(res, "anova/method")
-asn_stat(res, "mc/method/lecture-discussion")
-asn_stat(res, "desc/method=lecture")
+anovaflow_stat(res, "anova/method")
+anovaflow_stat(res, "mc/method/lecture-discussion")
+anovaflow_stat(res, "desc/method=lecture")
 ```
 
 - `"anova/method"` は「分散分析表の `method` の行」という意味です．
@@ -160,40 +160,40 @@ asn_stat(res, "desc/method=lecture")
 - `"desc/method=lecture"` は「講義のグループの平均と標準偏差」です．
 - 水準が 2 つの要因なら，`"diff/要因"` で平均の差と 95% 信頼区間が出ます（この例は 3 水準なので出ません）．
 
-R Markdown で書いているなら，本文に `` `r knitr::inline_expr('asn_stat(res, "anova/method")')` `` と書くと，数値がその場で入ります．数値を手で写さないので，写し間違いが起きません．
+R Markdown で書いているなら，本文に `` `r knitr::inline_expr('anovaflow_stat(res, "anova/method")')` `` と書くと，数値がその場で入ります．数値を手で写さないので，写し間違いが起きません．
 
 ### 書き方の例
 
 **方法**
 
-> 得点について，教え方（講義・討論・自習）を被験者間の要因とする 1 要因の分散分析を行った．多重比較には Shaffer の方法を用い，有意水準は 5% とした．分析には R（バージョン `r getRversion()`）と anovasan（バージョン `r packageVersion("anovasan")`）を用いた．
+> 得点について，教え方（講義・討論・自習）を被験者間の要因とする 1 要因の分散分析を行った．多重比較には Shaffer の方法を用い，有意水準は 5% とした．分析には R（バージョン `r getRversion()`）と anovaflow（バージョン `r packageVersion("anovaflow")`）を用いた．
 
 **結果**
 
-> 教え方ごとの得点の平均と標準偏差を表 1 に示す．分散分析の結果，教え方の主効果が有意であった（`r asn_stat(res, "anova/method")`）．
+> 教え方ごとの得点の平均と標準偏差を表 1 に示す．分散分析の結果，教え方の主効果が有意であった（`r anovaflow_stat(res, "anova/method")`）．
 >
-> 多重比較を行ったところ，討論（`r asn_stat(res, "desc/method=discussion")`）と自習（`r asn_stat(res, "desc/method=self")`）の得点は，講義（`r asn_stat(res, "desc/method=lecture")`）より高かった（講義と討論: `r asn_stat(res, "mc/method/lecture-discussion")`，講義と自習: `r asn_stat(res, "mc/method/lecture-self")`）．討論と自習の間に差はなかった（`r asn_stat(res, "mc/method/discussion-self")`）．
+> 多重比較を行ったところ，討論（`r anovaflow_stat(res, "desc/method=discussion")`）と自習（`r anovaflow_stat(res, "desc/method=self")`）の得点は，講義（`r anovaflow_stat(res, "desc/method=lecture")`）より高かった（講義と討論: `r anovaflow_stat(res, "mc/method/lecture-discussion")`，講義と自習: `r anovaflow_stat(res, "mc/method/lecture-self")`）．討論と自習の間に差はなかった（`r anovaflow_stat(res, "mc/method/discussion-self")`）．
 
 ## 5. 表と図
 
 ```{r}
-asn_table(res, "desc")
-asn_table(res, "anova")
+anovaflow_table(res, "desc")
+anovaflow_table(res, "anova")
 ```
 
 ```{r, fig.alt = "教え方ごとの得点の平均を示した図．エラーバーは標準偏差．"}
-asn_fig(res, "desc")
+anovaflow_fig(res, "desc")
 ```
 
-- `asn_table(res, "desc")`: 記述統計（description）の表
-- `asn_table(res, "anova")`: 分散分析表
-- `asn_fig(res, "desc")`: 平均の図．エラーバーは標準偏差です（`error = "se"` で標準誤差，`error = "ci"` で 95% 信頼区間）．
+- `anovaflow_table(res, "desc")`: 記述統計（description）の表
+- `anovaflow_table(res, "anova")`: 分散分析表
+- `anovaflow_fig(res, "desc")`: 平均の図．エラーバーは標準偏差です（`error = "se"` で標準誤差，`error = "ci"` で 95% 信頼区間）．
 
-棒グラフにしたいときは `asn_fig(res, "desc", type = "bar")` です．Word に保存するには次のようにします．
+棒グラフにしたいときは `anovaflow_fig(res, "desc", type = "bar")` です．Word に保存するには次のようにします．
 
 ```{r, eval = FALSE}
-asn_save(res, "anova", "anova.docx")   # 分散分析表を Word に
-asn_save(res, "desc", "desc.png")      # 図を画像に
+anovaflow_save(res, "anova", "anova.docx")   # 分散分析表を Word に
+anovaflow_save(res, "desc", "desc.png")      # 図を画像に
 ```
 
 ## 自分のデータで使うとき
@@ -201,8 +201,8 @@ asn_save(res, "desc", "desc.png")      # 図を画像に
 自分のデータを `mydata` という名前で読み込んだら（読み込み方は「[データの形と読み込み](data-shape.html)」），列の名前を自分のものに替えるだけです．
 
 ```{r, eval = FALSE}
-asn_check(mydata, dv = 得点の列, between = グループの列)
-res <- anovasan(mydata, dv = 得点の列, between = グループの列)
+anovaflow_check(mydata, dv = 得点の列, between = グループの列)
+res <- anovaflow(mydata, dv = 得点の列, between = グループの列)
 res
 ```
 

@@ -14,13 +14,13 @@
 
 #' 記述統計（内部関数）
 #'
-#' @inheritParams .asn_anova_core
+#' @inheritParams .anovaflow_anova_core
 #' @param keep 残す要因の名前（設計の順でなくてよい）．NULL ならすべて（セルの記述統計）
 #' @param conf 信頼区間の水準
 #' @return 残した要因の水準の組ごとの表（tibble）: 要因の列（文字列），n・mean・sd・se・ci_df・ci_lower・ci_upper・
 #'   pooled_between（被験者間の要因を省いて合わせたか）
 #' @noRd
-.asn_descriptives <- function(data, id, dv, between = character(0), within_levels = list(), keep = NULL,
+.anovaflow_descriptives <- function(data, id, dv, between = character(0), within_levels = list(), keep = NULL,
                               conf = 0.95) {
   data <- as.data.frame(data)
   all_f <- c(between, names(within_levels))
@@ -29,12 +29,12 @@
     stop(gettextf("'keep' names factors not in the design: %s", paste(setdiff(keep, all_f), collapse = ", ")),
          call. = FALSE)
   }
-  m <- .asn_long_to_matrix(data, id, dv, between, within_levels)
+  m <- .anovaflow_long_to_matrix(data, id, dv, between, within_levels)
   Y <- m$Y
   n_subj <- nrow(Y)
   # 残す被験者内の要因で，被験者ごとに平均する
   w_keep <- names(within_levels)[names(within_levels) %in% keep]
-  wcells <- .asn_within_cells(within_levels)
+  wcells <- .anovaflow_within_cells(within_levels)
   if (length(within_levels) == 0) {
     key_w <- rep("", ncol(Y))
   } else {
@@ -54,7 +54,7 @@
 
   # 被験者間のセル（全部）と，残す被験者間の要因
   b_keep <- between[between %in% keep]
-  cell <- .asn_cell_index(m$between, n_subj)
+  cell <- .anovaflow_cell_index(m$between, n_subj)
   idx <- split(seq_len(n_subj), cell)
   cell_lv <- lapply(m$between, function(f) vapply(idx, function(i) as.character(f[i[1]]), ""))
   names(cell_lv) <- between

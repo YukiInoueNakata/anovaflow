@@ -20,7 +20,7 @@
 
 # k 個の平均のペアの比較で，同時に正しくありうる帰無仮説の数の集合（Shaffer, 1986）．
 # k 個を，等しい平均の集まりに分けるときの sum C(k_i, 2) のすべて
-.asn_shaffer_counts <- function(k) {
+.anovaflow_shaffer_counts <- function(k) {
   memo <- vector("list", k + 1L)
   memo[[1L]] <- 0   # k = 0
   for (kk in seq_len(k)) {
@@ -42,7 +42,7 @@
 #'   Shaffer では，仮説の数の上限は k 個の平均のすべてのペアについての集合から取る（NA のペアがあると
 #'   保守的になる）
 #' @noRd
-.asn_p_adjust <- function(p, method = c("shaffer", "holm", "bonferroni", "none"), k = NULL) {
+.anovaflow_p_adjust <- function(p, method = c("shaffer", "holm", "bonferroni", "none"), k = NULL) {
   method <- match.arg(method)
   m_all <- length(p)
   if (method == "none" || m_all == 0) return(p)
@@ -62,7 +62,7 @@
     if (is.null(k) || choose(k, 2) != m_all) {
       stop("Internal error: Shaffer's method needs all pairwise comparisons among k means.", call. = FALSE)
     }
-    s <- .asn_shaffer_counts(k)
+    s <- .anovaflow_shaffer_counts(k)
     # i 番目の段階: それまでに i - 1 個を棄却したとき，正しくありうる帰無仮説の数の最大
     mult <- vapply(seq_len(m), function(i) max(s[s <= m_all - i + 1]), 1)
   }
@@ -74,30 +74,30 @@
 
 #' 主効果のペアごとの比較（内部関数）
 #'
-#' @inheritParams .asn_anova_core
+#' @inheritParams .anovaflow_anova_core
 #' @param factor 比べる要因の名前（被験者間でも被験者内でもよい）
-#' @param method 調整の方法（.asn_p_adjust）
+#' @param method 調整の方法（.anovaflow_p_adjust）
 #' @param welch TRUE なら Welch 型の統計量（Keselman-Keselman-Shaffer）と Welch-Satterthwaite の自由度
 #' @param pooled_error 合算の誤差を外から与えるとき c(ms = 平均平方, df = 自由度)．被験者間だけの計画の
 #'   単純主効果の中の多重比較で，全体の分析の誤差を使うため．welch = TRUE では使わない
 #' @return ペアごとの表（tibble）．水準ごとの周辺の平均（mean1・mean2），level1 - level2 の差，t（符号つき），df，p，
 #'   status（"tested"・"untestable_small_cell"・"untestable_no_error_df"・"untestable_zero_variance"），調整済みの p
 #' @noRd
-.asn_pairwise <- function(data, id, dv, between = character(0), within_levels = list(), factor,
+.anovaflow_pairwise <- function(data, id, dv, between = character(0), within_levels = list(), factor,
                           method = c("shaffer", "holm", "bonferroni", "none"), welch = FALSE,
                           pooled_error = NULL) {
   method <- match.arg(method)
   data <- as.data.frame(data)
-  m <- .asn_long_to_matrix(data, id, dv, between, within_levels)
+  m <- .anovaflow_long_to_matrix(data, id, dv, between, within_levels)
   Y <- m$Y
   n <- nrow(Y)
-  cell <- .asn_cell_index(m$between, n)
+  cell <- .anovaflow_cell_index(m$between, n)
   idx <- split(seq_len(n), cell)
   n_c <- vapply(idx, length, 1L)
   if (factor %in% names(within_levels)) {
     j <- match(factor, names(within_levels))
     levs <- within_levels[[j]]
-    wcells <- .asn_within_cells(within_levels)
+    wcells <- .anovaflow_within_cells(within_levels)
     level_score <- lapply(levs, function(lv) rowMeans(Y[, wcells[[j]] == lv, drop = FALSE]))
     is_within <- TRUE
   } else if (factor %in% between) {
@@ -174,6 +174,6 @@
   tab <- do.call(rbind, rows)
   tab$statistic <- if (welch) "welch" else "pooled"
   tab$adjust <- method
-  tab$p_adj <- .asn_p_adjust(tab$p, method, k = length(levs))
+  tab$p_adj <- .anovaflow_p_adjust(tab$p, method, k = length(levs))
   tibble::as_tibble(tab)
 }

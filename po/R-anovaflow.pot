@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: anovasan 0.9.1\n"
-"Report-Msgid-Bugs-To: https://github.com/YukiInoueNakata/anovasan/issues\n"
-"POT-Creation-Date: 2026-11-20 12:46\n"
+"Project-Id-Version: anovaflow 0.9.1\n"
+"Report-Msgid-Bugs-To: https://github.com/YukiInoueNakata/anovaflow/issues\n"
+"POT-Creation-Date: 2026-11-20 20:34\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -38,10 +38,10 @@ msgstr ""
 msgid "Internal error: duplicated effect identifiers."
 msgstr ""
 
-msgid "Values that could not be read as numbers (stopped): %s. See asn_check() for details."
+msgid "Values that could not be read as numbers (stopped): %s. See anovaflow_check() for details."
 msgstr ""
 
-msgid "Values that could not be read as numbers (treated as missing): %s. See asn_check() for details."
+msgid "Values that could not be read as numbers (treated as missing): %s. See anovaflow_check() for details."
 msgstr ""
 
 msgid "Levels defined in the data but with no rows were dropped: %s"
@@ -62,7 +62,7 @@ msgstr ""
 msgid "Could not write '%s'."
 msgstr ""
 
-msgid "The table is about %s wide, wider than a portrait page (%s), so Word squeezes its columns. Save it alone with asn_save() (landscape page), put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows)."
+msgid "The table is about %s wide, wider than a portrait page (%s), so Word squeezes its columns. Save it alone with anovaflow_save() (landscape page), put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows)."
 msgstr ""
 
 msgid "The table is about %s wide, wider than a landscape page (%s), so Word squeezes its columns. Put SD under M (stats = \"stack\"), or put some factors in the rows (table_rows)."
@@ -92,7 +92,7 @@ msgstr ""
 msgid "'names_pattern' did not match these columns: %s"
 msgstr ""
 
-msgid "Could not tell the within-subject factors from the column names; give 'within_names' (or 'columns'). See asn_check()."
+msgid "Could not tell the within-subject factors from the column names; give 'within_names' (or 'columns'). See anovaflow_check()."
 msgstr ""
 
 msgid "Cannot select columns for '%s': %s"
@@ -140,7 +140,7 @@ msgstr ""
 msgid "A column is used for two roles (between, within or id): %s"
 msgstr ""
 
-msgid "'.id' is used inside anovasan; rename the variable or factor."
+msgid "'.id' is used inside anovaflow; rename the variable or factor."
 msgstr ""
 
 msgid "A dependent variable has the same name as a factor or the id: %s"
@@ -236,10 +236,10 @@ msgstr ""
 msgid "Give 'dv' when there are several dependent variables."
 msgstr ""
 
-msgid "No result with ID '%s'. See asn_list()."
+msgid "No result with ID '%s'. See anovaflow_list()."
 msgstr ""
 
-msgid "'%s' has no single statistic; use asn_table()."
+msgid "'%s' has no single statistic; use anovaflow_table()."
 msgstr ""
 
 msgid "'%s' could not be tested (%s)."
@@ -269,7 +269,7 @@ msgstr ""
 msgid "'%s' has no table."
 msgstr ""
 
-msgid "This ID gives several figures; save them with asn_save_all() or ggplot2::ggsave()."
+msgid "This ID gives several figures; save them with anovaflow_save_all() or ggplot2::ggsave()."
 msgstr ""
 
 msgid "write Word files"

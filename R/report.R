@@ -1,4 +1,4 @@
-# Rmd の見出しつきの出力 asn_report()
+# Rmd の見出しつきの出力 anovaflow_report()
 #
 # 見出しは 3 階層: 従属変数 → 節（記述統計・分散分析・下位検定・前提の確認）→ 全体の分析で有意だった効果．
 # その先の段（単純交互作用・単純主効果・多重比較）は見出しにせず，表の題で区別する．
@@ -10,7 +10,7 @@
 #' Call inside a chunk with `results = "asis"`. Writes headings, tables, figures and
 #' inline statistics for every dependent variable.
 #'
-#' @param res An `anovasan` object.
+#' @param res An `anovaflow` object.
 #' @param level Heading level of the dependent variable (2 gives `##`).
 #' @param sections Sections to include.
 #' @param table,fig Include tables and figures.
@@ -21,19 +21,19 @@
 #'   per fixed condition).
 #' @return The Markdown text, invisibly (it is also printed).
 #' @examples
-#' res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+#' res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
 #'                 within_names = "time")
 #' \donttest{
-#' asn_report(res, fig_dir = tempdir())
+#' anovaflow_report(res, fig_dir = tempdir())
 #' }
 #' @export
-asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup", "check"), table = TRUE, fig = TRUE,
-                       fig_dir = "anovasan_figs", fig_width = 5, fig_height = 3.5,
+anovaflow_report <- function(res, level = 2, sections = c("desc", "anova", "followup", "check"), table = TRUE, fig = TRUE,
+                       fig_dir = "anovaflow_figs", fig_width = 5, fig_height = 3.5,
                        split = c("effect", "none", "condition")) {
-  stopifnot(inherits(res, "anovasan"))
+  stopifnot(inherits(res, "anovaflow"))
   split <- match.arg(split)
   lang <- res$settings$lang
-  tr <- function(k) .asn_tr(k, lang)
+  tr <- function(k) .anovaflow_tr(k, lang)
   lab <- res$labels
   h <- function(k) paste(rep("#", level + k), collapse = "")
   multi <- length(res$results) > 1
@@ -48,27 +48,27 @@ asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup",
     for (k in seq_along(plots)) {
       # 通し番号と名前のハッシュで，英数字以外の名前（日本語の従属変数名など）でもぶつからない名前にする
       n_fig <<- n_fig + 1L
-      f <- file.path(fig_dir, paste0(.asn_file_stub(n_fig, paste0(name, "_", k)), ".png"))
+      f <- file.path(fig_dir, paste0(.anovaflow_file_stub(n_fig, paste0(name, "_", k)), ".png"))
       ggplot2::ggsave(f, plots[[k]], width = fig_width, height = fig_height, dpi = 150)
       emit("![](<", gsub("\\", "/", f, fixed = TRUE), ">)")   # 空白を含むパスも Markdown の画像として読めるように < > で囲む
     }
   }
-  id_of <- function(v, id) if (multi) paste0(.asn_id_escape(v), "/", id) else id
+  id_of <- function(v, id) if (multi) paste0(.anovaflow_id_escape(v), "/", id) else id
   for (v in names(res$results)) {
     r <- res$results[[v]]
-    emit(h(0), " ", .asn_lab_dv(lab, v))
+    emit(h(0), " ", .anovaflow_lab_dv(lab, v))
     if ("desc" %in% sections) {
       emit(h(1), " ", tr("desc"))
-      if (table) emit(gt_html(asn_table(res, id_of(v, "desc"), dv = v)))
-      fig_md(asn_fig(res, "desc", dv = v), paste0(v, "_desc"))
+      if (table) emit(gt_html(anovaflow_table(res, id_of(v, "desc"), dv = v)))
+      fig_md(anovaflow_fig(res, "desc", dv = v), paste0(v, "_desc"))
     }
     if ("anova" %in% sections) {
       emit(h(1), " ", tr("anova"))
-      if (table) emit(gt_html(asn_table(res, "anova", dv = v)))
+      if (table) emit(gt_html(anovaflow_table(res, "anova", dv = v)))
       a <- r$anova
       for (k in which(a$type == "effect" & a$status == "tested")) {
-        facs <- .asn_factors_of(a$effect_id[k], res$design$between, names(res$design$within_levels))
-        emit("- ", .asn_lab_effect(lab, a$effect[k]), ": ", asn_stat(res, id_of(v, .asn_make_id("anova", facs))))
+        facs <- .anovaflow_factors_of(a$effect_id[k], res$design$between, names(res$design$within_levels))
+        emit("- ", .anovaflow_lab_effect(lab, a$effect[k]), ": ", anovaflow_stat(res, id_of(v, .anovaflow_make_id("anova", facs))))
       }
     }
     if ("followup" %in% sections && (nrow(r$simple) || nrow(r$mc))) {
@@ -76,28 +76,28 @@ asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup",
       col_of <- function(t, cn) if (cn %in% names(t)) t[[cn]] else character(0)
       sources <- unique(c(col_of(r$simple, "source"), col_of(r$mc, "source")))
       for (src in sources) {
-        emit(h(2), " ", .asn_lab_effect(lab, src))
+        emit(h(2), " ", .anovaflow_lab_effect(lab, src))
         s <- if (nrow(r$simple)) r$simple[r$simple$source == src, ] else r$simple
         # 表の単位
         if (table && nrow(s)) {
-          at_key <- vapply(s$at, function(a) .asn_lab_at(lab, a), "")
+          at_key <- vapply(s$at, function(a) .anovaflow_lab_at(lab, a), "")
           groups <- switch(split, effect = split(seq_len(nrow(s)), factor(s$effect, levels = unique(s$effect))),
                            none = list(seq_len(nrow(s))),
                            condition = split(seq_len(nrow(s)), factor(at_key, levels = unique(at_key))))
           for (gi in groups) {
-            g <- .asn_table_f(NULL, .asn_lab_effect(lab, s$effect[gi]), at_key[gi], s$df_corr[gi],
+            g <- .anovaflow_table_f(NULL, .anovaflow_lab_effect(lab, s$effect[gi]), at_key[gi], s$df_corr[gi],
                               s$df_error_corr[gi], s$f[gi], s$p_corr[gi], s$peta2[gi], tr("simple"), lang = lang)
-            emit(gt_html(.asn_finish_table(g, number = getOption("anovasan.number", TRUE))))   # asn_table() と同じ仕上げ
+            emit(gt_html(.anovaflow_finish_table(g, number = getOption("anovaflow.number", TRUE))))   # anovaflow_table() と同じ仕上げ
           }
         }
         for (e in unique(col_of(s, "effect"))) {
           for (k in which(s$effect == e & s$status == "tested")) {
-            emit("- ", .asn_lab_effect(lab, e), " (", .asn_lab_at(lab, s$at[[k]]), "): ", asn_stat(res, id_of(v, s$id[k])))
+            emit("- ", .anovaflow_lab_effect(lab, e), " (", .anovaflow_lab_at(lab, s$at[[k]]), "): ", anovaflow_stat(res, id_of(v, s$id[k])))
           }
         }
         m <- if (nrow(r$mc)) r$mc[r$mc$source == src, ] else r$mc
         for (g in unique(col_of(m, "group_id"))) {
-          if (table) emit(gt_html(asn_table(res, id_of(v, g))))
+          if (table) emit(gt_html(anovaflow_table(res, id_of(v, g))))
         }
       }
       emit("*", tr("explore_note"), "*")
@@ -106,8 +106,8 @@ asn_report <- function(res, level = 2, sections = c("desc", "anova", "followup",
       emit(h(1), " ", tr("sphericity"))
       if (!is.null(r$sphericity)) {
         s <- r$sphericity
-        emit(paste0("- ", s$effect, ": ", .asn_strip0(sprintf("%.3f", s$statistic)), ", p ", .asn_fmt_p(s$p),
-                    ", GG = ", .asn_strip0(sprintf("%.3f", s$gg)), collapse = "\n"))
+        emit(paste0("- ", s$effect, ": ", .anovaflow_strip0(sprintf("%.3f", s$statistic)), ", p ", .anovaflow_fmt_p(s$p),
+                    ", GG = ", .anovaflow_strip0(sprintf("%.3f", s$gg)), collapse = "\n"))
       }
     }
     if (length(r$notes)) {

@@ -56,8 +56,8 @@
     if (!in_code && nzchar(trimws(x[i]))) {
       prev <- i - 1L
       while (prev > 0 && !nzchar(trimws(x[prev]))) prev <- prev - 1L
-      # 直前のコードが表を作るもの（asn_table・gt の関数）のときだけ，gt の表の出力とみなす
-      after_code <- prev == last_fence_close && grepl("asn_table\\(|gt::", last_code)
+      # 直前のコードが表を作るもの（anovaflow_table・gt の関数）のときだけ，gt の表の出力とみなす
+      after_code <- prev == last_fence_close && grepl("anovaflow_table\\(|gt::", last_code)
       if (after_code && (x[i] == "[TABLE]" || startsWith(x[i], "|"))) {
         j <- i
         if (startsWith(x[i], "|")) while (j < n && startsWith(x[j + 1L], "|")) j <- j + 1L

@@ -8,7 +8,7 @@ for (case in ref) {
   if (length(case$within) == 0) next
 
   test_that(paste0("epsilons and Mauchly's test match anovakun: ", case$name), {
-    got <- anovasan:::.asn_sphericity(case$data, "s", "y", case$between, wl_of(case), test = "mauchly")
+    got <- anovaflow:::.anovaflow_sphericity(case$data, "s", "y", case$between, wl_of(case), test = "mauchly")
     ex <- case$sph_mauchly
     ex$effect <- to_effect(ex$Effect)
     ex <- ex[ex$effect != "Global", ]          # Global の行は NA の条件が原版と違う（構造メモ 8．）
@@ -24,10 +24,10 @@ for (case in ref) {
   })
 
   test_that(paste0("GG and HF corrected p match anovakun: ", case$name), {
-    core <- anovasan:::.asn_anova_core(case$data, "s", "y", case$between, wl_of(case))
-    sph <- anovasan:::.asn_sphericity(case$data, "s", "y", case$between, wl_of(case))
+    core <- anovaflow:::.anovaflow_anova_core(case$data, "s", "y", case$between, wl_of(case))
+    sph <- anovaflow:::.anovaflow_sphericity(case$data, "s", "y", case$between, wl_of(case))
     for (meth in c("gg", "hf")) {
-      got <- anovasan:::.asn_apply_epsilon(core, sph, meth)
+      got <- anovaflow:::.anovaflow_apply_epsilon(core, sph, meth)
       got <- got[got$type == "effect", ]
       ex <- if (meth == "gg") case$table_gg else case$table_hf
       ex <- ex[!is.na(ex$f), ]
@@ -43,7 +43,7 @@ test_that("Mendoza's test matches anovakun with one group", {
     case <- ref[[nm]]
     ex <- case$sph_mendoza
     ex <- ex[ex$Effect != "Global", ]
-    got <- anovasan:::.asn_sphericity(case$data, "s", "y", case$between, wl_of(case), test = "mendoza")
+    got <- anovaflow:::.anovaflow_sphericity(case$data, "s", "y", case$between, wl_of(case), test = "mendoza")
     i <- match(to_effect(ex$Effect), got$effect)
     expect_equal(got$statistic[i], ex$Lambda, tolerance = 1e-8)
     expect_equal(got$chi[i], ex$approx.Chi, tolerance = 1e-8)
@@ -56,14 +56,14 @@ test_that("Mendoza's test matches anovakun with one group", {
 # 人数がそろえば倍率は打ち消し合い，そろわなければ値が違う．
 mendoza_by_scale <- function(case, scale_to_original) {
   wl <- wl_of(case)
-  m <- anovasan:::.asn_long_to_matrix(case$data, "s", "y", case$between, wl)
-  des <- anovasan:::.asn_between_design(m$between, nrow(m$Y))
+  m <- anovaflow:::.anovaflow_long_to_matrix(case$data, "s", "y", case$between, wl)
+  des <- anovaflow:::.anovaflow_between_design(m$between, nrow(m$Y))
   qx <- qr(des$X)
-  g <- anovasan:::.asn_cell_index(m$between, nrow(m$Y))
+  g <- anovaflow:::.anovaflow_cell_index(m$between, nrow(m$Y))
   nlev <- vapply(wl, length, 1L)
   out <- list()
-  for (w in anovasan:::.asn_subsets(length(wl))[-1]) {
-    R <- qr.resid(qx, m$Y %*% anovasan:::.asn_within_contrast(nlev, w))
+  for (w in anovaflow:::.anovaflow_subsets(length(wl))[-1]) {
+    R <- qr.resid(qx, m$Y %*% anovaflow:::.anovaflow_within_contrast(nlev, w))
     A_list <- lapply(split(seq_len(nrow(R)), g), function(i) {
       Ng <- length(i)
       a <- crossprod(R[i, , drop = FALSE])
@@ -71,14 +71,14 @@ mendoza_by_scale <- function(case, scale_to_original) {
       attr(a, "n_g") <- Ng - 1
       a
     })
-    out[[paste(names(wl)[w], collapse = ":")]] <- anovasan:::.asn_mendoza(A_list)
+    out[[paste(names(wl)[w], collapse = ":")]] <- anovaflow:::.anovaflow_mendoza(A_list)
   }
   out
 }
 
 test_that("multigroup Mendoza matches anovakun when group sizes are equal", {
   case <- ref$AsBC
-  got <- anovasan:::.asn_sphericity(case$data, "s", "y", case$between, wl_of(case), test = "mendoza")
+  got <- anovaflow:::.anovaflow_sphericity(case$data, "s", "y", case$between, wl_of(case), test = "mendoza")
   ex <- case$sph_mendoza
   ex <- ex[ex$Effect != "Global", ]
   i <- match(to_effect(ex$Effect), got$effect)
@@ -102,8 +102,8 @@ test_that("unequal group sizes: anovakun equals A_g scaled by N_g / (N_g - 1)", 
       expect_equal(orig[[eff]][["lambda"]], ex$Lambda[k], tolerance = 1e-8)
       expect_equal(orig[[eff]][["chi"]], ex$approx.Chi[k], tolerance = 1e-8)
       expect_equal(orig[[eff]][["p"]], ex$p[k], tolerance = 1e-8)
-      # anovasan は論文の A_g のまま．.asn_sphericity の値は scale しない版と同じ
-      got <- anovasan:::.asn_sphericity(case$data, "s", "y", case$between, wl_of(case), test = "mendoza")
+      # anovaflow は論文の A_g のまま．.anovaflow_sphericity の値は scale しない版と同じ
+      got <- anovaflow:::.anovaflow_sphericity(case$data, "s", "y", case$between, wl_of(case), test = "mendoza")
       expect_equal(got$statistic[got$effect == eff], ours[[eff]][["lambda"]], tolerance = 1e-12)
     }
   }
@@ -119,9 +119,9 @@ test_that("Mendoza is NA when a group has N_g <= p", {
                B = rep(paste0("b", seq_len(k)), each = N), y = as.vector(Y))
   }
   wl <- list(B = paste0("b", 1:4))   # p = 3
-  na_case <- anovasan:::.asn_sphericity(make(c(3, 8)), "s", "y", "A", wl, test = "mendoza")
+  na_case <- anovaflow:::.anovaflow_sphericity(make(c(3, 8)), "s", "y", "A", wl, test = "mendoza")
   expect_true(is.na(na_case$statistic) && is.na(na_case$chi) && is.na(na_case$p))
-  ok_case <- anovasan:::.asn_sphericity(make(c(4, 8)), "s", "y", "A", wl, test = "mendoza")
+  ok_case <- anovaflow:::.anovaflow_sphericity(make(c(4, 8)), "s", "y", "A", wl, test = "mendoza")
   expect_false(is.na(ok_case$p))
   expect_true(ok_case$p >= 0 && ok_case$p <= 1)
 })
@@ -137,8 +137,8 @@ test_that("Mendoza groups are not merged by level names with separators (review 
   long2$A <- c(a.b = "a1", a = "a2")[long$A]
   long2$B <- c(c = "b1", b.c = "b2")[long$B]
   wl <- list(W = c("w1", "w2", "w3"))
-  got <- anovasan:::.asn_sphericity(long, "s", "y", c("A", "B"), wl, test = "mendoza")
-  ref <- anovasan:::.asn_sphericity(long2, "s", "y", c("A", "B"), wl, test = "mendoza")
+  got <- anovaflow:::.anovaflow_sphericity(long, "s", "y", c("A", "B"), wl, test = "mendoza")
+  ref <- anovaflow:::.anovaflow_sphericity(long2, "s", "y", c("A", "B"), wl, test = "mendoza")
   expect_equal(got$statistic, ref$statistic)
   expect_equal(got$df, ref$df)
   expect_equal(ref$df, 4 * 2 * 3 / 2 - 1)   # 群は 4 つ
@@ -159,7 +159,7 @@ test_that("Mendoza's statistic equals equations (3) and (10) computed directly",
   f <- q * p * (p + 1) / 2 - 1
   attr(A1, "n_g") <- n_g[1]
   attr(A2, "n_g") <- n_g[2]
-  got <- anovasan:::.asn_mendoza(list(A1, A2))
+  got <- anovaflow:::.anovaflow_mendoza(list(A1, A2))
   expect_equal(got[["lambda"]], lam, tolerance = 1e-12)
   expect_equal(got[["chi"]], chi, tolerance = 1e-12)
   expect_equal(got[["df"]], f)
@@ -185,7 +185,7 @@ test_that("Mauchly's test and GG/HF corrections equal stats::mauchly.test and an
     x <- mauchly_case(9, cs$n_g, cs$k, seq_len(cs$k))
     fit <- if (length(cs$between)) stats::lm(x$Y ~ factor(x$grp)) else stats::lm(x$Y ~ 1)
     mt <- stats::mauchly.test(fit, X = ~1)
-    got <- anovasan:::.asn_sphericity(x$long, "s", "y", cs$between, x$wl, test = "mauchly")
+    got <- anovaflow:::.anovaflow_sphericity(x$long, "s", "y", cs$between, x$wl, test = "mauchly")
     expect_equal(got$statistic, unname(mt$statistic), tolerance = 1e-10)
     # p: 2 次の項 omega_2 は Anderson の式（すべての項に同じ次元 pp）．R の mauchly.test は 1 か所（3 * p）で
     # 変換前の列の数 p を使うので，pp >= 3 では p がわずかにずれる（確認）．両方を式から再現する
@@ -204,9 +204,9 @@ test_that("Mauchly's test and GG/HF corrections equal stats::mauchly.test and an
 
     # R の anova.mlm は切片を逐次で検定する（重みつきの平均）ので，タイプ II の表と比べる
     av <- stats::anova(fit, X = ~1, test = "Spherical")
-    core <- anovasan:::.asn_anova_core(x$long, "s", "y", cs$between, x$wl, type = 2)
-    gg <- anovasan:::.asn_apply_epsilon(core, got, "gg")
-    hf <- anovasan:::.asn_apply_epsilon(core, got, "hf")
+    core <- anovaflow:::.anovaflow_anova_core(x$long, "s", "y", cs$between, x$wl, type = 2)
+    gg <- anovaflow:::.anovaflow_apply_epsilon(core, got, "gg")
+    hf <- anovaflow:::.anovaflow_apply_epsilon(core, got, "hf")
     w_row <- gg$type == "effect" & gg$effect == "W"
     expect_equal(gg$p_corr[w_row], av[["G-G Pr"]][1], tolerance = 1e-10)
     expect_equal(hf$p_corr[w_row], av[["H-F Pr"]][1], tolerance = 1e-10)
@@ -215,7 +215,7 @@ test_that("Mauchly's test and GG/HF corrections equal stats::mauchly.test and an
 
 test_that("Mauchly's W does not underflow with many participants (review #5)", {
   x <- mauchly_case(17, 1000, 4, c(1, 2, 4, 8))
-  got <- anovasan:::.asn_sphericity(x$long, "s", "y", character(0), x$wl, test = "mauchly")
+  got <- anovaflow:::.anovaflow_sphericity(x$long, "s", "y", character(0), x$wl, test = "mauchly")
   mt <- stats::mauchly.test(stats::lm(x$Y ~ 1), X = ~1)
   expect_gt(got$statistic, 0)
   expect_equal(got$statistic, unname(mt$statistic), tolerance = 1e-10)
@@ -226,7 +226,7 @@ test_that("Mauchly's W does not underflow with many participants (review #5)", {
 for (nm in c("sA", "sAB", "sABC", "AsBC")) {
   test_that(paste0("auto_gg with sph_alpha = .10 matches anovakun auto = TRUE: ", nm), {
     case <- ref[[nm]]
-    res <- anovasan(case$data, dv = "y", between = tidyselect::all_of(case$between),
+    res <- anovaflow(case$data, dv = "y", between = tidyselect::all_of(case$between),
                     within = tidyselect::all_of(case$within), id = "s", format = "long",
                     sphericity = "auto_gg", sph_alpha = 0.10, post_alpha = 1e-12, lang = "en")
     a <- res$results$y$anova

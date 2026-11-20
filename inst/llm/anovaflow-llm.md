@@ -1,0 +1,163 @@
+# anovaflow: reference for AI assistants
+
+This file explains the R package **anovaflow** to an AI assistant (ChatGPT, Claude, etc.) so that it can help users write correct code. Answer in the language the user writes in (many users write in Japanese). Users are often undergraduates who are new to R: give complete, runnable code, explain each argument, and do not invent functions or arguments that are not listed here.
+
+## What the package does
+
+anovaflow runs analyses of variance (between-subjects, within-subjects/repeated measures and mixed designs, any number of factors) in the style of ANOVA-kun (anovakun) by Ryuta Iseki. One call to `anovaflow()` gives descriptive statistics, the ANOVA table, simple effects (and simple interactions / simple simple effects for higher-order interactions) and multiple comparisons. Results are addressed by IDs and turned into APA-style statistics for the text (`anovaflow_stat()`), tables (`anovaflow_table()`, gt), figures (`anovaflow_fig()`, ggplot2) and Word/Excel/image files (`anovaflow_save()`). The computations are written independently from published formulas (no ANOVA-kun code).
+
+Install: `install.packages("remotes"); remotes::install_github("YukiInoueNakata/anovaflow")`. Optional packages for writing files: officer, zip, xml2 (Word), openxlsx2 (Excel), svglite (SVG, editable figures in Office), webshot2 (tables as PNG). Load with `library(anovaflow)`.
+
+## Data shapes
+
+- **Wide (default)**: one row per participant. Each within-subject condition is a column. With two or more within-subject factors, column names carry the levels separated by `_` (e.g. `concrete_immediate`), and `within_names = c("word", "delay")` names the factors in that order.
+- **Long** (`format = "long"`): one row per participant x condition, with columns for participant, each within-subject factor, and the score. `id` is required.
+- Between-only data: one row per participant; there is no wide/long distinction.
+
+Important: in wide data with within-subject factors, `dv =` is **a name given to the dependent variable** (shown on the y axis and in titles), not a column; it may be omitted (then the name is `y`). In long data and between-only data, `dv =` is the score column.
+
+Column arguments (`dv`, `between`, `within`, `id`) take bare names or strings and tidyselect for `within` in wide data (`pre:follow`, `-id`, `c(a1_b1, a1_b2)`). Factor-name arguments elsewhere (`table_rows`, `table_cols`, `fig_x`, `fig_trace`, `fig_panel`, `measured`) take bare names or strings; a variable holding names must be wrapped as `all_of(v)`.
+
+## Example data
+
+- `anovaflow_example`: 24 rows. `id`, `group` (control, training; between), `sex` (female, male; between), `pre`, `post`, `follow` (scores; within factor "time").
+- `anovaflow_between`: 72 rows, between only. `id`, `method` (lecture, discussion, self), `feedback` (no, yes), `grade` (first, second), `score`.
+- `anovaflow_within2`: 24 rows. `id`, `group` (repetition, imagery; between), and `concrete_immediate`, `concrete_day`, `concrete_week`, `abstract_immediate`, `abstract_day`, `abstract_week` (words recalled; within factors word x delay).
+- `anovaflow_within3`: 16 rows. `id` and eight columns `<match>_<task>_<hand>` (match: congruent/incongruent, task: read/name, hand: right/left), reaction times in ms.
+
+## Calls for each design
+
+```r
+library(anovaflow)
+# 1 between factor
+res <- anovaflow(anovaflow_between, dv = score, between = method)
+# 1 within factor (wide)
+res <- anovaflow(anovaflow_example, dv = score, within = pre:follow, id = id, within_names = "time")
+# 2 between factors
+res <- anovaflow(anovaflow_between, dv = score, between = c(method, feedback))
+# 2 within factors (wide, column names <word>_<delay>)
+res <- anovaflow(anovaflow_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,
+                within_names = c("word", "delay"))
+# mixed: 1 between x 1 within
+res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
+                within_names = "time")
+# 3 between
+res <- anovaflow(anovaflow_between, dv = score, between = c(method, feedback, grade))
+# 3 within
+res <- anovaflow(anovaflow_within3, dv = rt, within = -id, id = id, within_names = c("match", "task", "hand"))
+# mixed: 2 between x 1 within
+res <- anovaflow(anovaflow_example, dv = score, between = c(group, sex), within = pre:follow, id = id,
+                within_names = "time", measured = sex)
+# mixed: 1 between x 2 within
+res <- anovaflow(anovaflow_within2, dv = recall, between = group, within = concrete_immediate:abstract_week,
+                id = id, within_names = c("word", "delay"))
+# long data
+res <- anovaflow(long, dv = score, between = group, within = time, id = id, format = "long")
+```
+
+`anovaflow_check()` takes the same data arguments, does not analyse, and reports the design, the mapping of columns to conditions, factor levels with counts, values that are not numbers, missing values and cell sizes. With wide data and no `within_names`, it prints an `anovaflow()` call to paste with real names.
+
+Printing `res` shows: descriptive statistics (n, mean, sd), the ANOVA table (SS, df, MS, F, p, peta2, geta2; within-subject effects have their own error rows such as `Error:time`), sphericity tests and epsilons, simple effects and decomposition, multiple comparisons (`diff` = mean of the left level minus the right level, `p_adj` = adjusted p), and the list of result IDs.
+
+## anovaflow() arguments
+
+| Argument | Default | Meaning |
+|---|---|---|
+| data | required | data frame |
+| dv | NULL | score column (long / between-only) or a name (wide with within factors; default name `y`); several: `c(a, b)` (wide: column-name prefixes such as `anx_pre`) |
+| between | NULL | between-subjects factor column(s) |
+| within | NULL | wide: condition columns; long: within-factor column(s) |
+| id | NULL | participant column (required for long) |
+| format | "wide" | or "long" |
+| within_names | NULL | names of within factors (wide). If omitted, guessed and named within1, within2 with a message |
+| names_sep | "_" | separator of levels in wide column names |
+| names_pattern | NULL | regex with one group per factor, e.g. "(b[0-9])(c[0-9])" |
+| columns | NULL | table (data frame or CSV path) with column `column` and one column per factor giving the level |
+| within_levels | NULL | list of level names per factor; columns are assigned in order (last factor varies fastest) |
+| type | 3 | sums of squares type (3 or 2) |
+| measured | NULL | measured (not manipulated) factors, for generalized eta squared |
+| post_alpha | .05 | follow-up tests are run for effects with p below this (ANOVA-kun: .10). `1` runs them for all effects |
+| posthoc | "shaffer" | "holm", "bonferroni", "none" |
+| posthoc_welch | NULL | Welch-type comparisons; NULL follows `check` |
+| sphericity | "gg" | correction for within effects: "gg" (always Greenhouse-Geisser), "none" (ANOVA-kun default), "hf", "cm", "lb", "auto_gg" |
+| sph_test | "mauchly" | or "mendoza" (ANOVA-kun default) |
+| sph_alpha | .05 | threshold for "auto_gg" |
+| check | FALSE | TRUE shows assumption checks and uses Welch-type comparisons when Brown-Forsythe p < .05 |
+| error_term | "auto" | error for simple effects in between-only designs: "auto" (overall) or "subset" |
+| min_n, small_cell | 2, "stop" | smallest between cell size; "warn" to continue |
+| na_strings | character(0) | strings treated as missing |
+| decimal_mark, big_mark | ".", "" | for numbers written as text |
+| non_numeric | "missing" | values that are not numbers: "missing" (with a warning) or "stop" |
+| labels | NULL | label dictionary (see below) |
+| lang | R's language | "ja" or "en" for tables, figures and reports; also `options(anovaflow.lang = )` |
+
+Defaults that differ from ANOVA-kun: `post_alpha = .05` (.10), `sphericity = "gg"` ("none"), `sph_test = "mauchly"` ("mendoza"). Same as ANOVA-kun: `post_alpha = .10, sphericity = "none", sph_test = "mendoza"`.
+
+Participants with any missing value of a dependent variable are excluded from that dependent variable's analysis (listed in `res$results$<dv>$excluded`).
+
+## Result IDs
+
+`anovaflow_list(res)` lists IDs with `forms` (stat = statistic line, table, fig).
+
+| ID | Meaning |
+|---|---|
+| `desc` | descriptive statistics |
+| `anova` | whole ANOVA table |
+| `anova/<effect>` | one row; interactions joined by `:` (e.g. `anova/group:time`) |
+| `simple/<effect>@<f>=<level>` | simple effect at a fixed condition (e.g. `simple/time@group=training`) |
+| `simple/<effect>@<f1>=<l1>,<f2>=<l2>` | simple simple effect; also simple interactions such as `simple/a:b@c=c1` |
+| `simple/<effect>@*` | that simple effect at all conditions (table, figure) |
+| `mc/<factor>` | multiple comparisons of a main effect (table, figure) |
+| `mc/<factor>@<conditions>` | multiple comparisons within a condition (table, figure) |
+| `mc/<factor>[@<conditions>]/<level1>-<level2>` | one pair (statistic, table) |
+
+With several dependent variables, IDs start with the dependent variable: `anx/anova/group:time`. IDs always use the original (unrelabelled) names. Instead of an ID, results can be addressed by structure: `effect = "time", at = list(group = "training"), pair = c("pre", "post")` (useful in loops).
+
+## Functions for output
+
+**anovaflow_stat(res, id, dv, effect, at, pair, es = "peta2", style = "markdown", mse = TRUE)** returns one string, e.g. `*F*(1.73, 38.15) = 9.99, *MS*~e~ = 1.48, *p* < .001, *η*~p~^2^ = .31` (Markdown; `style = "unicode"` gives plain text `F(1.73, 38.15) = 9.99, MSe = 1.48, p < .001, ηp² = .31`). `es`: "peta2", "geta2", "eta2", "none". `mse = FALSE` (or `options(anovaflow.mse = FALSE)`) drops MSe. Multiple comparisons give `*t*(11) = 8.09, *p*~adj~ < .001`. Use inline in R Markdown: `` `r anovaflow_stat(res, "anova/group:time")` ``. Degrees of freedom are decimals when corrected for sphericity.
+
+**anovaflow_table(res, id = "desc", dv, effect, at, pair, show_n = TRUE, digits = 2, table_rows, table_cols, stats = "side", spanner_lines = TRUE, gap = 2, factor_heads = "side", title = NULL, title_n = TRUE, style = "jpa", number = TRUE, stub_label = NULL, font = c("Times New Roman", "Yu Mincho"))** returns a gt table in APA / Japanese Psychological Association style. `title = "..."` replaces, `title = FALSE` removes; `title_n = FALSE` drops (N = ...); `number = 2` gives "Table 2", `number = FALSE` removes the "Table" line (`options(anovaflow.number = FALSE)`); `style = "apa"` all rules thin (default "jpa" thick top rule); `stats = "stack"` (SD below M) or "cell" ("M (SD)"); `table_rows = time, table_cols = group`; `stub_label = "Source"`. Modify further with gt: `anovaflow_table(res, "anova") |> gt::tab_source_note("Note. ...")`.
+
+**anovaflow_fig(res, id = "desc", dv, effect, at, error = "sd", type = "line", fig_x, fig_trace, fig_panel, show_n = TRUE, points = FALSE, sig_lines = TRUE)** returns a ggplot (black and white, APA style). `error`: "sd", "se", "ci", "cin" (Cousineau-Morey), "cind" (difference-adjusted normalized CI; recommended for within-subject comparisons). `type`: "line", "bar", "box", "violin". `points = TRUE` overlays participants. `sig_lines = FALSE` removes significance brackets in multiple-comparison figures. When two or more between factors are shown, (n = ...) moves to the caption as the per-condition n. Modify with ggplot2: `+ ggplot2::labs(title = , x = , y = )`, `+ ggplot2::coord_cartesian(ylim = c(0, 20))` (prefer this to `scale_y_continuous(limits = )`, which drops error bars outside the range), `+ ggplot2::theme(legend.position = "bottom", text = ggplot2::element_text(size = 14))`.
+
+**anovaflow_report(res, level = 2, sections = c("desc", "anova", "followup", "check"), table = TRUE, fig = TRUE, fig_dir = "anovaflow_figs", fig_width = 5, fig_height = 3.5, split = "effect")** writes headings, tables, figures and statistics in an R Markdown chunk with `results = "asis"`.
+
+**anovaflow_save(res, id, file, what = NULL, width = 5, height = 3.5, dpi = 300, overwrite = FALSE, ...)** writes one result; the extension chooses the format: .docx, .xlsx, .png, .svg, .pdf, .html. `...` goes to `anovaflow_table()`/`anovaflow_fig()` (e.g. `error = "cind"`). A modified gt table or ggplot can be passed instead of `res` (no id): `anovaflow_save(p, file = "fig.png")`. Word keeps the package's rules and fonts (some gt styling is not kept in Word). Figures in Word/Excel can be edited in Office via right-click > Convert to Shape (needs svglite).
+
+**anovaflow_save_all(res, dir, format = c("docx", "png", "svg"), overwrite = FALSE, width = 5, height = 3.5, dpi = 300)** writes all tables and figures; `format = "xlsx"` gives one workbook (one sheet per table or figure).
+
+## Labels (display names)
+
+Display names of factors, levels and dependent variables can be changed without changing numbers or IDs, with `anovaflow_relabel(res, labels)` or `anovaflow(..., labels = )`. Three forms:
+
+```r
+# list
+lab <- list(group = list(name = "Group", levels = c(control = "Control", training = "Training")),
+            time  = list(name = "Time", levels = c(pre = "Pretest", post = "Posttest", follow = "Follow-up")),
+            score = list(dv = "Score"))      # a dependent variable uses dv =
+res2 <- anovaflow_relabel(res, lab)
+# CSV: write a template, edit only the label column in Excel, read it back (UTF-8 or Shift-JIS both work)
+anovaflow_label_template(res, "labels.csv")
+res2 <- anovaflow_relabel(res, "labels.csv")
+# data frame with columns kind ("dv", "factor", "level"), factor, level, label
+```
+
+`group = "Group"` (a single string) renames only the factor.
+
+## Options
+
+`options(anovaflow.lang = "en")`, `options(anovaflow.mse = FALSE)`, `options(anovaflow.number = FALSE)`, `options(anovaflow.title_case = FALSE)`. Messages and errors follow R's language: `Sys.setenv(LANGUAGE = "ja")` or `"en"`.
+
+## Reading data
+
+`mydata <- read.csv("mydata.csv")`; Excel's Japanese "CSV" is Shift-JIS: `read.csv("mydata.csv", fileEncoding = "CP932")`; Excel files: `readxl::read_excel("mydata.xlsx")`. Column names should be ASCII letters, digits and `_`, not starting with a digit.
+
+## Common mistakes
+
+- Forgetting `within_names` in wide data (the factor is then called within1) or giving names in the wrong order for column names such as `word_delay`.
+- Using `within = -id` when the data have other non-condition columns (e.g. age): select only the condition columns.
+- Passing a variable holding a factor name to `fig_x` etc. without `all_of()`.
+- Expecting simple effects when the interaction is not significant: follow-ups run only for p < `post_alpha`.
+- Expecting integer df: within-subject effects are corrected by Greenhouse-Geisser by default.
+- Writing IDs with relabelled names: IDs always use the original names.

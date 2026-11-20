@@ -9,8 +9,8 @@ test_that("Brown-Forsythe test equals car::leveneTest (center = median) in each 
     case <- ref_s[[nm]]
     d <- case$data
     wl <- wl_of(case)
-    got <- anovasan:::.asn_levene(d, "s", "y", case$between, wl)
-    cells <- anovasan:::.asn_within_cells(wl)
+    got <- anovaflow:::.anovaflow_levene(d, "s", "y", case$between, wl)
+    cells <- anovaflow:::.anovaflow_within_cells(wl)
     for (j in seq_len(nrow(got))) {
       keep <- rep(TRUE, nrow(d))
       for (k in seq_along(wl)) keep <- keep & as.character(d[[names(wl)[k]]]) == cells[j, k]
@@ -26,17 +26,17 @@ test_that("Brown-Forsythe test equals car::leveneTest (center = median) in each 
 
 test_that("Levene is not applicable without between-subjects factors; zero variance is untestable", {
   case <- ref_s$sAB23
-  got <- anovasan:::.asn_levene(case$data, "s", "y", character(0), wl_of(case))
+  got <- anovaflow:::.anovaflow_levene(case$data, "s", "y", character(0), wl_of(case))
   expect_true(all(got$status == "not_applicable"))
   d <- data.frame(s = 1:6, A = rep(c("a", "b"), 3), y = c(1, 1, 1, 1, 1, 1))
-  got <- anovasan:::.asn_levene(d, "s", "y", "A", list())
+  got <- anovaflow:::.anovaflow_levene(d, "s", "y", "A", list())
   expect_equal(got$status, "untestable_zero_variance")
 })
 
 test_that("normality uses residuals from cell means", {
   case <- ref_s$ABs23
   d <- case$data
-  got <- anovasan:::.asn_normality(d, "s", "y", c("A", "B"), list())
+  got <- anovaflow:::.anovaflow_normality(d, "s", "y", c("A", "B"), list())
   res <- stats::residuals(stats::lm(y ~ A * B, data = d))
   sw <- stats::shapiro.test(res)
   expect_equal(got$test$statistic, unname(sw$statistic), tolerance = 1e-10)
@@ -45,7 +45,7 @@ test_that("normality uses residuals from cell means", {
   # 被験者内を含む計画: 全要因のセルの平均からの残差
   case <- ref_s$AsB23
   d <- case$data
-  got <- anovasan:::.asn_normality(d, "s", "y", "A", wl_of(case))
+  got <- anovaflow:::.anovaflow_normality(d, "s", "y", "A", wl_of(case))
   res <- d$y - stats::ave(d$y, d$A, d$B)
   expect_equal(sort(got$residuals), sort(res), tolerance = 1e-10)
   expect_equal(got$test$n, nrow(d))

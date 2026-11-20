@@ -1,20 +1,20 @@
 ---
-title: "はじめに: anovasan で分散分析をする"
+title: "はじめに: anovaflow で分散分析をする"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{はじめに: anovasan で分散分析をする}
+  %\VignetteIndexEntry{はじめに: anovaflow で分散分析をする}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 5, fig.height = 3.5)
-options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "ja", anovaflow.hint_cind_shown = TRUE)
 ```
 
-## anovasan でできること
+## anovaflow でできること
 
-anovasan は，心理学の実験や調査でよく使う**分散分析**（ANOVA）を R で行うためのパッケージです．井関龍太先生の「ANOVA君」（<https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>）の出力と使い勝手に倣って作りました（計算は論文の式から独自に書いており，ANOVA君のコードは含みません）．
+anovaflow は，心理学の実験や調査でよく使う**分散分析**（ANOVA）を R で行うためのパッケージです．井関龍太先生の「ANOVA君」（<https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>）の出力と使い勝手に倣って作りました（計算は論文の式から独自に書いており，ANOVA君のコードは含みません）．
 
 1 つの命令で，次のことをまとめて行います．
 
@@ -58,16 +58,16 @@ anovasan は，心理学の実験や調査でよく使う**分散分析**（ANOV
 2. **RStudio** を入れます: https://posit.co/download/rstudio-desktop/ から無料版（RStudio Desktop）をダウンロードしてインストールします．RStudio は R を使いやすくする画面です．
 3. RStudio を開きます．左下（か左）の「Console」と書かれた欄に命令を打って Enter を押すと，実行されます．
 
-### anovasan を入れる
+### anovaflow を入れる
 
 Console に次の 2 行を打ちます（1 行ずつ Enter）．
 
 ```{r, eval = FALSE}
 install.packages("remotes")
-remotes::install_github("YukiInoueNakata/anovasan")
+remotes::install_github("YukiInoueNakata/anovaflow")
 ```
 
-1 行目で，GitHub からパッケージを入れるための道具（remotes）を入れ，2 行目で anovasan を入れます．途中で「Update all/some/none?」と聞かれたら，`3`（None）と打って Enter で構いません．
+1 行目で，GitHub からパッケージを入れるための道具（remotes）を入れ，2 行目で anovaflow を入れます．途中で「Update all/some/none?」と聞かれたら，`3`（None）と打って Enter で構いません．
 
 Word・Excel・画像に書き出すときは，追加のパッケージが要ります．まとめて入れておくなら次の 1 行です．
 
@@ -80,7 +80,7 @@ install.packages(c("officer", "zip", "xml2", "openxlsx2", "svglite", "webshot2")
 R（RStudio）を起動するたびに，次の 1 行を実行します．パッケージを使える状態にする命令です．
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
 ## 3. 最初の分析（5 分）
@@ -90,10 +90,10 @@ library(anovasan)
 ### データを見る
 
 ```{r}
-head(asn_example)
+head(anovaflow_example)
 ```
 
-`asn_example` は練習用の架空のデータの名前です．`head()` は最初の 6 行を見せる命令です．1 行が 1 人で，次の列があります．
+`anovaflow_example` は練習用の架空のデータの名前です．`head()` は最初の 6 行を見せる命令です．1 行が 1 人で，次の列があります．
 
 | 列 | 意味 |
 |---|---|
@@ -107,13 +107,13 @@ head(asn_example)
 ### データを確かめる
 
 ```{r}
-asn_check(asn_example, between = group, within = pre:follow, id = id, within_names = "time")
+anovaflow_check(anovaflow_example, between = group, within = pre:follow, id = id, within_names = "time")
 ```
 
 | 書いたもの | 意味 |
 |---|---|
-| `asn_check(` | データを確かめる関数．分析はせず，要因・人数・欠損・数字でない値などを確かめる |
-| `asn_example` | 使うデータの名前 |
+| `anovaflow_check(` | データを確かめる関数．分析はせず，要因・人数・欠損・数字でない値などを確かめる |
+| `anovaflow_example` | 使うデータの名前 |
 | `between = group` | 被験者間の要因（人を分けたグループ）の列．ここでは `group` |
 | `within = pre:follow` | 被験者内の条件の列．`pre:follow` は「`pre` から `follow` までの列」 |
 | `id = id` | 参加者の番号の列（左が引数の名前，右が列の名前） |
@@ -124,13 +124,13 @@ asn_check(asn_example, between = group, within = pre:follow, id = id, within_nam
 ### 分析する
 
 ```{r}
-res <- anovasan(asn_example, dv = score, between = group, within = pre:follow, id = id,
+res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
                 within_names = "time")
 ```
 
-`asn_check()` と同じものに `dv = score` を足して `anovasan()` に渡します．
+`anovaflow_check()` と同じものに `dv = score` を足して `anovaflow()` に渡します．
 
-- `dv = score`: 従属変数（比べたい得点）に付ける**名前**です．このデータのように条件が横に並んでいるときは，得点が 3 つの列に分かれているので，`dv =` は列を選ぶのではなく名前を付けるものです．図の縦軸や表のタイトルにこの名前が出ます（省くと `y`）．`asn_check()` では省いても構いません．被験者間の要因だけのデータや縦長（long）のデータでは，`dv =` は得点の列を指します．
+- `dv = score`: 従属変数（比べたい得点）に付ける**名前**です．このデータのように条件が横に並んでいるときは，得点が 3 つの列に分かれているので，`dv =` は列を選ぶのではなく名前を付けるものです．図の縦軸や表のタイトルにこの名前が出ます（省くと `y`）．`anovaflow_check()` では省いても構いません．被験者間の要因だけのデータや縦長（long）のデータでは，`dv =` は得点の列を指します．
 - `res <-`: 結果に `res` という名前を付けてしまっておく，という意味です．名前は何でも構いません．
 
 ### 結果を見る
@@ -144,19 +144,19 @@ res
 ### 本文の統計値・表・図
 
 ```{r}
-asn_stat(res, "anova/group:time")
-asn_table(res, "desc")
+anovaflow_stat(res, "anova/group:time")
+anovaflow_table(res, "desc")
 ```
 
 ```{r, fig.alt = "時期ごとの得点の平均を，群で線を分けて示した図．"}
-asn_fig(res, "desc")
+anovaflow_fig(res, "desc")
 ```
 
-- `asn_stat(res, "anova/group:time")`: 分散分析表の群 × 時期の交互作用の行を，論文に書く形にします．
-- `asn_table(res, "desc")`: 記述統計の表．
-- `asn_fig(res, "desc")`: 平均の図．
+- `anovaflow_stat(res, "anova/group:time")`: 分散分析表の群 × 時期の交互作用の行を，論文に書く形にします．
+- `anovaflow_table(res, "desc")`: 記述統計の表．
+- `anovaflow_fig(res, "desc")`: 平均の図．
 
-`"anova/group:time"` や `"desc"` は結果の **ID**（名札）です．ID の一覧は `res` を表示したときの最後か，`asn_list(res)` で見られます．くわしくは「[結果を本文・表・図にする](results.html)」へ．
+`"anova/group:time"` や `"desc"` は結果の **ID**（名札）です．ID の一覧は `res` を表示したときの最後か，`anovaflow_list(res)` で見られます．くわしくは「[結果を本文・表・図にする](results.html)」へ．
 
 ## 4. 自分のデータで分析する
 

@@ -1,4 +1,4 @@
-# 例のデータ asn_example を作る（説明書と関数の例で使う．架空のデータ）
+# 例のデータ anovaflow_example を作る（説明書と関数の例で使う．架空のデータ）
 #
 # 実行: パッケージの根で `Rscript data-raw/make_example.R`
 
@@ -9,7 +9,7 @@ sex <- rep(c("female", "male"), times = n_per)
 n <- length(group)
 person <- stats::rnorm(n, 0, 1.5)
 gain <- ifelse(group == "training", 1, 0)
-asn_example <- data.frame(
+anovaflow_example <- data.frame(
   id = sprintf("p%02d", seq_len(n)),
   group = factor(group, levels = c("control", "training")),
   sex = factor(sex, levels = c("female", "male")),
@@ -19,5 +19,5 @@ asn_example <- data.frame(
   stringsAsFactors = FALSE
 )
 dir.create("data", showWarnings = FALSE)
-save(asn_example, file = "data/asn_example.rda", compress = "xz")
-cat("書き出し: data/asn_example.rda\n")
+save(anovaflow_example, file = "data/anovaflow_example.rda", compress = "xz")
+cat("書き出し: data/anovaflow_example.rda\n")

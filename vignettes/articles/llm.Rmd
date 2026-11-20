@@ -6,9 +6,9 @@ title: "LLM（ChatGPT など）に聞くとき"
 knitr::opts_chunk$set(collapse = TRUE, comment = "")
 ```
 
-ChatGPT・Claude・Gemini などの LLM は，anovasan のような新しいパッケージの使い方を知らないことがあります．知らないまま答えさせると，無い関数や引数を作って答えることがあります．
+ChatGPT・Claude・Gemini などの LLM は，anovaflow のような新しいパッケージの使い方を知らないことがあります．知らないまま答えさせると，無い関数や引数を作って答えることがあります．
 
-そこで，anovasan の使い方を 1 つにまとめた説明（LLM 向け）を用意しました．**質問の前にこれを貼ってから**聞くと，正しいコードを答えてもらいやすくなります．
+そこで，anovaflow の使い方を 1 つにまとめた説明（LLM 向け）を用意しました．**質問の前にこれを貼ってから**聞くと，正しいコードを答えてもらいやすくなります．
 
 ## 使い方
 
@@ -17,16 +17,16 @@ ChatGPT・Claude・Gemini などの LLM は，anovasan のような新しいパ�
 
 質問の例:
 
-> 上は R パッケージ anovasan の説明です．これを読んだうえで答えてください．
+> 上は R パッケージ anovaflow の説明です．これを読んだうえで答えてください．
 > 私のデータは，1 行が 1 人で，列が id, 条件（A か B），練習前, 練習後 です．条件と時期の 2 要因の分散分析をしたいです．コードを教えてください．
 
-> 上の説明を読んだうえで答えてください．asn_fig() で作った図の縦軸を 0 から 100 にして，タイトルを「正答率」にしたいです．
+> 上の説明を読んだうえで答えてください．anovaflow_fig() で作った図の縦軸を 0 から 100 にして，タイトルを「正答率」にしたいです．
 
 > 上の説明を読んだうえで答えてください．次のエラーが出ました．どう直せばよいですか．（エラーの文を貼る）
 
 ## 気をつけること
 
-- LLM の答えは間違っていることがあります．答えのコードを動かす前に，`asn_check()` でデータの読み取り方（列と条件の対応）を確かめてください．
+- LLM の答えは間違っていることがあります．答えのコードを動かす前に，`anovaflow_check()` でデータの読み取り方（列と条件の対応）を確かめてください．
 - 名前・学籍番号などの個人情報や，公開していない研究データを LLM に貼らないでください．列の名前と，作り物の数行のデータで十分に質問できます．
 - 統計の判断（どの分析を使うか，結果をどう解釈するか）は，授業の資料や指導教員の助言でも確かめてください．
 
@@ -36,7 +36,7 @@ ChatGPT・Claude・Gemini などの LLM は，anovasan のような新しいパ�
 - R の中では，次の命令で同じファイルを作業フォルダに写せます．
 
 ```{r, eval = FALSE}
-file.copy(system.file("llm", "anovasan-llm.md", package = "anovasan"), "anovasan-llm.md")
+file.copy(system.file("llm", "anovaflow-llm.md", package = "anovaflow"), "anovaflow-llm.md")
 ```
 
 - このサイトの全ページを LLM 向けにまとめた [llms.txt](../llms.txt) もあります（ウェブを読める LLM に URL を渡すときに使えます）．
@@ -44,5 +44,5 @@ file.copy(system.file("llm", "anovasan-llm.md", package = "anovasan"), "anovasan
 ## LLM 向けの説明（全文）
 
 ```{r, echo = FALSE}
-cat(readLines(system.file("llm", "anovasan-llm.md", package = "anovasan"), encoding = "UTF-8"), sep = "\n")
+cat(readLines(system.file("llm", "anovaflow-llm.md", package = "anovaflow"), encoding = "UTF-8"), sep = "\n")
 ```

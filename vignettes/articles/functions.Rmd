@@ -2,29 +2,29 @@
 title: "関数と引数の一覧"
 ---
 
-anovasan の関数と引数を，日本語でまとめました．それぞれの関数のくわしい説明（英語）は，上のメニューの「関数」にあります．R の中では `?anovasan` のように `?` を付けて関数の名前を打つと見られます．
+anovaflow の関数と引数を，日本語でまとめました．それぞれの関数のくわしい説明（英語）は，上のメニューの「関数」にあります．R の中では `?anovaflow` のように `?` を付けて関数の名前を打つと見られます．
 
 ## 関数の一覧
 
 | 関数 | すること | いつ使うか |
 |---|---|---|
-| `asn_check()` | データを確かめる（分析はしない） | 分析の前 |
-| `anovasan()` | 分散分析と下位検定をまとめて行う | 分析 |
-| `asn_list()` | 取り出せる結果の ID の一覧 | ID を調べるとき |
-| `asn_stat()` | 本文に書く統計値の 1 行 | 論文の本文 |
-| `asn_table()` | 表（gt） | 論文の表 |
-| `asn_fig()` | 図（ggplot） | 論文の図 |
-| `asn_report()` | 見出しつきで表・図・統計値を順に出す | R Markdown でまとめて出すとき |
-| `asn_save()` | 1 つの表か図をファイルに保存 | Word・Excel・画像にするとき |
-| `asn_save_all()` | すべての表と図をまとめて保存 | まとめて渡すとき |
-| `asn_relabel()` | 要因名・水準名・従属変数名の表示を変える | 表示を日本語などにするとき |
-| `asn_label_template()` | ラベル辞書のひな形（CSV）を書き出す | 表示の名前を Excel で書くとき |
+| `anovaflow_check()` | データを確かめる（分析はしない） | 分析の前 |
+| `anovaflow()` | 分散分析と下位検定をまとめて行う | 分析 |
+| `anovaflow_list()` | 取り出せる結果の ID の一覧 | ID を調べるとき |
+| `anovaflow_stat()` | 本文に書く統計値の 1 行 | 論文の本文 |
+| `anovaflow_table()` | 表（gt） | 論文の表 |
+| `anovaflow_fig()` | 図（ggplot） | 論文の図 |
+| `anovaflow_report()` | 見出しつきで表・図・統計値を順に出す | R Markdown でまとめて出すとき |
+| `anovaflow_save()` | 1 つの表か図をファイルに保存 | Word・Excel・画像にするとき |
+| `anovaflow_save_all()` | すべての表と図をまとめて保存 | まとめて渡すとき |
+| `anovaflow_relabel()` | 要因名・水準名・従属変数名の表示を変える | 表示を日本語などにするとき |
+| `anovaflow_label_template()` | ラベル辞書のひな形（CSV）を書き出す | 表示の名前を Excel で書くとき |
 
-練習用のデータ: `asn_example`（被験者間 2 ＋ 被験者内 1），`asn_between`（被験者間 3），`asn_within2`（被験者内 2 ＋ 被験者間 1），`asn_within3`（被験者内 3）．
+練習用のデータ: `anovaflow_example`（被験者間 2 ＋ 被験者内 1），`anovaflow_between`（被験者間 3），`anovaflow_within2`（被験者内 2 ＋ 被験者間 1），`anovaflow_within3`（被験者内 3）．
 
-## anovasan()・asn_check(): 分析とデータの確認
+## anovaflow()・anovaflow_check(): 分析とデータの確認
 
-`asn_check()` は `anovasan()` と同じ引数を受け取ります（分析の設定の引数は除く）．
+`anovaflow_check()` は `anovaflow()` と同じ引数を受け取ります（分析の設定の引数は除く）．
 
 ### データと計画
 
@@ -42,7 +42,7 @@ anovasan の関数と引数を，日本語でまとめました．それぞれ�
 | `columns` | なし | 列と水準の対応表（データフレームか CSV のファイル名） |
 | `within_levels` | なし | 列の並び順で水準を決めるときの水準の名前（例 `list(B = c("b1", "b2"), C = c("c1", "c2"))`） |
 | `labels` | なし | 表示のためのラベル辞書（[表示の名前を変える](labels.html)） |
-| `lang` | R の言語 | 表・図・報告の言語．`"ja"` か `"en"`．`options(anovasan.lang = )` でも決められる |
+| `lang` | R の言語 | 表・図・報告の言語．`"ja"` か `"en"`．`options(anovaflow.lang = )` でも決められる |
 
 ### 値の読み方
 
@@ -55,7 +55,7 @@ anovasan の関数と引数を，日本語でまとめました．それぞれ�
 | `min_n` | 2 | 被験者間のセルに要る最少の人数 |
 | `small_cell` | `"stop"` | セルの人数が `min_n` より少ないとき．`"stop"` は止める，`"warn"` は警告だけ |
 
-### 分析の設定（`anovasan()` だけ）
+### 分析の設定（`anovaflow()` だけ）
 
 | 引数 | 既定 | 意味 |
 |---|---|---|
@@ -71,34 +71,34 @@ anovasan の関数と引数を，日本語でまとめました．それぞれ�
 | `error_term` | `"auto"` | 被験者間だけの計画の単純主効果の誤差．`"auto"` は全体の誤差，`"subset"` はその条件のデータだけの誤差 |
 | `y_range` | なし | 尺度の範囲（例 `c(1, 7)`）．図の縦軸の既定になる |
 
-### asn_check() だけの引数
+### anovaflow_check() だけの引数
 
 | 引数 | 既定 | 意味 |
 |---|---|---|
 | `show_all` | `FALSE` | `TRUE` で従属変数の値の度数の表も出す |
 
-## asn_list(): 結果の一覧
+## anovaflow_list(): 結果の一覧
 
-`asn_list(res)` の 1 つだけです．`id`（結果の ID），`kind`（種類），`forms`（作れるもの: `stat` 本文の統計値，`table` 表，`fig` 図），`usage`（呼び出し方の例）の列を返します．
+`anovaflow_list(res)` の 1 つだけです．`id`（結果の ID），`kind`（種類），`forms`（作れるもの: `stat` 本文の統計値，`table` 表，`fig` 図），`usage`（呼び出し方の例）の列を返します．
 
-## asn_stat(): 本文の統計値
+## anovaflow_stat(): 本文の統計値
 
 | 引数 | 既定 | 意味 |
 |---|---|---|
-| `res` | （必須） | `anovasan()` の結果 |
+| `res` | （必須） | `anovaflow()` の結果 |
 | `id` | なし | 結果の ID（例 `"anova/group:time"`）．`"desc/group=training"` で平均と標準偏差，`"diff/group@time=post"` で 2 水準の効果の平均の差と 95% 信頼区間 |
 | `effect`，`at`，`pair` | なし | ID の代わりに部品で指す（例 `effect = "time", at = list(group = "training")`） |
 | `dv` | なし | 従属変数が 2 つ以上あるときの従属変数の名前 |
 | `es` | `"peta2"` | 効果量．`"geta2"`（一般化 η²），`"eta2"`，`"none"` |
-| `mse` | `TRUE` | *MS*~e~（誤差の平均平方）を入れる．`options(anovasan.mse = FALSE)` で既定を変えられる |
+| `mse` | `TRUE` | *MS*~e~（誤差の平均平方）を入れる．`options(anovaflow.mse = FALSE)` で既定を変えられる |
 | `style` | `"markdown"` | `"unicode"` で R Markdown を使わない文字にする |
 
-## asn_table(): 表
+## anovaflow_table(): 表
 
 | 引数 | 既定 | 意味 |
 |---|---|---|
 | `res`，`id` | `id = "desc"` | 結果と ID．`"desc"`（記述統計），`"anova"`（分散分析表），`"simple/..."`，`"mc/..."` |
-| `dv`，`effect`，`at`，`pair` | なし | `asn_stat()` と同じ |
+| `dv`，`effect`，`at`，`pair` | なし | `anovaflow_stat()` と同じ |
 | `title` | 自動 | タイトル．文字で差し替え，`FALSE` で消す |
 | `title_n` | `TRUE` | タイトルの後ろに (*N* = ●) を付ける |
 | `number` | `TRUE` | タイトルの上の「Table」の行．数字で「Table 2」，`FALSE` で消す |
@@ -113,21 +113,21 @@ anovasan の関数と引数を，日本語でまとめました．それぞれ�
 | `stub_label` | 自動 | 左端の列の見出し |
 | `font` | Times New Roman と游明朝 | 英数字と日本語の字体．`NULL` で gt の既定 |
 
-## asn_fig(): 図
+## anovaflow_fig(): 図
 
 | 引数 | 既定 | 意味 |
 |---|---|---|
 | `res`，`id` | `id = "desc"` | 結果と ID |
-| `dv`，`effect`，`at` | なし | `asn_stat()` と同じ |
+| `dv`，`effect`，`at` | なし | `anovaflow_stat()` と同じ |
 | `error` | `"sd"` | エラーバー．`"se"`（標準誤差），`"ci"`（95% 信頼区間），`"cin"`（正規化した信頼区間），`"cind"`（差分調整した正規化信頼区間） |
 | `type` | `"line"` | 図の種類．`"bar"`（棒），`"box"`（箱ひげ），`"violin"`（バイオリン） |
 | `fig_x`，`fig_trace`，`fig_panel` | 自動 | 横軸・線（凡例）・パネルに置く要因 |
 | `points` | `FALSE` | 一人ひとりの値を重ねる |
 | `show_n` | `TRUE` | 被験者間の水準に (*n* = ●) を出す |
 | `sig_lines` | `TRUE` | 多重比較の図で，有意な組を線と星で結ぶ |
-| `y_range` | `anovasan()` の `y_range` | 縦軸にする尺度の範囲（例 `c(1, 7)`）．範囲を超えるエラーバーは端で切り，注に範囲と最小値・最大値を書く |
+| `y_range` | `anovaflow()` の `y_range` | 縦軸にする尺度の範囲（例 `c(1, 7)`）．範囲を超えるエラーバーは端で切り，注に範囲と最小値・最大値を書く |
 
-## asn_report(): 見出しつきの出力（R Markdown）
+## anovaflow_report(): 見出しつきの出力（R Markdown）
 
 | 引数 | 既定 | 意味 |
 |---|---|---|
@@ -135,32 +135,32 @@ anovasan の関数と引数を，日本語でまとめました．それぞれ�
 | `level` | 2 | 従属変数の見出しの深さ（2 なら `##`） |
 | `sections` | すべて | 出す節．`"desc"`，`"anova"`，`"followup"`，`"check"` |
 | `table`，`fig` | `TRUE` | 表と図を出す |
-| `fig_dir` | `"anovasan_figs"` | 図のファイルを置くフォルダ |
+| `fig_dir` | `"anovaflow_figs"` | 図のファイルを置くフォルダ |
 | `fig_width`，`fig_height` | 5，3.5 | 図の大きさ（インチ） |
 | `split` | `"effect"` | 下位検定の表の分け方．`"none"`，`"condition"` |
 
 チャンクに `results = "asis"` を付けて使います．
 
-## asn_save()・asn_save_all(): 保存
+## anovaflow_save()・anovaflow_save_all(): 保存
 
 | 引数 | 既定 | 意味 |
 |---|---|---|
-| `res` | （必須） | 結果．`asn_save()` には，手を加えた表や図をそのまま渡してもよい |
-| `id` | （`asn_save()` で必須） | 保存する結果の ID |
-| `file` | （`asn_save()` で必須） | ファイル名．拡張子で形が決まる: `.docx`（Word），`.xlsx`（Excel），`.png`，`.svg`，`.pdf`，`.html` |
+| `res` | （必須） | 結果．`anovaflow_save()` には，手を加えた表や図をそのまま渡してもよい |
+| `id` | （`anovaflow_save()` で必須） | 保存する結果の ID |
+| `file` | （`anovaflow_save()` で必須） | ファイル名．拡張子で形が決まる: `.docx`（Word），`.xlsx`（Excel），`.png`，`.svg`，`.pdf`，`.html` |
 | `what` | 自動 | `"table"` か `"fig"`．画像のときに表を保存するなら `"table"` |
 | `width`，`height`，`dpi` | 5，3.5，300 | 図の大きさ（インチ）と解像度 |
 | `overwrite` | `FALSE` | 同じ名前のファイルがあるとき上書きする |
-| `...` | | `asn_table()` か `asn_fig()` に渡す引数（例 `error = "cind"`） |
-| `dir` | （`asn_save_all()` で必須） | 保存するフォルダ |
-| `format` | `c("docx", "png", "svg")` | `asn_save_all()` の形．`"xlsx"` で 1 つの Excel のファイル |
+| `...` | | `anovaflow_table()` か `anovaflow_fig()` に渡す引数（例 `error = "cind"`） |
+| `dir` | （`anovaflow_save_all()` で必須） | 保存するフォルダ |
+| `format` | `c("docx", "png", "svg")` | `anovaflow_save_all()` の形．`"xlsx"` で 1 つの Excel のファイル |
 
-## asn_relabel()・asn_label_template(): 表示の名前
+## anovaflow_relabel()・anovaflow_label_template(): 表示の名前
 
 | 関数と引数 | 意味 |
 |---|---|
-| `asn_relabel(res, labels)` | `labels` はリスト・CSV のファイル名・表（列 `kind`，`factor`，`level`，`label`） |
-| `asn_label_template(res, file)` | すべての要因・水準・従属変数を並べたひな形．`file` を省くと表を返すだけ |
+| `anovaflow_relabel(res, labels)` | `labels` はリスト・CSV のファイル名・表（列 `kind`，`factor`，`level`，`label`） |
+| `anovaflow_label_template(res, file)` | すべての要因・水準・従属変数を並べたひな形．`file` を省くと表を返すだけ |
 
 ## まとめて変える設定（options）
 
@@ -168,7 +168,7 @@ R を起動したあと最初に実行しておくと，以後の既定が変わ
 
 | 設定 | 意味 |
 |---|---|
-| `options(anovasan.lang = "en")` | 表・図・報告の言語 |
-| `options(anovasan.mse = FALSE)` | `asn_stat()` で *MS*~e~ を出さない |
-| `options(anovasan.number = FALSE)` | 表の「Table」の行を出さない |
-| `options(anovasan.title_case = FALSE)` | 英語のタイトルの頭文字を大文字にしない |
+| `options(anovaflow.lang = "en")` | 表・図・報告の言語 |
+| `options(anovaflow.mse = FALSE)` | `anovaflow_stat()` で *MS*~e~ を出さない |
+| `options(anovaflow.number = FALSE)` | 表の「Table」の行を出さない |
+| `options(anovaflow.title_case = FALSE)` | 英語のタイトルの頭文字を大文字にしない |

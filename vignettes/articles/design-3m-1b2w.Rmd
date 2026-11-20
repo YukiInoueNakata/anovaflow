@@ -6,7 +6,7 @@ resource_files:
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3.5)
-options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "ja", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ## どんなときに使うか
@@ -18,13 +18,13 @@ options(anovasan.lang = "ja", anovasan.hint_cind_shown = TRUE)
 ## 準備
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
 ## 例のデータ
 
 ```{r}
-head(asn_within2)
+head(anovaflow_within2)
 ```
 
 | 列 | 意味 |
@@ -36,7 +36,7 @@ head(asn_within2)
 ## 1. データを確かめる
 
 ```{r}
-asn_check(asn_within2, between = group, within = concrete_immediate:abstract_week, id = id,
+anovaflow_check(anovaflow_within2, between = group, within = concrete_immediate:abstract_week, id = id,
           within_names = c("word", "delay"))
 ```
 
@@ -49,7 +49,7 @@ asn_check(asn_within2, between = group, within = concrete_immediate:abstract_wee
 ## 2. 分析する
 
 ```{r}
-res <- anovasan(asn_within2, dv = recall, between = group, within = concrete_immediate:abstract_week,
+res <- anovaflow(anovaflow_within2, dv = recall, between = group, within = concrete_immediate:abstract_week,
                 id = id, within_names = c("word", "delay"))
 ```
 
@@ -57,7 +57,7 @@ res <- anovasan(asn_within2, dv = recall, between = group, within = concrete_imm
 
 ### 読む順番
 
-anovasan は，分散分析の後の検定（単純交互作用・単純主効果・多重比較）をまとめて出します．全部を読む必要はありません．3 要因では，まず 3 次の交互作用（3 つの要因すべての交互作用）を見て，次の順に枝を 1 本だけたどります．
+anovaflow は，分散分析の後の検定（単純交互作用・単純主効果・多重比較）をまとめて出します．全部を読む必要はありません．3 要因では，まず 3 次の交互作用（3 つの要因すべての交互作用）を見て，次の順に枝を 1 本だけたどります．
 
 ```{r flow, echo = FALSE, out.width = "100%", fig.alt = "3 要因の混合計画（被験者間 1 × 被験者内 2）の結果を読む順番．3 次の交互作用が有意なら単純交互作用から単純単純主効果，多重比較へ．有意でなければ 2 次の交互作用を 2 要因と同じ流れで見る．"}
 knitr::include_graphics("flow/design-3m-1b2w.svg")
@@ -66,14 +66,14 @@ knitr::include_graphics("flow/design-3m-1b2w.svg")
 - **3 次の交互作用が有意なとき**: 「覚え方 × 遅延の交互作用の形が，単語の種類で違う」という意味です．単語の種類ごとの覚え方 × 遅延の交互作用（**単純交互作用**）を見て，有意なものをさらに 1 つの要因の効果（**単純単純主効果**）に分けます．
 - **3 次の交互作用が有意でないとき**: 3 つの 2 次の交互作用（覚え方 × 単語・覚え方 × 遅延・単語 × 遅延）を，[2 要因の混合計画](design-2m.html)や [2 要因の被験者内計画](design-2w.html)と同じ流れで見ます．このとき残りの 1 つの要因はならした（平均した）結果です．有意な交互作用に入っていない要因は，主効果を見ます．
 - 水準が 2 つの要因（覚え方・単語の種類）は，単純主効果や主効果が有意なら，それで「どちらが高いか」まで分かります．多重比較は要りません．報告には，2 つの平均（`desc/`）と，平均の差とその 95% 信頼区間（`diff/`）を添えます（下の「数値の取り出し方」）．
-- anovasan は，交互作用の *p* が .05 未満なら分解を，分解した効果や主効果が有意なら多重比較を，自動で計算します．自分の結果の ID は `asn_list(res)` で一覧できます．
+- anovaflow は，交互作用の *p* が .05 未満なら分解を，分解した効果や主効果が有意なら多重比較を，自動で計算します．自分の結果の ID は `anovaflow_list(res)` で一覧できます．
 
 ::: {.asn-policy}
 **研究室や指導教員によって方針が分かれる所**（迷ったら指導教員に確かめてください）
 
 - **交互作用が有意なとき，それに含まれる主効果を解釈するか**．解釈はしないことが多いですが，統計量は報告しておくのが一般的です（下の書き方の例）．
 - **2 次の交互作用がいくつも有意なとき，全部を分解して書くか**．仮説に関わるものを中心に書き，残りは表に任せる形もあります．
-- **後の検定に進む基準**．anovasan の既定は *p* < .05，ANOVA君の既定は *p* < .10 です（`post_alpha = .10` で ANOVA君と同じになります）．
+- **後の検定に進む基準**．anovaflow の既定は *p* < .05，ANOVA君の既定は *p* < .10 です（`post_alpha = .10` で ANOVA君と同じになります）．
 :::
 
 ### よくある困りごと
@@ -106,13 +106,13 @@ res
 **方法**（分析の節）に書くこと:
 
 - 計画: 覚え方（2 水準）× 単語の種類（2 水準）× 遅延（3 水準）の 3 要因混合計画であること．覚え方が被験者間の要因，単語の種類と遅延が被験者内の要因であること．
-- 球面性の補正の方法（anovasan の既定は Greenhouse-Geisser）．
-- 多重比較の調整の方法（anovasan の既定は Shaffer の方法）と有意水準．
-- 使ったソフトウェアとその版（R と anovasan）．
+- 球面性の補正の方法（anovaflow の既定は Greenhouse-Geisser）．
+- 多重比較の調整の方法（anovaflow の既定は Shaffer の方法）と有意水準．
+- 使ったソフトウェアとその版（R と anovaflow）．
 
 **結果**に書くこと:
 
-1. 記述統計: 条件ごとの平均と標準偏差（表か図．`asn_table(res, "desc")`，`asn_fig(res, "desc")`）．
+1. 記述統計: 条件ごとの平均と標準偏差（表か図．`anovaflow_table(res, "desc")`，`anovaflow_fig(res, "desc")`）．
 2. 分散分析: 主効果 3 つ・2 次の交互作用 3 つ・3 次の交互作用 1 つの，**7 つすべて**の統計量．有意でない効果も書きます．交互作用が有意なときの主効果も，解釈はしなくても統計量は書いておくのが一般的です．
 3. 有意な交互作用の分解（単純交互作用・単純主効果）と，水準が 3 つ以上の有意な効果の多重比較．水準が 2 つの効果は，多重比較の代わりに 2 つの平均と差の信頼区間で，向きと大きさを示します．
 4. 統計値は *F*（自由度 1，自由度 2）・*MS*~e~・*p*・効果量（*η*~p~^2^）．補正した自由度は小数のまま書きます．
@@ -122,12 +122,12 @@ res
 ### 数値の取り出し方
 
 ```{r}
-asn_stat(res, "anova/group:word:delay")
-asn_stat(res, "anova/group:word")
-asn_stat(res, "simple/group@word=concrete")
-asn_stat(res, "simple/group@word=abstract")
-asn_stat(res, "desc/group=imagery,word=concrete")
-asn_stat(res, "diff/group@word=concrete/imagery-repetition")
+anovaflow_stat(res, "anova/group:word:delay")
+anovaflow_stat(res, "anova/group:word")
+anovaflow_stat(res, "simple/group@word=concrete")
+anovaflow_stat(res, "simple/group@word=abstract")
+anovaflow_stat(res, "desc/group=imagery,word=concrete")
+anovaflow_stat(res, "diff/group@word=concrete/imagery-repetition")
 ```
 
 最後の 2 つは，水準が 2 つの効果（具体語での覚え方の差）を書くときに使います．
@@ -135,43 +135,43 @@ asn_stat(res, "diff/group@word=concrete/imagery-repetition")
 | ID の形 | 出るもの |
 |---|---|
 | `desc/group=imagery,word=concrete` | その条件の平均と標準偏差．書かない要因（ここでは遅延）は，人ごとにならします |
-| `diff/group@word=concrete` | 2 水準の効果の平均の差と 95% 信頼区間．差は「前の水準 − 後の水準」（ここでは反復 − イメージ）で，`/imagery-repetition` を付けると向きを逆にできます．一覧は `asn_list(res)` |
+| `diff/group@word=concrete` | 2 水準の効果の平均の差と 95% 信頼区間．差は「前の水準 − 後の水準」（ここでは反復 − イメージ）で，`/imagery-repetition` を付けると向きを逆にできます．一覧は `anovaflow_list(res)` |
 
 `diff/` の信頼区間は，その効果の *F* 検定と同じ誤差と自由度から求めています．このため，区間が 0 を含まないことと *p* < .05 は必ず一致します．
 
-R Markdown で書くなら，本文の中に `` `r knitr::inline_expr('asn_stat(res, "anova/group:word")')` `` と書けば数値が入ります．
+R Markdown で書くなら，本文の中に `` `r knitr::inline_expr('anovaflow_stat(res, "anova/group:word")')` `` と書けば数値が入ります．
 
 ### 書き方の例
 
 **方法**
 
-> 再生数について，覚え方（反復・イメージ）× 単語の種類（具体語・抽象語）× 遅延（直後・1 日後・1 週間後）の 3 要因混合計画の分散分析を行った．覚え方は被験者間の要因，単語の種類と遅延は被験者内の要因である．遅延を含む効果は Greenhouse-Geisser の方法で自由度を補正した．多重比較には Shaffer の方法を用い，有意水準は 5% とした．分析には R（バージョン `r getRversion()`）と anovasan（バージョン `r packageVersion("anovasan")`）を用いた．
+> 再生数について，覚え方（反復・イメージ）× 単語の種類（具体語・抽象語）× 遅延（直後・1 日後・1 週間後）の 3 要因混合計画の分散分析を行った．覚え方は被験者間の要因，単語の種類と遅延は被験者内の要因である．遅延を含む効果は Greenhouse-Geisser の方法で自由度を補正した．多重比較には Shaffer の方法を用い，有意水準は 5% とした．分析には R（バージョン `r getRversion()`）と anovaflow（バージョン `r packageVersion("anovaflow")`）を用いた．
 
 **結果**
 
-> 各条件の再生数の平均と標準偏差を表 1 に，分散分析の結果を表 2 に示す．覚え方 × 単語の種類 × 遅延の交互作用は有意でなかった（`r asn_stat(res, "anova/group:word:delay")`）．2 次の交互作用は，覚え方 × 単語の種類（`r asn_stat(res, "anova/group:word")`），覚え方 × 遅延（`r asn_stat(res, "anova/group:delay")`），単語の種類 × 遅延（`r asn_stat(res, "anova/word:delay")`）のいずれも有意であった．主効果も，覚え方（`r asn_stat(res, "anova/group")`），単語の種類（`r asn_stat(res, "anova/word")`），遅延（`r asn_stat(res, "anova/delay")`）のいずれも有意であったが，交互作用が有意であったため，単純主効果を検定した．
+> 各条件の再生数の平均と標準偏差を表 1 に，分散分析の結果を表 2 に示す．覚え方 × 単語の種類 × 遅延の交互作用は有意でなかった（`r anovaflow_stat(res, "anova/group:word:delay")`）．2 次の交互作用は，覚え方 × 単語の種類（`r anovaflow_stat(res, "anova/group:word")`），覚え方 × 遅延（`r anovaflow_stat(res, "anova/group:delay")`），単語の種類 × 遅延（`r anovaflow_stat(res, "anova/word:delay")`）のいずれも有意であった．主効果も，覚え方（`r anovaflow_stat(res, "anova/group")`），単語の種類（`r anovaflow_stat(res, "anova/word")`），遅延（`r anovaflow_stat(res, "anova/delay")`）のいずれも有意であったが，交互作用が有意であったため，単純主効果を検定した．
 >
-> 覚え方の単純主効果は，具体語で有意であり（`r asn_stat(res, "simple/group@word=concrete")`），イメージ群（`r asn_stat(res, "desc/group=imagery,word=concrete")`）の再生数が反復群（`r asn_stat(res, "desc/group=repetition,word=concrete")`）より多かった（`r asn_stat(res, "diff/group@word=concrete/imagery-repetition")`）．抽象語では有意でなかった（`r asn_stat(res, "simple/group@word=abstract")`）．
+> 覚え方の単純主効果は，具体語で有意であり（`r anovaflow_stat(res, "simple/group@word=concrete")`），イメージ群（`r anovaflow_stat(res, "desc/group=imagery,word=concrete")`）の再生数が反復群（`r anovaflow_stat(res, "desc/group=repetition,word=concrete")`）より多かった（`r anovaflow_stat(res, "diff/group@word=concrete/imagery-repetition")`）．抽象語では有意でなかった（`r anovaflow_stat(res, "simple/group@word=abstract")`）．
 >
-> 遅延ごとに見ると，覚え方の単純主効果は直後では有意でなかった（`r asn_stat(res, "simple/group@delay=immediate")`）が，1 日後（`r asn_stat(res, "simple/group@delay=day")`）と 1 週間後（`r asn_stat(res, "simple/group@delay=week")`）では有意であり，イメージ群の再生数が多かった（1 週間後: `r asn_stat(res, "diff/group@delay=week/imagery-repetition")`）．
+> 遅延ごとに見ると，覚え方の単純主効果は直後では有意でなかった（`r anovaflow_stat(res, "simple/group@delay=immediate")`）が，1 日後（`r anovaflow_stat(res, "simple/group@delay=day")`）と 1 週間後（`r anovaflow_stat(res, "simple/group@delay=week")`）では有意であり，イメージ群の再生数が多かった（1 週間後: `r anovaflow_stat(res, "diff/group@delay=week/imagery-repetition")`）．
 >
-> 単語の種類の単純主効果は，どの遅延でも有意であり，具体語と抽象語の差は直後（`r asn_stat(res, "diff/word@delay=immediate")`）より 1 週間後（`r asn_stat(res, "diff/word@delay=week")`）で大きかった．
+> 単語の種類の単純主効果は，どの遅延でも有意であり，具体語と抽象語の差は直後（`r anovaflow_stat(res, "diff/word@delay=immediate")`）より 1 週間後（`r anovaflow_stat(res, "diff/word@delay=week")`）で大きかった．
 
 2 次の交互作用が 3 つとも有意なので，この例は 3 つとも分解して書いています．仮説に関わる交互作用（例: 覚え方 × 単語の種類）を中心に書き，残りは表に任せる形もあります．
 
 ## 5. 表と図
 
 ```{r}
-asn_table(res, "desc")
+anovaflow_table(res, "desc")
 ```
 
 ```{r, fig.alt = "遅延ごとの再生数の平均を，覚え方で線を分け，単語の種類ごとにパネルを分けた図．"}
-asn_fig(res, "desc", fig_x = delay, fig_trace = group, fig_panel = word)
+anovaflow_fig(res, "desc", fig_x = delay, fig_trace = group, fig_panel = word)
 ```
 
 ## 自分のデータで使うとき
 
 ```{r, eval = FALSE}
-res <- anovasan(mydata, dv = 従属変数の名前, between = 群の列, within = 最初の条件の列:最後の条件の列,
+res <- anovaflow(mydata, dv = 従属変数の名前, between = 群の列, within = 最初の条件の列:最後の条件の列,
                 id = 番号の列, within_names = c("要因1の名前", "要因2の名前"))
 ```

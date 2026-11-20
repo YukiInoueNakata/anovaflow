@@ -8,7 +8,7 @@ for (nm in c("ABs", "AsB", "AsBC_unbal", "ABsC", "sAB")) for (ss_type in c(3, 2)
     case <- ref[[nm]]
     d <- case$data
     within_levels <- lapply(stats::setNames(case$within, case$within), function(f) levels(d[[f]]))
-    got <- anovasan:::.asn_anova_core(d, id = "s", dv = "y", between = case$between, within_levels = within_levels,
+    got <- anovaflow:::.anovaflow_anova_core(d, id = "s", dv = "y", between = case$between, within_levels = within_levels,
                                       type = ss_type)
     got <- got[got$type == "effect", ]
 
@@ -36,7 +36,7 @@ for (nm in c("ABs", "AsB", "ABsC", "ABsCD", "sAB")) {
     case <- ref[[nm]]
     d <- case$data
     wl <- lapply(stats::setNames(case$within, case$within), function(f) levels(d[[f]]))
-    got <- anovasan:::.asn_anova_core(d, "s", "y", case$between, wl, measured = case$geta_measured)
+    got <- anovaflow:::.anovaflow_anova_core(d, "s", "y", case$between, wl, measured = case$geta_measured)
     got <- got[got$type == "effect", ]
     a <- suppressMessages(afex::aov_ez(
       id = "s", dv = "y", data = d,

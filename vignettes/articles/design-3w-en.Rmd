@@ -4,7 +4,7 @@ title: "Three-way within-subjects design"
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 3.5)
-options(anovasan.lang = "en", anovasan.hint_cind_shown = TRUE)
+options(anovaflow.lang = "en", anovaflow.hint_cind_shown = TRUE)
 ```
 
 ## When to use it
@@ -13,26 +13,26 @@ Use this design when you measure **the same people** in every condition made by 
 
 Example: showing color words (for example, "red") printed in colored letters, and measuring reaction times for a task of reading the word aloud and a task of naming the color of the letters (the Stroop task). All 16 people take part in the 2 × 2 × 2 = 8 conditions of match between word and color (congruent, incongruent) × task (reading, color naming) × responding hand (right, left).
 
-If the three-way interaction is significant, anovasan automatically breaks it down in the order simple interactions → simple simple effects (the idea is the same as in the [three-way between-subjects design](design-3b-en.html)).
+If the three-way interaction is significant, anovaflow automatically breaks it down in the order simple interactions → simple simple effects (the idea is the same as in the [three-way between-subjects design](design-3b-en.html)).
 
 ## Getting ready
 
 ```{r}
-library(anovasan)
+library(anovaflow)
 ```
 
 ## The example data
 
 ```{r}
-head(asn_within3)
+head(anovaflow_within3)
 ```
 
-`asn_within3` is made-up practice data. Each row is one person, and the reaction times (milliseconds) in the 8 conditions are lined up side by side. The column names have the form **"match_task_hand"** (for example, `incongruent_name_left` means "incongruent, color naming, left hand").
+`anovaflow_within3` is made-up practice data. Each row is one person, and the reaction times (milliseconds) in the 8 conditions are lined up side by side. The column names have the form **"match_task_hand"** (for example, `incongruent_name_left` means "incongruent, color naming, left hand").
 
 ## 1. Check the data
 
 ```{r}
-asn_check(asn_within3, within = -id, id = id, within_names = c("match", "task", "hand"))
+anovaflow_check(anovaflow_within3, within = -id, id = id, within_names = c("match", "task", "hand"))
 ```
 
 | What you wrote | Meaning |
@@ -46,7 +46,7 @@ Under "Columns and conditions", check that the 8 columns are assigned correctly.
 ## 2. Run the analysis
 
 ```{r}
-res <- anovasan(asn_within3, dv = rt, within = -id, id = id, within_names = c("match", "task", "hand"))
+res <- anovaflow(anovaflow_within3, dv = rt, within = -id, id = id, within_names = c("match", "task", "hand"))
 ```
 
 `dv = rt` is the name given to the dependent variable (rt stands for reaction time).
@@ -67,21 +67,21 @@ res
 ## 4. Write it in your paper
 
 ```{r}
-asn_stat(res, "anova/match:task:hand")
-asn_stat(res, "simple/match@task=read,hand=right")
-asn_stat(res, "simple/match@task=read,hand=left")
+anovaflow_stat(res, "anova/match:task:hand")
+anovaflow_stat(res, "simple/match@task=read,hand=right")
+anovaflow_stat(res, "simple/match@task=read,hand=left")
 ```
 
-> The three-way interaction of match, task, and hand was significant, `r asn_stat(res, "anova/match:task:hand")`. In the reading task, the effect of match was significant when participants responded with the right hand, `r asn_stat(res, "simple/match@task=read,hand=right")`, but not with the left hand, `r asn_stat(res, "simple/match@task=read,hand=left")`.
+> The three-way interaction of match, task, and hand was significant, `r anovaflow_stat(res, "anova/match:task:hand")`. In the reading task, the effect of match was significant when participants responded with the right hand, `r anovaflow_stat(res, "simple/match@task=read,hand=right")`, but not with the left hand, `r anovaflow_stat(res, "simple/match@task=read,hand=left")`.
 
 ## 5. Tables and figures
 
 ```{r}
-asn_table(res, "desc")
+anovaflow_table(res, "desc")
 ```
 
 ```{r, fig.alt = "Figure showing the mean reaction time for each task, with separate lines for congruent and incongruent and separate panels for each hand."}
-asn_fig(res, "desc", fig_x = task, fig_trace = match, fig_panel = hand, error = "cind")
+anovaflow_fig(res, "desc", fig_x = task, fig_trace = match, fig_panel = hand, error = "cind")
 ```
 
 ## Using your own data
@@ -89,7 +89,7 @@ asn_fig(res, "desc", fig_x = task, fig_trace = match, fig_panel = hand, error = 
 Name your columns in the form "level of factor 1_level of factor 2_level of factor 3".
 
 ```{r, eval = FALSE}
-res <- anovasan(mydata, dv = dv_name, within = -id_column, id = id_column,
+res <- anovaflow(mydata, dv = dv_name, within = -id_column, id = id_column,
                 within_names = c("factor1_name", "factor2_name", "factor3_name"))
 ```
 
