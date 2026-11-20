@@ -1,0 +1,20 @@
+{
+ "alt": "2 要因の被験者内計画の結果を読む順番．何を確かめたかったかを決め，交互作用が有意なら単純主効果から多重比較（2 水準なら平均の差）へ，有意でなければ主効果から多重比較（2 水準なら平均の差）へ進む．",
+ "rows": [
+  [
+   {"id": "s", "kind": "start", "lines": ["0. 何を確かめたかったか", "例: 時間が経って忘れる程度は単語の種類で違うか → 交互作用を見る"]}
+  ],
+  [
+   {"id": "q", "kind": "q", "w": 420, "lines": ["1. 交互作用は有意か", "`anova/word:delay`"]}
+  ],
+  [
+   {"id": "l2", "col": "l", "kind": "step", "lines": ["2. 単純主効果", "単語の種類ごとの遅延の効果", "`simple/delay@word=concrete`", "`simple/delay@word=abstract`", "遅延ごとの単語の種類の差", "`simple/word@delay=week など`"]},
+   {"id": "r2", "col": "r", "kind": "step", "lines": ["2. 主効果", "もう一方の要因をならした効果", "`anova/word`", "`anova/delay`"]}
+  ],
+  [
+   {"id": "l3", "col": "l", "kind": "step", "lines": ["3. 多重比較・平均の差", "有意な単純主効果で，水準が 3 つ以上", "`mc/delay@word=abstract など`", "水準が 2 つなら，平均の差と 95% CI", "`diff/word@delay=week など`"]},
+   {"id": "r3", "col": "r", "kind": "step", "lines": ["3. 多重比較・平均の差", "有意な主効果で，水準が 3 つ以上", "`mc/delay`", "水準が 2 つなら，平均の差と 95% CI", "`diff/word`"]}
+  ]
+ ],
+ "edges": [["s", "q", null], ["q", "l2", "有意"], ["q", "r2", "有意でない"], ["l2", "l3", null], ["r2", "r3", null]]
+}

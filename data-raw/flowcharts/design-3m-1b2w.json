@@ -1,0 +1,32 @@
+{
+ "alt": "3 要因の混合計画（被験者間 1 × 被験者内 2）の結果を読む順番．3 次の交互作用が有意なら単純交互作用から単純単純主効果，多重比較へ．有意でなければ 2 次の交互作用を 2 要因と同じ流れで見る．",
+ "rows": [
+  [
+   {"id": "s", "kind": "start", "lines": ["0. 何を確かめたかったか", "例: イメージの効果は単語の種類と時間の組み合わせで違うか"]}
+  ],
+  [
+   {"id": "q", "kind": "q", "w": 440, "lines": ["1. 3 次の交互作用は有意か", "`anova/group:word:delay`"]}
+  ],
+  [
+   {"id": "l2", "col": "l", "kind": "step", "lines": ["2. 単純交互作用", "1 つの要因の水準ごとの 2 次の交互作用", "`simple/group:delay@word=concrete`", "など"]},
+   {"id": "r2", "col": "r", "kind": "q", "w": 340, "lines": ["2. 2 次の交互作用は有意か", "`anova/group:word`", "など 3 つ"]}
+  ],
+  [
+   {"id": "l3", "col": "l", "kind": "step", "lines": ["3. 単純単純主効果", "有意な単純交互作用をさらに分ける", "`simple/delay@group=imagery,word=concrete`", "など"]},
+   {"id": "r3", "col": "r", "kind": "step", "lines": ["3. 2 要因と同じ流れ", "有意な交互作用は単純主効果へ", "`simple/group@word=concrete`", "交互作用に入っていない要因は主効果"]}
+  ],
+  [
+   {"id": "l4", "col": "l", "kind": "step", "lines": ["4. 多重比較", "有意で，水準が 3 つ以上", "`mc/delay@group=imagery,word=concrete`"]},
+   {"id": "r4", "col": "r", "kind": "step", "lines": ["4. 多重比較", "有意で，水準が 3 つ以上", "`mc/delay@group=imagery`"]}
+  ]
+ ],
+ "edges": [
+  ["s", "q", null],
+  ["q", "l2", "有意"],
+  ["q", "r2", "有意でない"],
+  ["l2", "l3", null],
+  ["l3", "l4", null],
+  ["r2", "r3", null],
+  ["r3", "r4", null]
+ ]
+}

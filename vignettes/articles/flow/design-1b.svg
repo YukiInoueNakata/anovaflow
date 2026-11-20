@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 383" width="760" height="383" role="img" aria-label="1 要因の被験者間計画の結果を読む順番．何を確かめたかったかを決め，主効果が有意で水準が 3 つ以上なら多重比較へ進む．有意でなければそこで終わる．">
+<title>1 要因の被験者間計画の結果を読む順番．何を確かめたかったかを決め，主効果が有意で水準が 3 つ以上なら多重比較へ進む．有意でなければそこで終わる．</title>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5a70"/></marker></defs>
+<rect x="0" y="0" width="760" height="383" rx="10" fill="#ffffff"/>
+<path d="M380.0,82.0 L380.0,126.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<path d="M380.0,192.0 L380.0,212.7 L193.8,212.7 L193.8,236.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<rect x="264.9" y="200.7" width="44" height="24" rx="5" fill="#dbeedd"/>
+<text x="286.9" y="217.7" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="14" font-weight="bold" fill="#1d5a2a">有意</text>
+<path d="M380.0,192.0 L380.0,212.7 L566.2,212.7 L566.2,236.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<rect x="428.6" y="200.7" width="89" height="24" rx="5" fill="#e6e6e6"/>
+<text x="473.1" y="217.7" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="14" font-weight="bold" fill="#333">有意でない</text>
+<rect x="100.0" y="18.0" width="560" height="64" rx="7" fill="#fff8e1" stroke="#d9b54a" stroke-width="1.4"/>
+<text x="380.0" y="44.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">0. 何を確かめたかったか</text>
+<text x="380.0" y="65.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">例: 教え方によって得点が違うか → 主効果を見る</text>
+<polygon points="186.0,128 574.0,128 590.0,160.0 574.0,192 186.0,192 170.0,160.0" fill="#eef3fb" stroke="#3d5a80" stroke-width="1.8"/>
+<text x="380.0" y="154.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">1. 主効果は有意か</text>
+<text x="380.0" y="175.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">anova/method</text>
+<rect x="13.8" y="238.0" width="360" height="127" rx="7" fill="#f6f8fb" stroke="#8a9bb3" stroke-width="1.4"/>
+<text x="193.8" y="264.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">2. 多重比較</text>
+<text x="193.8" y="285.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">水準が 3 つ以上のとき</text>
+<text x="193.8" y="306.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">mc/method</text>
+<text x="193.8" y="327.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">水準が 2 つなら多重比較は要らない</text>
+<text x="193.8" y="348.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">平均（desc/）と差の CI（diff/）で書く</text>
+<rect x="386.2" y="238.0" width="360" height="85" rx="7" fill="#f6f8fb" stroke="#8a9bb3" stroke-width="1.4"/>
+<text x="566.2" y="264.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">ここで終わる</text>
+<text x="566.2" y="285.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">「差があるとは言えない」と書く</text>
+<text x="566.2" y="306.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">多重比較には進まない</text>
+</svg>

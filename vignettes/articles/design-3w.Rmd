@@ -1,5 +1,7 @@
 ---
 title: "3 要因の被験者内計画"
+resource_files:
+  - flow/design-3w.svg
 ---
 
 ```{r setup, include = FALSE}
@@ -53,6 +55,36 @@ res <- anovasan(asn_within3, dv = rt, within = -id, id = id, within_names = c("m
 
 ## 3. 結果を読む
 
+### 読む順番
+
+anovasan は，分散分析の後の検定（単純交互作用・単純単純主効果・単純主効果）をまとめて出します．全部を読む必要はありません．次の順に，枝を 1 本だけたどります．
+
+```{r flow, echo = FALSE, out.width = "100%", fig.alt = "3 要因の被験者内計画の結果を読む順番．何を確かめたかったかを決め，3 次の交互作用が有意なら単純交互作用から単純単純主効果へ，有意でなければ 2 次の交互作用と主効果を 2 要因と同じように見る．どの要因も 2 水準なので多重比較は要らない．"}
+knitr::include_graphics("flow/design-3w.svg")
+```
+
+- 3 次の交互作用が有意でないことは，「一致 × 課題の効果が手で違わない」ことの証拠にはなりません．
+- 単純交互作用は，3 つの要因のどれで分けるかで 3 通りあります（手ごと・課題ごと・一致ごと）．anovasan は 3 通りとも計算します．仮説に近い分け方を 1 つ選んで読みます．この例では「手ごとの一致 × 課題」を読みます．
+- この例はどの要因も 2 水準なので，多重比較は要りません．単純単純主効果が有意なら，それで「どちらが長いか」まで分かります．報告には，2 つの平均（`desc/`）と，平均の差とその 95% 信頼区間（`diff/`）を添えます．3 水準以上の要因があれば，[3 要因の被験者間計画](design-3b.html)と同じく多重比較に進みます．
+- 自分の結果の ID は `asn_list(res)` で一覧できます．
+
+::: {.asn-policy}
+**研究室や指導教員によって方針が分かれる所**（迷ったら指導教員に確かめてください）
+
+- **高次の交互作用が有意なとき，それに含まれる 2 次の交互作用や主効果を解釈するか**．3 次の交互作用があると，2 次の交互作用や主効果は「残りの要因をならした効果」なので意味が薄れます．解釈はしないことが多いですが，統計量は報告しておくのが一般的です（下の書き方の例）．
+- **後の検定に進む基準**．anovasan の既定は *p* < .05，ANOVA君の既定は *p* < .10 です（`post_alpha = .10` で ANOVA君と同じになります）．
+:::
+
+### よくある困りごと: 3 次の交互作用は有意なのに，単純交互作用がどれも有意でない
+
+おかしな結果ではありません．3 次の交互作用は「2 要因の交互作用の**違い**」を調べ，単純交互作用は 3 つ目の要因の水準ごとの 2 要因の交互作用を 1 つずつ調べます．例: 右手では一致 × 課題の交互作用が弱い正の向き，左手では弱い逆の向き．どちらの水準でも交互作用が弱く，向きが逆なら，1 つずつは有意にならず，違いだけが有意になることがあります．
+
+- 結果をそのまま書きます（「3 要因の交互作用は有意であったが，単純交互作用はいずれの水準でも有意でなかった」）．単純単純主効果には進みません（anovasan も計算しません）．
+- 図を付けて，「3 つ目の要因の水準によって組み合わせの効果の現れ方が違った」ことを読み手が見られるようにします．考察で言えるのはそこまでです．
+- 2 次の交互作用が有意なのに単純主効果がどれも有意でないことも，同じ理由で起こります（[2 要因の混合計画](design-2m.html)の「よくある困りごと」）．
+
+### この例の出力
+
 ```{r}
 res
 ```
@@ -60,19 +92,65 @@ res
 1. **分散分析表**: `match × task × hand`（3 要因の交互作用）が有意です．
 2. **球面性**: この例は 3 つの要因がすべて 2 水準なので，球面性の補正は要りません（各効果の行のイプシロンがすべて 1．1 行目の `Global` は被験者内の条件全体についての参考の検定）．
 3. **単純主効果と交互作用の分解**:
-    - `match × task` の行（`at` が `hand = right`・`hand = left`）が単純交互作用です．
+    - `match × task` の行（`at` が `hand = right`・`hand = left`）が単純交互作用です．どちらの手でも有意で，左手のほうが大きく出ています．3 次の交互作用は，この大きさの違いを表しています．
     - その下の `match` の行（`at` が `task = read,hand = left` など）が単純単純主効果です．左手で音読するときだけ，一致・不一致の差が有意でありません．
 4. **多重比較**: どの要因も 2 水準なので，多重比較は要りません（単純単純主効果がそのまま 2 つの条件の比較になります）．
 
-## 4. 論文の本文に書く
+## 4. 論文に書く
+
+### 何を書くか
+
+**方法**（分析の節）に書くこと:
+
+- 計画: 一致（2 水準）× 課題（2 水準）× 手（2 水準）の 3 要因被験者内計画であること．
+- 球面性の補正の方法（anovasan の既定は Greenhouse-Geisser）．この例はすべて 2 水準なので補正は効きませんが，3 水準以上の要因があれば書きます．
+- 多重比較をしたなら，その調整の方法（anovasan の既定は Shaffer の方法）と有意水準．
+- 使ったソフトウェアとその版（R と anovasan）．
+
+**結果**に書くこと:
+
+1. 記述統計: 条件ごとの平均と標準偏差（表か図．`asn_table(res, "desc")`，`asn_fig(res, "desc")`）．
+2. 分散分析: 3 つの主効果・3 つの 2 次の交互作用・3 次の交互作用の **7 つすべて**の統計量．有意でない効果も書きます．3 次の交互作用が有意なときの 2 次の交互作用や主効果も，解釈はしなくても統計量は書いておくのが一般的です．
+3. 3 次の交互作用が有意なら単純交互作用，有意な単純交互作用の中で単純単純主効果．水準が 2 つの効果は，2 つの平均と差の信頼区間で，向きと大きさを示します．
+4. 統計値は *F*（自由度 1，自由度 2）・*MS*~e~・*p*・効果量（*η*~p~^2^）．
+
+本文には全部の数値を並べず，分散分析表と記述統計の表を付けて，本文では大事な効果を述べる形もよく使われます．球面性の検定の値や，分散分析表の `Global` の行は，書かないことが多いです．
+
+### 数値の取り出し方
 
 ```{r}
 asn_stat(res, "anova/match:task:hand")
+asn_stat(res, "simple/match:task@hand=right")
 asn_stat(res, "simple/match@task=read,hand=right")
 asn_stat(res, "simple/match@task=read,hand=left")
+asn_stat(res, "desc/match=incongruent,task=read,hand=right")
+asn_stat(res, "diff/match@task=read,hand=right/incongruent-congruent")
 ```
 
-> 一致・課題・手の 3 要因の交互作用が有意であった（`r asn_stat(res, "anova/match:task:hand")`）．音読課題では，右手で答えたときは一致の効果が有意であった（`r asn_stat(res, "simple/match@task=read,hand=right")`）が，左手では有意でなかった（`r asn_stat(res, "simple/match@task=read,hand=left")`）．
+| ID の形 | 出るもの |
+|---|---|
+| `desc/match=incongruent,task=read,hand=right` | その条件の平均と標準偏差．書かない要因は，人ごとにならします（`desc/match=incongruent` なら不一致の 4 条件の平均） |
+| `diff/match@task=read,hand=right` | 2 水準の効果の平均の差と 95% 信頼区間．差は「前の水準 − 後の水準」で，`/incongruent-congruent` を付けると向きを逆にできます．一覧は `asn_list(res)` |
+
+`diff/` の信頼区間は，その効果の *F* 検定と同じ誤差と自由度から求めています．このため，区間が 0 を含まないことと *p* < .05 は必ず一致します．
+
+R Markdown で書くなら，本文の中に `` `r knitr::inline_expr('asn_stat(res, "anova/match:task:hand")')` `` と書けば数値が入ります．手で写さないので，写し間違いが起きません．
+
+### 書き方の例
+
+**方法**
+
+> 反応時間について，一致（一致・不一致）× 課題（音読・色名）× 手（右・左）の 3 要因被験者内計画の分散分析を行った．有意水準は 5% とした．分析には R（バージョン `r getRversion()`）と anovasan（バージョン `r packageVersion("anovasan")`）を用いた．
+
+**結果**
+
+> 各条件の反応時間の平均と標準偏差を表 1 に示す．分散分析の結果，3 要因の交互作用が有意であった（`r asn_stat(res, "anova/match:task:hand")`）．一致の主効果（`r asn_stat(res, "anova/match")`），課題の主効果（`r asn_stat(res, "anova/task")`），手の主効果（`r asn_stat(res, "anova/hand")`），一致と課題の交互作用（`r asn_stat(res, "anova/match:task")`），課題と手の交互作用（`r asn_stat(res, "anova/task:hand")`）も有意であった．一致と手の交互作用は有意でなかった（`r asn_stat(res, "anova/match:hand")`）．3 要因の交互作用が有意であったため，手ごとに一致と課題の単純交互作用を検定した．
+>
+> 単純交互作用は，右手（`r asn_stat(res, "simple/match:task@hand=right")`）でも左手（`r asn_stat(res, "simple/match:task@hand=left")`）でも有意であり，左手のほうが大きかった．そこで手と課題の組み合わせごとに，一致の単純単純主効果を検定した．色名課題では，右手（`r asn_stat(res, "simple/match@task=name,hand=right")`）でも左手（`r asn_stat(res, "simple/match@task=name,hand=left")`）でも一致の効果が有意であった．音読課題では，右手では有意であった（`r asn_stat(res, "simple/match@task=read,hand=right")`）が，左手では有意でなかった（`r asn_stat(res, "simple/match@task=read,hand=left")`）．
+>
+> 右手の音読課題では，不一致の反応時間（`r asn_stat(res, "desc/match=incongruent,task=read,hand=right")`）が一致（`r asn_stat(res, "desc/match=congruent,task=read,hand=right")`）より長かった（`r asn_stat(res, "diff/match@task=read,hand=right/incongruent-congruent")`）．
+
+最後の段落は，水準が 2 つの効果の向きと大きさの書き方の例です．多重比較の代わりに，2 つの平均と差の信頼区間を添えています．
 
 ## 5. 表と図
 

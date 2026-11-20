@@ -1,0 +1,20 @@
+{
+ "alt": "2 要因の被験者間計画の結果を読む順番．何を確かめたかったかを決め，交互作用が有意なら単純主効果から多重比較（2 水準なら平均の差）へ，有意でなければ主効果から多重比較（2 水準なら平均の差）へ進む．",
+ "rows": [
+  [
+   {"id": "s", "kind": "start", "lines": ["0. 何を確かめたかったか", "例: フィードバックの効き方は教え方で違うか → 交互作用を見る"]}
+  ],
+  [
+   {"id": "q", "kind": "q", "w": 420, "lines": ["1. 交互作用は有意か", "`anova/method:feedback`"]}
+  ],
+  [
+   {"id": "l2", "col": "l", "kind": "step", "lines": ["2. 単純主効果", "教え方ごとのフィードバックの効果", "`simple/feedback@method=self など`", "フィードバックの有無ごとの教え方の効果", "`simple/method@feedback=yes など`"]},
+   {"id": "r2", "col": "r", "kind": "step", "lines": ["2. 主効果", "もう一方の要因をならした効果", "`anova/method`", "`anova/feedback`"]}
+  ],
+  [
+   {"id": "l3", "col": "l", "kind": "step", "lines": ["3. 多重比較・平均の差", "有意な単純主効果で，水準が 3 つ以上", "`mc/method@feedback=yes`", "水準が 2 つなら，平均の差と 95% CI", "`diff/feedback@method=self`"]},
+   {"id": "r3", "col": "r", "kind": "step", "lines": ["3. 多重比較・平均の差", "有意な主効果で，水準が 3 つ以上", "`mc/method`", "水準が 2 つなら，平均の差と 95% CI", "`diff/feedback`"]}
+  ]
+ ],
+ "edges": [["s", "q", null], ["q", "l2", "有意"], ["q", "r2", "有意でない"], ["l2", "l3", null], ["r2", "r3", null]]
+}
