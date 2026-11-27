@@ -4,7 +4,7 @@ This file explains the R package **anovaflow** to an AI assistant (ChatGPT, Clau
 
 ## What the package does
 
-anovaflow runs analyses of variance (between-subjects, within-subjects/repeated measures and mixed designs, any number of factors) in the style of ANOVA-kun (anovakun) by Ryuta Iseki. One call to `anovaflow()` gives descriptive statistics, the ANOVA table, simple effects (and simple interactions / simple simple effects for higher-order interactions) and multiple comparisons. Results are addressed by IDs and turned into APA-style statistics for the text (`anovaflow_stat()`), tables (`anovaflow_table()`, gt), figures (`anovaflow_fig()`, ggplot2) and Word/Excel/image files (`anovaflow_save()`). The computations are written independently from published formulas (no ANOVA-kun code).
+anovaflow runs analyses of variance (between-subjects, within-subjects/repeated measures and mixed designs, any number of factors). One call to `anovaflow()` gives descriptive statistics, the ANOVA table, simple effects (and simple interactions / simple simple effects for higher-order interactions) and multiple comparisons. Results are addressed by IDs and turned into APA-style statistics for the text (`anovaflow_stat()`), tables (`anovaflow_table()`, gt), figures (`anovaflow_fig()`, ggplot2) and Word/Excel/image files (`anovaflow_save()`). The computations are written independently from published formulas.
 
 Install: `install.packages("remotes"); remotes::install_github("YukiInoueNakata/anovaflow")`. Optional packages for writing files: officer, zip, xml2 (Word), openxlsx2 (Excel), svglite (SVG, editable figures in Office), webshot2 (tables as PNG). Load with `library(anovaflow)`.
 
@@ -76,11 +76,11 @@ Printing `res` shows: descriptive statistics (n, mean, sd), the ANOVA table (SS,
 | within_levels | NULL | list of level names per factor; columns are assigned in order (last factor varies fastest) |
 | type | 3 | sums of squares type (3 or 2) |
 | measured | NULL | measured (not manipulated) factors, for generalized eta squared |
-| post_alpha | .05 | follow-up tests are run for effects with p below this (ANOVA-kun: .10). `1` runs them for all effects |
+| post_alpha | .05 | follow-up tests are run for effects with p below this. `1` runs them for all effects |
 | posthoc | "shaffer" | "holm", "bonferroni", "none" |
 | posthoc_welch | NULL | Welch-type comparisons; NULL follows `check` |
-| sphericity | "gg" | correction for within effects: "gg" (always Greenhouse-Geisser), "none" (ANOVA-kun default), "hf", "cm", "lb", "auto_gg" |
-| sph_test | "mauchly" | or "mendoza" (ANOVA-kun default) |
+| sphericity | "gg" | correction for within effects: "gg" (always Greenhouse-Geisser), "none" (no correction), "hf", "cm", "lb", "auto_gg" |
+| sph_test | "mauchly" | or "mendoza" (Mendoza's multisample test) |
 | sph_alpha | .05 | threshold for "auto_gg" |
 | check | FALSE | TRUE shows assumption checks and uses Welch-type comparisons when Brown-Forsythe p < .05 |
 | error_term | "auto" | error for simple effects in between-only designs: "auto" (overall) or "subset" |
@@ -91,7 +91,6 @@ Printing `res` shows: descriptive statistics (n, mean, sd), the ANOVA table (SS,
 | labels | NULL | label dictionary (see below) |
 | lang | R's language | "ja" or "en" for tables, figures and reports; also `options(anovaflow.lang = )` |
 
-Defaults that differ from ANOVA-kun: `post_alpha = .05` (.10), `sphericity = "gg"` ("none"), `sph_test = "mauchly"` ("mendoza"). Same as ANOVA-kun: `post_alpha = .10, sphericity = "none", sph_test = "mendoza"`.
 
 Participants with any missing value of a dependent variable are excluded from that dependent variable's analysis (listed in `res$results$<dv>$excluded`).
 

@@ -14,7 +14,7 @@ options(anovaflow.lang = "en", anovaflow.hint_cind_shown = TRUE)
 
 ## What anovaflow can do
 
-anovaflow is a package for running the **analysis of variance** (ANOVA), which is widely used in psychology experiments and surveys, in R. It is modelled on the output and ease of use of "ANOVA-kun" (anovakun, <https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>) by Ryuta Iseki. (The computations are written independently from the formulas in published papers, and no code from ANOVA-kun is included.)
+anovaflow is a package for running the **analysis of variance** (ANOVA), which is widely used in psychology experiments and surveys, in R. The computations are written from the formulas in published papers.
 
 With a single command, it does all of the following:
 
@@ -169,12 +169,10 @@ mydata <- read.csv("mydata.csv")
 
 3. Look at "Using your own data" on the page for your design, replace the column names with your own, and run it.
 
-## Differences from ANOVA-kun
+## Main default settings
 
-The numbers are checked by tests that compare them with ANOVA-kun. Some of the default settings are different.
-
-- The threshold for going on to follow-up tests is *p* < .05 (in ANOVA-kun it is *p* < .10). With `post_alpha = .10` it is the same.
-- The default correction for sphericity is always Greenhouse-Geisser (ANOVA-kun applies no correction). With `sphericity = "none"` it is the same. The default test of sphericity is Mauchly's test (in ANOVA-kun it is Mendoza's test). With `sph_test = "mendoza"` it is the same.
-- In Mendoza's multisample sphericity test, when the group sizes are unequal, anovaflow computes it exactly as in the formulas of the paper, so the values may differ.
+- The threshold for going on to follow-up tests is *p* < .05 (change it with `post_alpha`).
+- The correction for sphericity is always Greenhouse-Geisser (no correction with `sphericity = "none"`). The test of sphericity is Mauchly's test (Mendoza's multisample test with `sph_test = "mendoza"`).
+- In Mendoza's multisample sphericity test, anovaflow follows the formulas of the paper also when the group sizes are unequal.
 - Interactions of three or more factors are also decomposed automatically, down to simple interactions, simple simple effects and multiple comparisons.
 - The automatic follow-up tests are an exploratory decomposition, and the error rate across the whole family of tests is not controlled. If needed, correct the raw *p* values of the results with `p.adjust()`.

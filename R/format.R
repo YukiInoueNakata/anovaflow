@@ -51,7 +51,7 @@
   s
 }
 
-# t 検定の 1 行（t は絶対値．原版と同じ．調整済みの p を添える）
+# t 検定の 1 行（t は絶対値．調整済みの p を添える）
 .anovaflow_fmt_t <- function(t, df, p_adj, style = "markdown") {
   sprintf("%s(%s) = %.2f, %s %s", .anovaflow_sym("t", style), .anovaflow_fmt_df(df), abs(t), .anovaflow_sym("p_adj", style),
           .anovaflow_fmt_p(p_adj))

@@ -15,7 +15,7 @@ library(anovaflow)
 
 Data for an analysis of variance come in two broad shapes. anovaflow accepts both, and for the same data it returns the same results.
 
-- **Wide**: one row is one person. The within-subjects conditions (e.g., pretest, posttest, follow-up) are laid out as columns. Because each person fits on one row, the data are easy to enter and to look over, and this is the same shape as in Excel, SPSS and ANOVA-kun. It is the default in anovaflow.
+- **Wide**: one row is one person. The within-subjects conditions (e.g., pretest, posttest, follow-up) are laid out as columns. Because each person fits on one row, the data are easy to enter and to look over, and this is the same shape as in Excel and SPSS. It is the default in anovaflow.
 - **Long**: one row is "one person x one condition". Participant, condition and score are each a column. Adding conditions does not add columns, and this is the shape used by the tidyverse, ggplot2, afex and mixed models (it is also called tidy data).
 
 In a design with only between-subjects factors (each person is measured only once), one row is one person, so there is no difference between wide and long.

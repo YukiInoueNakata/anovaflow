@@ -2,8 +2,8 @@
 
 #' Factorial ANOVA with automatic follow-up tests
 #'
-#' Runs a between-, within- or mixed-design analysis of variance in the style of
-#' ANOVA-kun (anovakun), with automatic simple-effect tests, decomposition of
+#' Runs a between-, within- or mixed-design analysis of variance with automatic
+#' simple-effect tests, decomposition of
 #' higher-order interactions and multiple comparisons, and returns tidy results
 #' that can be listed and extracted by ID.
 #'
@@ -30,11 +30,10 @@
 #' @param posthoc_welch Use Welch-type statistics in multiple comparisons. `NULL` follows `check`.
 #' @param sphericity Sphericity correction: `"gg"` (default; Greenhouse-Geisser for every within-subject
 #'   effect), `"none"`, `"hf"`, `"cm"`, `"lb"` or `"auto_gg"` (GG only when the sphericity test has
-#'   p < `sph_alpha`). anovakun's default corresponds to `"none"`.
+#'   p < `sph_alpha`).
 #' @param sph_test Sphericity test: `"mauchly"` (default) or `"mendoza"` (Mendoza's multisample
-#'   test, anovakun's default).
-#' @param sph_alpha Threshold of the sphericity test for `sphericity = "auto_gg"` (default .05;
-#'   anovakun's `auto = TRUE` uses .10).
+#'   test).
+#' @param sph_alpha Threshold of the sphericity test for `sphericity = "auto_gg"` (default .05).
 #' @param check If `TRUE`, assumptions are shown and acted upon (Welch-type comparisons when the
 #'   Brown-Forsythe test has p < .05). The sphericity correction is set by `sphericity`.
 #' @param error_term `"auto"` (overall error in between-only designs) or `"subset"`.
@@ -81,7 +80,7 @@ anovaflow <- function(data, dv = NULL, between = NULL, within = NULL, id = NULL,
                         na_strings = na_strings, decimal_mark = decimal_mark, big_mark = big_mark)
   guess <- .anovaflow_guess_note(input, .anovaflow_lang(lang))   # within_names を省いて仮の名前を付けたら知らせて進める
   if (!is.null(guess)) message(guess)
-  # 数値にできなかった値（原版と同じく欠損とみなす）
+  # 数値にできなかった値（欠損とみなす）
   cv <- input$conversions
   if (!is.null(cv)) {
     bad <- cv[cv$kind %in% c("non_numeric", "comma_ambiguous"), ]

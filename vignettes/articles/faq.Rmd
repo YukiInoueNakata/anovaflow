@@ -194,18 +194,18 @@ res_all <- anovaflow(anovaflow_example, dv = score, between = group, within = pr
                     within_names = "time", post_alpha = 1)
 ```
 
-### ANOVA君と同じ設定にしたい
+### 下位検定の基準や球面性の扱いを変えたい
 
 ```{r, eval = FALSE}
-res_ak <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
-                   within_names = "time", post_alpha = .10, sphericity = "none", sph_test = "mendoza")
+res2 <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
+                  within_names = "time", post_alpha = .10, sphericity = "none", sph_test = "mendoza")
 ```
 
-| 引数 | anovaflow の既定 | ANOVA君の既定 |
+| 引数 | 既定 | ほかの選び方の例 |
 |---|---|---|
-| `post_alpha` | .05 | .10 |
+| `post_alpha`（下位検定に進む基準） | .05 | .10 |
 | `sphericity`（球面性の補正） | `"gg"`（いつも Greenhouse-Geisser） | `"none"`（補正しない） |
-| `sph_test`（球面性の検定） | `"mauchly"` | `"mendoza"` |
+| `sph_test`（球面性の検定） | `"mauchly"` | `"mendoza"`（Mendoza の多標本の検定） |
 
 ### 自由度が 1.73 のような小数になっている
 

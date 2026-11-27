@@ -1,5 +1,5 @@
 Package: anovaflow
-Title: Factorial ANOVA with Automatic Follow-Up Tests in the Style of 'anovakun'
+Title: Factorial ANOVA with Automatic Follow-Up Tests and Report-Ready Output
 Version: 0.9.1
 Authors@R:
     person("Yuki Inoue", "Nakata", email = "dj.y.nakata@gmail.com",
@@ -7,13 +7,10 @@ Authors@R:
 Description: Runs factorial analysis of variance for between-subjects,
     within-subjects, and mixed designs, and automatically carries out
     follow-up tests (multiple comparisons, simple main effects, and simple
-    interactions). The output and defaults follow 'anovakun' (ANOVA-kun) by
-    Ryuta Iseki <https://riseki.cloudfree.jp/?ANOVA%E5%90%9B>, but the
-    computations are implemented independently from published formulas and
-    are checked against the results of 'anovakun'. The package accepts wide
-    or long data specified by variable names, returns tidy results, and
-    produces APA-style tables and figures and inline statistics for
-    R Markdown.
+    interactions). The computations are implemented from published formulas.
+    The package accepts wide or long data specified by variable names, returns
+    tidy results, and produces APA-style tables and figures and inline
+    statistics for R Markdown.
 URL: https://github.com/YukiInoueNakata/anovaflow, https://yukiinouenakata.github.io/anovaflow/
 BugReports: https://github.com/YukiInoueNakata/anovaflow/issues
 License: GPL (>= 3)

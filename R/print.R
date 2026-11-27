@@ -1,4 +1,4 @@
-# 印刷（原版風の表と結果の一覧）
+# 印刷（分散分析表などと結果の一覧）
 
 # 見出しの言葉（inst/i18n/messages.csv．R のコードに ASCII 以外の文字を書かないため，実行時に読む）
 .anovaflow_dict_env <- new.env(parent = emptyenv())

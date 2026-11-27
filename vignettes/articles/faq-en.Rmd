@@ -177,18 +177,18 @@ res_all <- anovaflow(anovaflow_example, dv = score, between = group, within = pr
                     within_names = "time", post_alpha = 1)
 ```
 
-### I want the same settings as ANOVA-kun
+### I want to change the threshold for follow-up tests or the handling of sphericity
 
 ```{r, eval = FALSE}
-res_ak <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
-                   within_names = "time", post_alpha = .10, sphericity = "none", sph_test = "mendoza")
+res2 <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
+                  within_names = "time", post_alpha = .10, sphericity = "none", sph_test = "mendoza")
 ```
 
-| Argument | anovaflow default | ANOVA-kun default |
+| Argument | Default | Another choice |
 |---|---|---|
-| `post_alpha` | .05 | .10 |
+| `post_alpha` (threshold for follow-up tests) | .05 | .10 |
 | `sphericity` (correction for sphericity) | `"gg"` (always Greenhouse-Geisser) | `"none"` (no correction) |
-| `sph_test` (test of sphericity) | `"mauchly"` | `"mendoza"` |
+| `sph_test` (test of sphericity) | `"mauchly"` | `"mendoza"` (Mendoza's multisample test) |
 
 ### The degrees of freedom are decimals, such as 1.73
 

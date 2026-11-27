@@ -60,11 +60,11 @@ anovaflow の関数と引数を，日本語でまとめました．それぞれ�
 | 引数 | 既定 | 意味 |
 |---|---|---|
 | `type` | 3 | 平方和のタイプ．3 か 2 |
-| `post_alpha` | .05 | 下位検定（単純主効果・多重比較）に進む基準の *p*．ANOVA君は .10．すべての効果で下位検定をするなら 1 |
+| `post_alpha` | .05 | 下位検定（単純主効果・多重比較）に進む基準の *p*．すべての効果で下位検定をするなら 1 |
 | `posthoc` | `"shaffer"` | 多重比較の *p* の調整．`"holm"`，`"bonferroni"`，`"none"` |
 | `posthoc_welch` | なし | 多重比較を Welch 型にするか．なし（`NULL`）なら `check` に従う |
-| `sphericity` | `"gg"` | 球面性の補正．`"gg"`（いつも Greenhouse-Geisser），`"none"`（補正しない．ANOVA君の既定），`"hf"`（Huynh-Feldt），`"cm"`（Chi-Muller），`"lb"`（下限），`"auto_gg"`（検定が有意な効果だけ GG） |
-| `sph_test` | `"mauchly"` | 球面性の検定．`"mendoza"` は Mendoza の多標本の検定（ANOVA君の既定） |
+| `sphericity` | `"gg"` | 球面性の補正．`"gg"`（いつも Greenhouse-Geisser），`"none"`（補正しない），`"hf"`（Huynh-Feldt），`"cm"`（Chi-Muller），`"lb"`（下限），`"auto_gg"`（検定が有意な効果だけ GG） |
+| `sph_test` | `"mauchly"` | 球面性の検定．`"mendoza"` は Mendoza の多標本の検定|
 | `sph_alpha` | .05 | `sphericity = "auto_gg"` のときの検定の基準 |
 | `check` | `FALSE` | `TRUE` で前提の確認を表示し，等分散性の検定が *p* < .05 なら Welch 型の多重比較にする |
 | `measured` | なし | 測っただけの（操作していない）要因（例 `sex`）．一般化 η² の計算に使う |

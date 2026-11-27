@@ -60,11 +60,11 @@ Practice data: `anovaflow_example` (2 between + 1 within), `anovaflow_between` (
 | Argument | Default | Meaning |
 |---|---|---|
 | `type` | 3 | The type of sums of squares. 3 or 2 |
-| `post_alpha` | .05 | The *p* threshold for going on to follow-up tests (simple effects and multiple comparisons). ANOVA-kun uses .10. Use 1 to run follow-up tests for all effects |
+| `post_alpha` | .05 | The *p* threshold for going on to follow-up tests (simple effects and multiple comparisons). Use 1 to run follow-up tests for all effects |
 | `posthoc` | `"shaffer"` | The *p* adjustment for multiple comparisons. `"holm"`, `"bonferroni"`, `"none"` |
 | `posthoc_welch` | none | Whether to use Welch-type multiple comparisons. If none (`NULL`), it follows `check` |
-| `sphericity` | `"gg"` | The sphericity correction. `"gg"` (always Greenhouse-Geisser), `"none"` (no correction; the ANOVA-kun default), `"hf"` (Huynh-Feldt), `"cm"` (Chi-Muller), `"lb"` (lower bound), `"auto_gg"` (GG only for effects whose test is significant) |
-| `sph_test` | `"mauchly"` | The sphericity test. `"mendoza"` is Mendoza's multisample test (the ANOVA-kun default) |
+| `sphericity` | `"gg"` | The sphericity correction. `"gg"` (always Greenhouse-Geisser), `"none"` (no correction), `"hf"` (Huynh-Feldt), `"cm"` (Chi-Muller), `"lb"` (lower bound), `"auto_gg"` (GG only for effects whose test is significant) |
+| `sph_test` | `"mauchly"` | The sphericity test. `"mendoza"` is Mendoza's multisample test |
 | `sph_alpha` | .05 | The test threshold when `sphericity = "auto_gg"` |
 | `check` | `FALSE` | `TRUE` shows checks of the assumptions, and uses Welch-type multiple comparisons if the test of equal variances gives *p* < .05 |
 | `measured` | none | Factors that were only measured (not manipulated) (for example, `sex`). Used to calculate generalized η² |

@@ -74,13 +74,12 @@ group per factor, a table of columns and levels, or the order of levels.}
 
 \item{sphericity}{Sphericity correction: \code{"gg"} (default; Greenhouse-Geisser for every within-subject
 effect), \code{"none"}, \code{"hf"}, \code{"cm"}, \code{"lb"} or \code{"auto_gg"} (GG only when the sphericity test has
-p < \code{sph_alpha}). anovakun's default corresponds to \code{"none"}.}
+p < \code{sph_alpha}).}
 
 \item{sph_test}{Sphericity test: \code{"mauchly"} (default) or \code{"mendoza"} (Mendoza's multisample
-test, anovakun's default).}
+test).}
 
-\item{sph_alpha}{Threshold of the sphericity test for \code{sphericity = "auto_gg"} (default .05;
-anovakun's \code{auto = TRUE} uses .10).}
+\item{sph_alpha}{Threshold of the sphericity test for \code{sphericity = "auto_gg"} (default .05).}
 
 \item{check}{If \code{TRUE}, assumptions are shown and acted upon (Welch-type comparisons when the
 Brown-Forsythe test has p < .05). The sphericity correction is set by \code{sphericity}.}
@@ -106,8 +105,8 @@ the y axis (see \code{\link[=anovaflow_fig]{anovaflow_fig()}}). The default \cod
 An object of class \code{anovaflow}.
 }
 \description{
-Runs a between-, within- or mixed-design analysis of variance in the style of
-ANOVA-kun (anovakun), with automatic simple-effect tests, decomposition of
+Runs a between-, within- or mixed-design analysis of variance with automatic
+simple-effect tests, decomposition of
 higher-order interactions and multiple comparisons, and returns tidy results
 that can be listed and extracted by ID.
 }
