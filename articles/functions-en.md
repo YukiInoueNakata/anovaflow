@@ -99,7 +99,7 @@ It has only one form, `anovaflow_list(res)`. It returns the columns `id`
 | `effect`, `at`, `pair` | none | Point to a result by its parts instead of an ID (for example, `effect = "time", at = list(group = "training")`) |
 | `dv` | none | The name of the dependent variable when there are two or more |
 | `es` | `"peta2"` | The effect size. `"geta2"` (generalized η²), `"eta2"`, `"none"` |
-| `mse` | `TRUE` | Include *MS*<sub>e</sub> (the mean square of the error). You can change the default with `options(anovaflow.mse = FALSE)` |
+| `mse` | `TRUE` | Include *MS*_(e) (the mean square of the error). You can change the default with `options(anovaflow.mse = FALSE)` |
 | `style` | `"markdown"` | `"unicode"` gives characters that do not need R Markdown |
 
 ## anovaflow_table(): tables
@@ -178,6 +178,6 @@ then on.
 | Setting | Meaning |
 |----|----|
 | `options(anovaflow.lang = "en")` | The language of tables, figures, and reports |
-| `options(anovaflow.mse = FALSE)` | Do not show *MS*<sub>e</sub> in [`anovaflow_stat()`](https://yukiinouenakata.github.io/anovaflow/reference/anovaflow_stat.md) |
+| `options(anovaflow.mse = FALSE)` | Do not show *MS*_(e) in [`anovaflow_stat()`](https://yukiinouenakata.github.io/anovaflow/reference/anovaflow_stat.md) |
 | `options(anovaflow.number = FALSE)` | Do not show the “Table” line in tables |
 | `options(anovaflow.title_case = FALSE)` | Do not capitalize the first letters of English titles |

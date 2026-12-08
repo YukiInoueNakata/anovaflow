@@ -9,13 +9,13 @@ or
 The CSV is written in UTF-8 with a byte order mark so that Excel shows
 Japanese correctly.
 
-## 使用法
+## Usage
 
 ``` r
 anovaflow_label_template(res, file = NULL)
 ```
 
-## 引数
+## Arguments
 
 - res:
 
@@ -25,11 +25,11 @@ anovaflow_label_template(res, file = NULL)
 
   Path of the CSV to write, or `NULL` to only return the table.
 
-## 戻り値
+## Value
 
 The template (a data frame), invisibly when written.
 
-## 例
+## Examples
 
 ``` r
 res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,

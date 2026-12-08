@@ -1,4 +1,4 @@
-# 記事
+# Articles
 
 ### はじめに（Getting started）
 

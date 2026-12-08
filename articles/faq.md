@@ -27,20 +27,13 @@ res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:fo
 anovaflow_table(res, "anova", title = "得点の分散分析表")
 ```
 
-![得点の分散分析表（N = 24）](faq_files/tables/table-1.svg)
-
-<details>
-<summary>表の中身（文字）</summary>
-
 | Table                        |             |       |         |          |
 |------------------------------|-------------|-------|---------|----------|
 | 得点の分散分析表（*N* = 24） |             |       |         |          |
-| 要因                         | *df*        | *F*   | *p*     | *η*<sub>p</sub>² |
+| 要因                         | *df*        | *F*   | *p*     | *η*_(p)² |
 | group                        | 1, 22       | 5.91  | .024    | .21      |
 | time                         | 1.73, 38.15 | 16.04 | \< .001 | .42      |
 | group × time                 | 1.73, 38.15 | 9.99  | \< .001 | .31      |
-
-</details>
 
 - `title = "..."`: タイトルを差し替える
 - `title = FALSE`: タイトルを消す
@@ -53,7 +46,7 @@ anovaflow_table(res, "anova", title = "得点の分散分析表")
 anovaflow_table(res, "desc", number = 2)
 ```
 
-![group・timeごとのscoreの平均値と標準偏差（N = 24）](faq_files/tables/table-2.svg)
+[TABLE]
 
 `number = FALSE` で消えます．いつも消すなら，最初に
 `options(anovaflow.number = FALSE)` を実行しておきます．
@@ -65,7 +58,7 @@ anovaflow_table(res, "desc", number = 2)
 anovaflow_table(res, "desc", digits = 1)
 ```
 
-![group・timeごとのscoreの平均値と標準偏差（N = 24）](faq_files/tables/table-3.svg)
+[TABLE]
 
 ### SD を平均の下に置きたい・1 つのセルに入れたい
 
@@ -78,7 +71,7 @@ anovaflow_table(res, "desc", digits = 1)
 anovaflow_table(res, "desc", stats = "cell")
 ```
 
-![group・timeごとのscoreの平均値と標準偏差（N = 24）](faq_files/tables/table-4.svg)
+[TABLE]
 
 ### 行と列に置く要因を入れ替えたい
 
@@ -87,7 +80,7 @@ anovaflow_table(res, "desc", stats = "cell")
 anovaflow_table(res, "desc", table_rows = time, table_cols = group)
 ```
 
-![group・timeごとのscoreの平均値と標準偏差（N = 24）](faq_files/tables/table-5.svg)
+[TABLE]
 
 既定では，被験者間の要因が行，被験者内の要因が列です．
 
@@ -98,20 +91,13 @@ anovaflow_table(res, "desc", table_rows = time, table_cols = group)
 anovaflow_table(res, "anova", stub_label = "変動因")
 ```
 
-![scoreの分散分析表（N = 24）](faq_files/tables/table-6.svg)
-
-<details>
-<summary>表の中身（文字）</summary>
-
 | Table                         |             |       |         |          |
 |-------------------------------|-------------|-------|---------|----------|
 | scoreの分散分析表（*N* = 24） |             |       |         |          |
-| 変動因                        | *df*        | *F*   | *p*     | *η*<sub>p</sub>² |
+| 変動因                        | *df*        | *F*   | *p*     | *η*_(p)² |
 | group                         | 1, 22       | 5.91  | .024    | .21      |
 | time                          | 1.73, 38.15 | 16.04 | \< .001 | .42      |
 | group × time                  | 1.73, 38.15 | 9.99  | \< .001 | .31      |
-
-</details>
 
 ### 罫線を APA の見本どおり（すべて同じ細さ）にしたい
 
@@ -131,21 +117,14 @@ anovaflow_table(res, "anova") |>
   gt::tab_source_note("注）自由度は Greenhouse-Geisser の方法で補正した．")
 ```
 
-![scoreの分散分析表（N = 24）](faq_files/tables/table-7.svg)
-
-<details>
-<summary>表の中身（文字）</summary>
-
 | Table |  |  |  |  |
 |----|----|----|----|----|
 | scoreの分散分析表（*N* = 24） |  |  |  |  |
-| 要因 | *df* | *F* | *p* | *η*<sub>p</sub>² |
+| 要因 | *df* | *F* | *p* | *η*_(p)² |
 | group | 1, 22 | 5.91 | .024 | .21 |
 | time | 1.73, 38.15 | 16.04 | \< .001 | .42 |
 | group × time | 1.73, 38.15 | 9.99 | \< .001 | .31 |
 | 注）自由度は Greenhouse-Geisser の方法で補正した． |  |  |  |  |
-
-</details>
 
 ## 図について
 
@@ -192,8 +171,8 @@ anovaflow_fig(res, "desc", y_range = c(0, 20))
 つの平均と，差の 95% 信頼区間を添えて，向きと大きさを書きます．
 
 > 事後では，訓練群（*M* = 12.68, *SD* = 1.93）の得点が統制群（*M* =
-> 10.27, *SD* = 1.80）より高かった（*F*(1, 22) = 10.00, *MS*<sub>e</sub> = 3.48,
-> *p* = .005, *η*<sub>p</sub>² = .31; *M*<sub>diff</sub> = 2.41, 95% CI \[0.83,
+> 10.27, *SD* = 1.80）より高かった（*F*(1, 22) = 10.00, *MS*_(e) = 3.48,
+> *p* = .005, *η*_(p)² = .31; *M*_(diff) = 2.41, 95% CI \[0.83,
 > 3.99\]）．
 
 数値は `anovaflow_stat(res, "desc/…")` と

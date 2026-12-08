@@ -1,13 +1,13 @@
-# 作者と引用
+# Authors and Citation
 
-## 作者
+## Authors
 
-- **Yuki Inoue Nakata**. 作者, メンテナ.
+- **Yuki Inoue Nakata**. Author, maintainer.
 
-## 引用
+## Citation
 
-ソース:
-[`DESCRIPTION`](https://github.com/YukiInoueNakata/anovaflow/blob/HEAD/DESCRIPTION)
+Source:
+[`DESCRIPTION`](https://github.com/YukiInoueNakata/anovaflow/blob/master/DESCRIPTION)
 
 Nakata Y (2026). *anovaflow: Factorial ANOVA with Automatic Follow-Up
 Tests and Report-Ready Output*. R package version 0.9.1,

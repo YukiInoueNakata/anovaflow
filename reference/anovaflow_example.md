@@ -5,13 +5,13 @@ A wide data set with one row per participant: a between-subjects factor
 `post`, `follow`) that form a within-subject factor. Made with
 `data-raw/make_example.R`.
 
-## 使用法
+## Usage
 
 ``` r
 anovaflow_example
 ```
 
-## 形式
+## Format
 
 A data frame with 24 rows and 6 columns:
 
@@ -31,7 +31,7 @@ A data frame with 24 rows and 6 columns:
 
   Scores before, after and some time after the training.
 
-## 例
+## Examples
 
 ``` r
 res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,

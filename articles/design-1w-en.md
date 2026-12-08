@@ -201,8 +201,8 @@ If you write `` `r anovaflow_stat(res, "anova/time")` `` in the text of
 an R Markdown document, the numbers are filled in like this.
 
 > The main effect of time was significant, *F*(1.96, 45.07) = 11.54,
-> *MS*<sub>e</sub> = 2.05, *p* \< .001, *η*<sub>p</sub>² = .33. Multiple comparisons
-> showed that scores were higher at post-test (*t*(23) = 4.67, *p*<sub>adj</sub>
+> *MS*_(e) = 2.05, *p* \< .001, *η*_(p)² = .33. Multiple comparisons
+> showed that scores were higher at post-test (*t*(23) = 4.67, *p*_(adj)
 > \< .001) and at follow-up than at pre-test.
 
 `MS`_(e) is the mean square of the error (it is often reported in
@@ -219,18 +219,11 @@ report them as they are in your paper. Also state the correction method
 anovaflow_table(res, "anova")
 ```
 
-![Analysis of Variance for Score (N = 24)](design-1w-en_files/tables/table-1.svg)
-
-<details>
-<summary>表の中身（文字）</summary>
-
 | Table                                     |             |       |         |          |
 |-------------------------------------------|-------------|-------|---------|----------|
 | *Analysis of Variance for Score (N = 24)* |             |       |         |          |
-| Source                                    | *df*        | *F*   | *p*     | *η*<sub>p</sub>² |
+| Source                                    | *df*        | *F*   | *p*     | *η*_(p)² |
 | time                                      | 1.96, 45.07 | 11.54 | \< .001 | .33      |
-
-</details>
 
 ``` r
 

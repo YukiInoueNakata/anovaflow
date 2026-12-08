@@ -137,38 +137,38 @@ res
 #>        self      yes second 6 78.333 3.983
 #> 
 #> == ANOVA table ==
-#>                       Source       SS df      MS      F      p peta2 geta2
-#>                       method 1404.694  2 702.347 35.854 < .001 0.544 0.544
-#>                     feedback  430.222  1 430.222 21.963 < .001 0.268 0.268
-#>                        grade  312.500  1 312.500 15.953 < .001 0.210 0.210
-#>           method × feedback  538.361  2 269.181 13.741 < .001 0.314 0.314
-#>              method × grade    7.750  2   3.875  0.198   .821 0.007 0.007
-#>            feedback × grade    5.556  1   5.556  0.284   .596 0.005 0.005
+#>                     Source       SS df      MS      F      p peta2 geta2
+#>                     method 1404.694  2 702.347 35.854 < .001 0.544 0.544
+#>                   feedback  430.222  1 430.222 21.963 < .001 0.268 0.268
+#>                      grade  312.500  1 312.500 15.953 < .001 0.210 0.210
+#>          method × feedback  538.361  2 269.181 13.741 < .001 0.314 0.314
+#>             method × grade    7.750  2   3.875  0.198   .821 0.007 0.007
+#>           feedback × grade    5.556  1   5.556  0.284   .596 0.005 0.005
 #>  method × feedback × grade  160.861  2  80.431  4.106   .021 0.120 0.120
-#>                        Error 1175.333 60  19.589                          
+#>                      Error 1175.333 60  19.589                          
 #> 
 #> == Simple effects and decomposition of interactions ==
-#>              effect                                 at       SS df df_error
-#>              method                      feedback = no  402.389  2       60
-#>              method                     feedback = yes 1540.667  2       60
-#>            feedback                   method = lecture    8.167  1       60
-#>            feedback                method = discussion   84.375  1       60
-#>            feedback                      method = self  876.042  1       60
+#>             effect                                 at       SS df df_error
+#>             method                      feedback = no  402.389  2       60
+#>             method                     feedback = yes 1540.667  2       60
+#>           feedback                   method = lecture    8.167  1       60
+#>           feedback                method = discussion   84.375  1       60
+#>           feedback                      method = self  876.042  1       60
 #>  method × feedback                      grade = first   64.500  2       60
 #>  method × feedback                     grade = second  634.722  2       60
-#>              method       feedback = no,grade = second  244.333  2       60
-#>              method      feedback = yes,grade = second 1115.444  2       60
-#>            feedback    method = lecture,grade = second   30.083  1       60
-#>            feedback method = discussion,grade = second   21.333  1       60
-#>            feedback       method = self,grade = second  850.083  1       60
+#>             method       feedback = no,grade = second  244.333  2       60
+#>             method      feedback = yes,grade = second 1115.444  2       60
+#>           feedback    method = lecture,grade = second   30.083  1       60
+#>           feedback method = discussion,grade = second   21.333  1       60
+#>           feedback       method = self,grade = second  850.083  1       60
 #>     method × grade                      feedback = no   50.389  2       60
 #>     method × grade                     feedback = yes  118.222  2       60
 #>   feedback × grade                   method = lecture   24.000  1       60
 #>   feedback × grade                method = discussion    7.042  1       60
 #>   feedback × grade                      method = self  135.375  1       60
-#>            feedback        method = self,grade = first  161.333  1       60
-#>               grade        method = self,feedback = no    0.333  1       60
-#>               grade       method = self,feedback = yes  290.083  1       60
+#>           feedback        method = self,grade = first  161.333  1       60
+#>              grade        method = self,feedback = no    0.333  1       60
+#>              grade       method = self,feedback = yes  290.083  1       60
 #>       F      p peta2 status
 #>  10.271 < .001 0.255       
 #>  39.325 < .001 0.567       
@@ -337,12 +337,12 @@ simple interaction of teaching method × feedback within the second year
 “the simple simple effect of teaching method within the second year with
 feedback”. After `@`, the fixed conditions are joined with `,`.
 
-> The three-way interaction was significant, *F*(2, 60) = 4.11, *MS*<sub>e</sub>
-> = 19.59, *p* = .021, *η*<sub>p</sub>² = .12. The simple interaction of
+> The three-way interaction was significant, *F*(2, 60) = 4.11, *MS*_(e)
+> = 19.59, *p* = .021, *η*_(p)² = .12. The simple interaction of
 > teaching method and feedback was significant in the second year,
-> *F*(2, 60) = 16.20, *MS*<sub>e</sub> = 19.59, *p* \< .001, *η*<sub>p</sub>² = .35, but
-> not in the first year, *F*(2, 60) = 1.65, *MS*<sub>e</sub> = 19.59, *p* =
-> .201, *η*<sub>p</sub>² = .05.
+> *F*(2, 60) = 16.20, *MS*_(e) = 19.59, *p* \< .001, *η*_(p)² = .35, but
+> not in the first year, *F*(2, 60) = 1.65, *MS*_(e) = 19.59, *p* =
+> .201, *η*_(p)² = .05.
 
 ## 5. Tables and figures
 
@@ -351,7 +351,7 @@ feedback”. After `@`, the fixed conditions are joined with `,`.
 anovaflow_table(res, "desc")
 ```
 
-![Means and Standard Deviations of Score by Method, Feedback, and Grade (N = 72)](design-3b-en_files/tables/table-1.svg)
+[TABLE]
 
 ``` r
 

@@ -136,7 +136,7 @@ II・効果量・多重比較・単純主効果・cin と cind）．afex・car
 
 GPL (\>= 3)
 
-# パッケージ索引
+# Package index
 
 ## 分析（Analysis）
 
@@ -199,7 +199,7 @@ Word・Excel・SVG・PNG への書き出し．
 - [`anovaflow-package`](https://yukiinouenakata.github.io/anovaflow/reference/anovaflow-package.md)
   : anovaflow: factorial ANOVA with automatic follow-up tests
 
-# 記事
+# Articles
 
 ### はじめに（Getting started）
 

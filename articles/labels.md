@@ -44,7 +44,7 @@ res_ja <- anovaflow_relabel(res, lab)
 anovaflow_table(res_ja, "desc")
 ```
 
-![群・時期ごとの得点の平均値と標準偏差（N = 24）](labels_files/tables/table-1.svg)
+[TABLE]
 
 ``` r
 
@@ -147,20 +147,13 @@ res_g <- anovaflow_relabel(res, tab)
 anovaflow_table(res_g, "anova")
 ```
 
-![scoreの分散分析表（N = 24）](labels_files/tables/table-2.svg)
-
-<details>
-<summary>表の中身（文字）</summary>
-
 | Table                         |             |       |         |          |
 |-------------------------------|-------------|-------|---------|----------|
 | scoreの分散分析表（*N* = 24） |             |       |         |          |
-| 要因                          | *df*        | *F*   | *p*     | *η*<sub>p</sub>² |
+| 要因                          | *df*        | *F*   | *p*     | *η*_(p)² |
 | 群                            | 1, 22       | 5.91  | .024    | .21      |
 | time                          | 1.73, 38.15 | 16.04 | \< .001 | .42      |
 | 群 × time                     | 1.73, 38.15 | 9.99  | \< .001 | .31      |
-
-</details>
 
 ``` r
 

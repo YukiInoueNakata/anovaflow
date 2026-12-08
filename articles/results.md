@@ -77,7 +77,7 @@ anovaflow_stat(res, "mc/time@group=training/pre-post")
 
 R Markdown の本文に `` `r anovaflow_stat(res, "anova/group:time")` ``
 と書くと，次のように数値が入ります: 交互作用が有意であった（*F*(1.73,
-38.15) = 9.99, *MS*<sub>e</sub> = 1.48, *p* \< .001, *η*<sub>p</sub>² =
+38.15) = 9.99, *MS*_(e) = 1.48, *p* \< .001, *η*_(p)² =
 .31）．数値を手で写さないので，写し間違いが起きません．
 
 ### 水準が 2 つの効果の平均と差
@@ -111,7 +111,7 @@ anovaflow_stat(res, "diff/group@time=post/training-control")
 
 | 引数 | 既定 | 意味 |
 |----|----|----|
-| `mse` | `TRUE` | 誤差の平均平方 *MS*<sub>e</sub> を *F* の後に入れる．`FALSE` で外す（`options(anovaflow.mse = FALSE)` で既定も変えられる） |
+| `mse` | `TRUE` | 誤差の平均平方 *MS*_(e) を *F* の後に入れる．`FALSE` で外す（`options(anovaflow.mse = FALSE)` で既定も変えられる） |
 | `es` | `"peta2"` | 効果量．`"geta2"`（一般化 η²），`"eta2"`（η²），`"none"`（書かない） |
 | `style` | `"markdown"` | `"unicode"` にすると，R Markdown を使わずに Word などへ貼れる文字（`F(1, 22) = ...`）になる |
 
@@ -183,28 +183,21 @@ ID を示してエラーで知らせます（ID の一覧は
 anovaflow_table(res, "desc")
 ```
 
-![group・timeごとのscoreの平均値と標準偏差（N = 24）](results_files/tables/table-1.svg)
+[TABLE]
 
 ``` r
 
 anovaflow_table(res, "mc/time@group=training")
 ```
 
-![scoreにおけるtime (group = training)の多重比較](results_files/tables/table-2.svg)
-
-<details>
-<summary>表の中身（文字）</summary>
-
 | Table |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|
 | scoreにおけるtime (group = training)の多重比較 |  |  |  |  |  |  |
-| 条件 | ペア | Diff. | *t* | *df* | *p* | *p*<sub>adj</sub> |
+| 条件 | ペア | Diff. | *t* | *df* | *p* | *p*_(adj) |
 | group = training | pre - post | -3.17 | 8.09 | 11 | \< .001 | \< .001 |
 | group = training | pre - follow | -2.95 | 5.74 | 11 | \< .001 | \< .001 |
 | group = training | post - follow | 0.22 | 0.39 | 11 | .700 | .700 |
 | 調整の方法: Shaffer の方法 |  |  |  |  |  |  |
-
-</details>
 
 ``` r
 
@@ -237,7 +230,7 @@ anovaflow_fig(res, "mc/time@group=training", error = "cind")
 anovaflow_table(res, "desc", stats = "cell")
 ```
 
-![group・timeごとのscoreの平均値と標準偏差（N = 24）](results_files/tables/table-3.svg)
+[TABLE]
 
 表の体裁は，日本心理学会の「執筆・投稿の手びき」（2022 年版）と APA 第 7
 版に合わせてあります．
@@ -283,20 +276,13 @@ anovaflow_table(res, "desc", stats = "cell")
 anovaflow_table(res, "anova", number = 2, style = "apa")
 ```
 
-![scoreの分散分析表（N = 24）](results_files/tables/table-4.svg)
-
-<details>
-<summary>表の中身（文字）</summary>
-
 | **Table 2**                   |             |       |         |          |
 |-------------------------------|-------------|-------|---------|----------|
 | scoreの分散分析表（*N* = 24） |             |       |         |          |
-| 要因                          | *df*        | *F*   | *p*     | *η*<sub>p</sub>² |
+| 要因                          | *df*        | *F*   | *p*     | *η*_(p)² |
 | group                         | 1, 22       | 5.91  | .024    | .21      |
 | time                          | 1.73, 38.15 | 16.04 | \< .001 | .42      |
 | group × time                  | 1.73, 38.15 | 9.99  | \< .001 | .31      |
-
-</details>
 
 Word（`anovaflow_save(res, "desc", "desc.docx")`）に書き出しても，同じ罫線とタイトルになります．
 

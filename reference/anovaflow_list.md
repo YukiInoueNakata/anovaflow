@@ -2,24 +2,24 @@
 
 List the results that can be extracted
 
-## 使用法
+## Usage
 
 ``` r
 anovaflow_list(res)
 ```
 
-## 引数
+## Arguments
 
 - res:
 
   An `anovaflow` object.
 
-## 戻り値
+## Value
 
 A tibble with one row per result: `id`, `dv`, `kind`, `effect`, `at`,
 `forms` (which of stat, table and fig are available) and `usage`.
 
-## 例
+## Examples
 
 ``` r
 res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,

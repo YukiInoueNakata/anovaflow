@@ -99,7 +99,7 @@ ID），`kind`（種類），`forms`（作れるもの: `stat` 本文の統計�
 | `effect`，`at`，`pair` | なし | ID の代わりに部品で指す（例 `effect = "time", at = list(group = "training")`） |
 | `dv` | なし | 従属変数が 2 つ以上あるときの従属変数の名前 |
 | `es` | `"peta2"` | 効果量．`"geta2"`（一般化 η²），`"eta2"`，`"none"` |
-| `mse` | `TRUE` | *MS*<sub>e</sub>（誤差の平均平方）を入れる．`options(anovaflow.mse = FALSE)` で既定を変えられる |
+| `mse` | `TRUE` | *MS*_(e)（誤差の平均平方）を入れる．`options(anovaflow.mse = FALSE)` で既定を変えられる |
 | `style` | `"markdown"` | `"unicode"` で R Markdown を使わない文字にする |
 
 ## anovaflow_table(): 表
@@ -178,6 +178,6 @@ R を起動したあと最初に実行しておくと，以後の既定が変わ
 | 設定 | 意味 |
 |----|----|
 | `options(anovaflow.lang = "en")` | 表・図・報告の言語 |
-| `options(anovaflow.mse = FALSE)` | [`anovaflow_stat()`](https://yukiinouenakata.github.io/anovaflow/reference/anovaflow_stat.md) で *MS*<sub>e</sub> を出さない |
+| `options(anovaflow.mse = FALSE)` | [`anovaflow_stat()`](https://yukiinouenakata.github.io/anovaflow/reference/anovaflow_stat.md) で *MS*_(e) を出さない |
 | `options(anovaflow.number = FALSE)` | 表の「Table」の行を出さない |
 | `options(anovaflow.title_case = FALSE)` | 英語のタイトルの頭文字を大文字にしない |

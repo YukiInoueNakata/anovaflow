@@ -143,13 +143,13 @@ res
 #>             Error:task   8452.469 15    563.498                           
 #>                   hand  11026.125  1  11026.125  22.955 < .001 0.605 0.073
 #>             Error:hand   7205.125 15    480.342                           
-#>          match × task  53792.000  1  53792.000 112.886 < .001 0.883 0.278
+#>           match × task  53792.000  1  53792.000 112.886 < .001 0.883 0.278
 #>       Error:match:task   7147.750 15    476.517                           
-#>          match × hand    603.781  1    603.781   0.757   .398 0.048 0.004
+#>           match × hand    603.781  1    603.781   0.757   .398 0.048 0.004
 #>       Error:match:hand  11964.469 15    797.631                           
-#>           task × hand   3321.125  1   3321.125   7.869   .013 0.344 0.023
+#>            task × hand   3321.125  1   3321.125   7.869   .013 0.344 0.023
 #>        Error:task:hand   6331.125 15    422.075                           
-#>  match × task × hand   4975.031  1   4975.031   6.594   .021 0.305 0.034
+#>    match × task × hand   4975.031  1   4975.031   6.594   .021 0.305 0.034
 #>  Error:match:task:hand  11317.219 15    754.481                           
 #> df and p corrected by: GG
 #> 
@@ -165,32 +165,32 @@ res
 #>  match:task:hand     1.000  0.000  0      1.000 1.000 1.000 1.000
 #> 
 #> == Simple effects and decomposition of interactions ==
-#>         effect                               at         SS df df_error        F
-#>          match                      task = read   4761.000  1       15   12.146
-#>          match                      task = name 157609.000  1       15  308.795
-#>           task                match = congruent  70556.641  1       15  100.679
-#>           task              match = incongruent 352390.641  1       15 1038.865
-#>           task                     hand = right 151223.766  1       15  304.192
-#>           task                      hand = left 221252.641  1       15  452.978
-#>           hand                      task = read   1122.250  1       15    2.728
-#>           hand                      task = name  13225.000  1       15   26.931
+#>        effect                               at         SS df df_error        F
+#>         match                      task = read   4761.000  1       15   12.146
+#>         match                      task = name 157609.000  1       15  308.795
+#>          task                match = congruent  70556.641  1       15  100.679
+#>          task              match = incongruent 352390.641  1       15 1038.865
+#>          task                     hand = right 151223.766  1       15  304.192
+#>          task                      hand = left 221252.641  1       15  452.978
+#>          hand                      task = read   1122.250  1       15    2.728
+#>          hand                      task = name  13225.000  1       15   26.931
 #>  match × task                     hand = right  13024.516  1       15   22.541
-#>          match         task = read,hand = right   5151.125  1       15    6.859
-#>          match         task = name,hand = right  54367.531  1       15  213.041
-#>           task   match = congruent,hand = right  37743.781  1       15   41.167
-#>           task match = incongruent,hand = right 126504.500  1       15  800.155
+#>         match         task = read,hand = right   5151.125  1       15    6.859
+#>         match         task = name,hand = right  54367.531  1       15  213.041
+#>          task   match = congruent,hand = right  37743.781  1       15   41.167
+#>          task match = incongruent,hand = right 126504.500  1       15  800.155
 #>  match × task                      hand = left  45742.516  1       15   70.030
-#>          match          task = read,hand = left    666.125  1       15    0.913
-#>          match          task = name,hand = left 107764.031  1       15  149.902
-#>           task    match = congruent,hand = left  32896.125  1       15   83.325
-#>           task  match = incongruent,hand = left 234099.031  1       15  313.456
+#>         match          task = read,hand = left    666.125  1       15    0.913
+#>         match          task = name,hand = left 107764.031  1       15  149.902
+#>          task    match = congruent,hand = left  32896.125  1       15   83.325
+#>          task  match = incongruent,hand = left 234099.031  1       15  313.456
 #>  match × hand                      task = read   1056.250  1       15    0.970
 #>  match × hand                      task = name   4522.562  1       15    9.753
-#>           hand    match = congruent,task = name   1140.031  1       15    2.288
-#>           hand  match = incongruent,task = name  16607.531  1       15   36.372
+#>          hand    match = congruent,task = name   1140.031  1       15    2.288
+#>          hand  match = incongruent,task = name  16607.531  1       15   36.372
 #>   task × hand                match = congruent     83.266  1       15    0.136
 #>   task × hand              match = incongruent   8212.891  1       15   14.517
-#>           hand  match = incongruent,task = read      0.500  1       15    0.001
+#>          hand  match = incongruent,task = read      0.500  1       15    0.001
 #>       p peta2 status
 #>    .003 0.447       
 #>  < .001 0.954       
@@ -314,11 +314,11 @@ anovaflow_stat(res, "simple/match@task=read,hand=left")
 ```
 
 > The three-way interaction of match, task, and hand was significant,
-> *F*(1, 15) = 6.59, *MS*<sub>e</sub> = 754.48, *p* = .021, *η*<sub>p</sub>² = .31. In
+> *F*(1, 15) = 6.59, *MS*_(e) = 754.48, *p* = .021, *η*_(p)² = .31. In
 > the reading task, the effect of match was significant when
 > participants responded with the right hand, *F*(1, 15) = 6.86,
-> *MS*<sub>e</sub> = 750.99, *p* = .019, *η*<sub>p</sub>² = .31, but not with the left
-> hand, *F*(1, 15) = 0.91, *MS*<sub>e</sub> = 729.39, *p* = .354, *η*<sub>p</sub>² =
+> *MS*_(e) = 750.99, *p* = .019, *η*_(p)² = .31, but not with the left
+> hand, *F*(1, 15) = 0.91, *MS*_(e) = 729.39, *p* = .354, *η*_(p)² =
 > .06.
 
 ## 5. Tables and figures
@@ -328,7 +328,7 @@ anovaflow_stat(res, "simple/match@task=read,hand=left")
 anovaflow_table(res, "desc")
 ```
 
-![Means and Standard Deviations of Rt by Match, Task, and Hand (N = 16)](design-3w-en_files/tables/table-1.svg)
+[TABLE]
 
 ``` r
 

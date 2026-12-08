@@ -29,20 +29,13 @@ directly with
 anovaflow_table(res, "anova", title = "Analysis of Variance of Scores")
 ```
 
-![Analysis of Variance of Scores (N = 24)](faq-en_files/tables/table-1.svg)
-
-<details>
-<summary>表の中身（文字）</summary>
-
 | Table                                     |             |       |         |          |
 |-------------------------------------------|-------------|-------|---------|----------|
 | *Analysis of Variance of Scores (N = 24)* |             |       |         |          |
-| Source                                    | *df*        | *F*   | *p*     | *η*<sub>p</sub>² |
+| Source                                    | *df*        | *F*   | *p*     | *η*_(p)² |
 | group                                     | 1, 22       | 5.91  | .024    | .21      |
 | time                                      | 1.73, 38.15 | 16.04 | \< .001 | .42      |
 | group × time                              | 1.73, 38.15 | 9.99  | \< .001 | .31      |
-
-</details>
 
 - `title = "..."`: replace the title
 - `title = FALSE`: remove the title
@@ -55,7 +48,7 @@ anovaflow_table(res, "anova", title = "Analysis of Variance of Scores")
 anovaflow_table(res, "desc", number = 2)
 ```
 
-![Means and Standard Deviations of Score by Group and Time (N = 24)](faq-en_files/tables/table-2.svg)
+[TABLE]
 
 `number = FALSE` removes it. To always remove it, run
 `options(anovaflow.number = FALSE)` first.
@@ -67,7 +60,7 @@ anovaflow_table(res, "desc", number = 2)
 anovaflow_table(res, "desc", digits = 1)
 ```
 
-![Means and Standard Deviations of Score by Group and Time (N = 24)](faq-en_files/tables/table-3.svg)
+[TABLE]
 
 ### I want to put the SD under the mean, or in the same cell
 
@@ -81,7 +74,7 @@ the width of a Word page.
 anovaflow_table(res, "desc", stats = "cell")
 ```
 
-![Means and Standard Deviations of Score by Group and Time (N = 24)](faq-en_files/tables/table-4.svg)
+[TABLE]
 
 ### I want to swap the factors placed in the rows and columns
 
@@ -90,7 +83,7 @@ anovaflow_table(res, "desc", stats = "cell")
 anovaflow_table(res, "desc", table_rows = time, table_cols = group)
 ```
 
-![Means and Standard Deviations of Score by Group and Time (N = 24)](faq-en_files/tables/table-5.svg)
+[TABLE]
 
 By default, between-subjects factors are in the rows and within-subjects
 factors are in the columns.
@@ -102,20 +95,13 @@ factors are in the columns.
 anovaflow_table(res, "anova", stub_label = "Source")
 ```
 
-![Analysis of Variance for Score (N = 24)](faq-en_files/tables/table-6.svg)
-
-<details>
-<summary>表の中身（文字）</summary>
-
 | Table                                     |             |       |         |          |
 |-------------------------------------------|-------------|-------|---------|----------|
 | *Analysis of Variance for Score (N = 24)* |             |       |         |          |
-| Source                                    | *df*        | *F*   | *p*     | *η*<sub>p</sub>² |
+| Source                                    | *df*        | *F*   | *p*     | *η*_(p)² |
 | group                                     | 1, 22       | 5.91  | .024    | .21      |
 | time                                      | 1.73, 38.15 | 16.04 | \< .001 | .42      |
 | group × time                              | 1.73, 38.15 | 9.99  | \< .001 | .31      |
-
-</details>
 
 ### I want the rules as in the APA examples (all the same thickness)
 
@@ -135,21 +121,14 @@ anovaflow_table(res, "anova") |>
   gt::tab_source_note("Note. Degrees of freedom were corrected with the Greenhouse-Geisser method.")
 ```
 
-![Analysis of Variance for Score (N = 24)](faq-en_files/tables/table-7.svg)
-
-<details>
-<summary>表の中身（文字）</summary>
-
 | Table |  |  |  |  |
 |----|----|----|----|----|
 | *Analysis of Variance for Score (N = 24)* |  |  |  |  |
-| Source | *df* | *F* | *p* | *η*<sub>p</sub>² |
+| Source | *df* | *F* | *p* | *η*_(p)² |
 | group | 1, 22 | 5.91 | .024 | .21 |
 | time | 1.73, 38.15 | 16.04 | \< .001 | .42 |
 | group × time | 1.73, 38.15 | 9.99 | \< .001 | .31 |
 | Note. Degrees of freedom were corrected with the Greenhouse-Geisser method. |  |  |  |  |
-
-</details>
 
 ## Figures
 

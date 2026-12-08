@@ -6,7 +6,7 @@ descriptive statistics (`"desc"`), the ANOVA table (`"anova"` or one
 effect), simple effects (`"simple/time@*"` or one test) or multiple
 comparisons (`"mc/time"`, one pair, ...).
 
-## 使用法
+## Usage
 
 ``` r
 anovaflow_table(
@@ -33,7 +33,7 @@ anovaflow_table(
 )
 ```
 
-## 引数
+## Arguments
 
 - res:
 
@@ -127,11 +127,11 @@ anovaflow_table(
   font for Japanese. The default is Times New Roman and Yu Mincho.
   `NULL` keeps gt's fonts. Applied to HTML, PNG and Word files.
 
-## 戻り値
+## Value
 
 A `gt_tbl` object.
 
-## 詳細
+## Details
 
 With several dependent variables, `"desc"` and `"anova"` without `dv`
 (or with two or more names in `dv`) give one table for all of them: the
@@ -141,7 +141,7 @@ When N differs between dependent variables, it is given for each of them
 (in the notes, or in the group headings of the ANOVA table), and the n
 of the groups moves to the notes when it differs.
 
-## 例
+## Examples
 
 ``` r
 res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,

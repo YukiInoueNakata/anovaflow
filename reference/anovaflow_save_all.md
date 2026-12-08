@@ -5,7 +5,7 @@ effects, the simple effects and the multiple comparisons. A `docx`
 gathers everything into one file; `png` and `svg` write one file per
 result.
 
-## 使用法
+## Usage
 
 ``` r
 anovaflow_save_all(
@@ -19,7 +19,7 @@ anovaflow_save_all(
 )
 ```
 
-## 引数
+## Arguments
 
 - res:
 
@@ -43,12 +43,12 @@ anovaflow_save_all(
 
   Size of figures and resolution.
 
-## 戻り値
+## Value
 
 A data frame mapping IDs to files (also written as `files.csv`),
 invisibly.
 
-## 例
+## Examples
 
 ``` r
 res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,

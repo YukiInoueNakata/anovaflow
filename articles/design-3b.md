@@ -217,38 +217,38 @@ res
 #>        self      yes second 6 78.333 3.983
 #> 
 #> == 分散分析表 ==
-#>                         要因       SS df      MS      F      p peta2 geta2
-#>                       method 1404.694  2 702.347 35.854 < .001 0.544 0.544
-#>                     feedback  430.222  1 430.222 21.963 < .001 0.268 0.268
-#>                        grade  312.500  1 312.500 15.953 < .001 0.210 0.210
-#>           method × feedback  538.361  2 269.181 13.741 < .001 0.314 0.314
-#>              method × grade    7.750  2   3.875  0.198   .821 0.007 0.007
-#>            feedback × grade    5.556  1   5.556  0.284   .596 0.005 0.005
+#>                       要因       SS df      MS      F      p peta2 geta2
+#>                     method 1404.694  2 702.347 35.854 < .001 0.544 0.544
+#>                   feedback  430.222  1 430.222 21.963 < .001 0.268 0.268
+#>                      grade  312.500  1 312.500 15.953 < .001 0.210 0.210
+#>          method × feedback  538.361  2 269.181 13.741 < .001 0.314 0.314
+#>             method × grade    7.750  2   3.875  0.198   .821 0.007 0.007
+#>           feedback × grade    5.556  1   5.556  0.284   .596 0.005 0.005
 #>  method × feedback × grade  160.861  2  80.431  4.106   .021 0.120 0.120
-#>                        Error 1175.333 60  19.589                          
+#>                      Error 1175.333 60  19.589                          
 #> 
 #> == 単純主効果と交互作用の分解 ==
-#>              effect                                 at       SS df df_error
-#>              method                      feedback = no  402.389  2       60
-#>              method                     feedback = yes 1540.667  2       60
-#>            feedback                   method = lecture    8.167  1       60
-#>            feedback                method = discussion   84.375  1       60
-#>            feedback                      method = self  876.042  1       60
+#>             effect                                 at       SS df df_error
+#>             method                      feedback = no  402.389  2       60
+#>             method                     feedback = yes 1540.667  2       60
+#>           feedback                   method = lecture    8.167  1       60
+#>           feedback                method = discussion   84.375  1       60
+#>           feedback                      method = self  876.042  1       60
 #>  method × feedback                      grade = first   64.500  2       60
 #>  method × feedback                     grade = second  634.722  2       60
-#>              method       feedback = no,grade = second  244.333  2       60
-#>              method      feedback = yes,grade = second 1115.444  2       60
-#>            feedback    method = lecture,grade = second   30.083  1       60
-#>            feedback method = discussion,grade = second   21.333  1       60
-#>            feedback       method = self,grade = second  850.083  1       60
+#>             method       feedback = no,grade = second  244.333  2       60
+#>             method      feedback = yes,grade = second 1115.444  2       60
+#>           feedback    method = lecture,grade = second   30.083  1       60
+#>           feedback method = discussion,grade = second   21.333  1       60
+#>           feedback       method = self,grade = second  850.083  1       60
 #>     method × grade                      feedback = no   50.389  2       60
 #>     method × grade                     feedback = yes  118.222  2       60
 #>   feedback × grade                   method = lecture   24.000  1       60
 #>   feedback × grade                method = discussion    7.042  1       60
 #>   feedback × grade                      method = self  135.375  1       60
-#>            feedback        method = self,grade = first  161.333  1       60
-#>               grade        method = self,feedback = no    0.333  1       60
-#>               grade       method = self,feedback = yes  290.083  1       60
+#>           feedback        method = self,grade = first  161.333  1       60
+#>              grade        method = self,feedback = no    0.333  1       60
+#>              grade       method = self,feedback = yes  290.083  1       60
 #>       F      p peta2 status
 #>  10.271 < .001 0.255       
 #>  39.325 < .001 0.567       
@@ -416,7 +416,7 @@ res
     3 つ以上なら多重比較．水準が 2 つの効果は，多重比較の代わりに 2
     つの平均と差の信頼区間で，向きと大きさを示します．
 4.  統計値は *F*（自由度 1，自由度
-    2）・*MS*<sub>e</sub>・*p*・効果量（*η*<sub>p</sub>²）．
+    2）・*MS*_(e)・*p*・効果量（*η*_(p)²）．
 
 本文には全部の数値を並べず，分散分析表と記述統計の表を付けて，本文では大事な効果を述べる形もよく使われます．
 
@@ -464,46 +464,46 @@ R Markdown で書くなら，本文の中に
 > 得点について，教え方（講義・討論・自習）×
 > フィードバック（なし・あり）× 学年（1 年・2 年）の 3
 > 要因被験者間計画の分散分析を行った．多重比較には Shaffer
-> の方法を用い，有意水準は 5% とした．分析には R（バージョン 4.5.1）と
+> の方法を用い，有意水準は 5% とした．分析には R（バージョン 4.6.2）と
 > anovaflow（バージョン 0.9.1）を用いた．
 
 **結果**
 
 > 各条件の得点の平均と標準偏差を表 1 に示す．分散分析の結果，3
-> 要因の交互作用が有意であった（*F*(2, 60) = 4.11, *MS*<sub>e</sub> = 19.59, *p*
-> = .021, *η*<sub>p</sub>² = .12）．教え方の主効果（*F*(2, 60) = 35.85, *MS*<sub>e</sub>
-> = 19.59, *p* \< .001, *η*<sub>p</sub>² = .54），フィードバックの主効果（*F*(1,
-> 60) = 21.96, *MS*<sub>e</sub> = 19.59, *p* \< .001, *η*<sub>p</sub>² =
-> .27），学年の主効果（*F*(1, 60) = 15.95, *MS*<sub>e</sub> = 19.59, *p* \<
-> .001, *η*<sub>p</sub>² = .21），教え方とフィードバックの交互作用（*F*(2, 60) =
-> 13.74, *MS*<sub>e</sub> = 19.59, *p* \< .001, *η*<sub>p</sub>² =
+> 要因の交互作用が有意であった（*F*(2, 60) = 4.11, *MS*_(e) = 19.59, *p*
+> = .021, *η*_(p)² = .12）．教え方の主効果（*F*(2, 60) = 35.85, *MS*_(e)
+> = 19.59, *p* \< .001, *η*_(p)² = .54），フィードバックの主効果（*F*(1,
+> 60) = 21.96, *MS*_(e) = 19.59, *p* \< .001, *η*_(p)² =
+> .27），学年の主効果（*F*(1, 60) = 15.95, *MS*_(e) = 19.59, *p* \<
+> .001, *η*_(p)² = .21），教え方とフィードバックの交互作用（*F*(2, 60) =
+> 13.74, *MS*_(e) = 19.59, *p* \< .001, *η*_(p)² =
 > .31）も有意であった．教え方と学年の交互作用（*F*(2, 60) = 0.20,
-> *MS*<sub>e</sub> = 19.59, *p* = .821, *η*<sub>p</sub>² =
-> .01）と，フィードバックと学年の交互作用（*F*(1, 60) = 0.28, *MS*<sub>e</sub> =
-> 19.59, *p* = .596, *η*<sub>p</sub>² = .00）は有意でなかった．3
+> *MS*_(e) = 19.59, *p* = .821, *η*_(p)² =
+> .01）と，フィードバックと学年の交互作用（*F*(1, 60) = 0.28, *MS*_(e) =
+> 19.59, *p* = .596, *η*_(p)² = .00）は有意でなかった．3
 > 要因の交互作用が有意であったため，学年ごとに教え方とフィードバックの単純交互作用を検定した．
 >
-> 単純交互作用は，2 年では有意であった（*F*(2, 60) = 16.20, *MS*<sub>e</sub> =
-> 19.59, *p* \< .001, *η*<sub>p</sub>² = .35）が，1 年では有意でなかった（*F*(2,
-> 60) = 1.65, *MS*<sub>e</sub> = 19.59, *p* = .201, *η*<sub>p</sub>² = .05）．そこで 2
+> 単純交互作用は，2 年では有意であった（*F*(2, 60) = 16.20, *MS*_(e) =
+> 19.59, *p* \< .001, *η*_(p)² = .35）が，1 年では有意でなかった（*F*(2,
+> 60) = 1.65, *MS*_(e) = 19.59, *p* = .201, *η*_(p)² = .05）．そこで 2
 > 年について，フィードバックの有無ごとに教え方の単純単純主効果を検定したところ，フィードバックなし（*F*(2,
-> 60) = 6.24, *MS*<sub>e</sub> = 19.59, *p* = .003, *η*<sub>p</sub>² =
-> .17）でもあり（*F*(2, 60) = 28.47, *MS*<sub>e</sub> = 19.59, *p* \< .001,
-> *η*<sub>p</sub>² = .49）でも有意であった．
+> 60) = 6.24, *MS*_(e) = 19.59, *p* = .003, *η*_(p)² =
+> .17）でもあり（*F*(2, 60) = 28.47, *MS*_(e) = 19.59, *p* \< .001,
+> *η*_(p)² = .49）でも有意であった．
 >
 > 多重比較を行ったところ，フィードバックありの 2
-> 年では，自習の得点が講義（*t*(60) = 7.37, *p*<sub>adj</sub> \<
-> .001）と討論（*t*(60) = 2.28, *p*<sub>adj</sub> =
+> 年では，自習の得点が講義（*t*(60) = 7.37, *p*_(adj) \<
+> .001）と討論（*t*(60) = 2.28, *p*_(adj) =
 > .026）より高く，討論の得点は講義より高かった（*t*(60) = 5.09,
-> *p*<sub>adj</sub> \< .001）．フィードバックなしの 2
-> 年では，討論の得点が講義（*t*(60) = 2.80, *p*<sub>adj</sub> =
-> .007）と自習（*t*(60) = 3.26, *p*<sub>adj</sub> =
+> *p*_(adj) \< .001）．フィードバックなしの 2
+> 年では，討論の得点が講義（*t*(60) = 2.80, *p*_(adj) =
+> .007）と自習（*t*(60) = 3.26, *p*_(adj) =
 > .005）より高く，講義と自習の間に差はなかった（*t*(60) = 0.46,
-> *p*<sub>adj</sub> = .650）．
+> *p*_(adj) = .650）．
 >
 > また，2 年の自習では，フィードバックありの得点（*M* = 78.33, *SD* =
 > 3.98）がなし（*M* = 61.50, *SD* = 3.62）より高かった（*F*(1, 60) =
-> 43.40, *MS*<sub>e</sub> = 19.59, *p* \< .001, *η*<sub>p</sub>² = .42，*M*<sub>diff</sub> =
+> 43.40, *MS*_(e) = 19.59, *p* \< .001, *η*_(p)² = .42，*M*_(diff) =
 > 16.83, 95% CI \[11.72, 21.94\]）．
 
 最後の段落は，水準が 2
@@ -517,7 +517,7 @@ R Markdown で書くなら，本文の中に
 anovaflow_table(res, "desc")
 ```
 
-![method・feedback・gradeごとのscoreの平均値と標準偏差（N = 72）](design-3b_files/tables/table-1.svg)
+[TABLE]
 
 3 要因では行が 12 になり，縦に長くなります．学年を列に移すと，1 年と 2
 年を横に並べて見比べられます．
@@ -527,7 +527,7 @@ anovaflow_table(res, "desc")
 anovaflow_table(res, "desc", table_rows = c(method, feedback), table_cols = grade)
 ```
 
-![method・feedback・gradeごとのscoreの平均値と標準偏差（N = 72）](design-3b_files/tables/table-2.svg)
+[TABLE]
 
 `table_rows` と `table_cols`
 には，置く要因を外側から順に書きます．被験者間の要因を行と列の両方に置くと，(*n*

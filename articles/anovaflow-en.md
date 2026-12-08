@@ -16,7 +16,7 @@ With a single command, it does all of the following:
 - **Multiple comparisons** for factors with three or more levels
 
 From the results you can make the statistics you write in the text of a
-paper (e.g., *F*(1, 22) = 10.00, *MS*<sub>e</sub> = 3.48, *p* = .005, *η*<sub>p</sub>² =
+paper (e.g., *F*(1, 22) = 10.00, *MS*_(e) = 3.48, *p* = .005, *η*_(p)² =
 .31), tables and figures in the APA and Japanese Psychological
 Association styles, and Word and Excel files.
 
@@ -223,12 +223,12 @@ res
 #>  training follow 12 12.458 1.647
 #> 
 #> == ANOVA table ==
-#>         Source      SS     df     MS      F      p peta2 geta2
-#>          group  45.125  1.000 45.125  5.910   .024 0.212 0.162
-#>          Error 167.966 22.000  7.635                          
-#>           time  47.404  1.734 27.335 16.045 < .001 0.422 0.169
+#>        Source      SS     df     MS      F      p peta2 geta2
+#>         group  45.125  1.000 45.125  5.910   .024 0.212 0.162
+#>         Error 167.966 22.000  7.635                          
+#>          time  47.404  1.734 27.335 16.045 < .001 0.422 0.169
 #>  group × time  29.506  1.734 17.015  9.987 < .001 0.312 0.112
-#>     Error:time  64.997 44.000  1.477                          
+#>    Error:time  64.997 44.000  1.477                          
 #> df and p corrected by: GG
 #> 
 #> == Sphericity test and epsilons ==
@@ -298,7 +298,7 @@ anovaflow_stat(res, "anova/group:time")
 anovaflow_table(res, "desc")
 ```
 
-![Means and Standard Deviations of Score by Group and Time (N = 24)](anovaflow-en_files/tables/table-1.svg)
+[TABLE]
 
 ``` r
 

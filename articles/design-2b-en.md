@@ -125,11 +125,11 @@ res
 #>        self      yes 12 73.417 6.288
 #> 
 #> == ANOVA table ==
-#>              Source       SS df      MS      F      p peta2 geta2
-#>              method 1404.694  2 702.347 27.891 < .001 0.458 0.458
-#>            feedback  430.222  1 430.222 17.085 < .001 0.206 0.206
+#>             Source       SS df      MS      F      p peta2 geta2
+#>             method 1404.694  2 702.347 27.891 < .001 0.458 0.458
+#>           feedback  430.222  1 430.222 17.085 < .001 0.206 0.206
 #>  method × feedback  538.361  2 269.181 10.689 < .001 0.245 0.245
-#>               Error 1662.000 66  25.182                          
+#>              Error 1662.000 66  25.182                          
 #> 
 #> == Simple effects and decomposition of interactions ==
 #>    effect                  at       SS df df_error      F      p peta2 status
@@ -229,11 +229,11 @@ How to read the IDs:
   condition”)
 
 > The interaction between teaching method and feedback was significant,
-> *F*(2, 66) = 10.69, *MS*<sub>e</sub> = 25.18, *p* \< .001, *η*<sub>p</sub>² = .24.
+> *F*(2, 66) = 10.69, *MS*_(e) = 25.18, *p* \< .001, *η*_(p)² = .24.
 > Simple effects analyses showed that the effect of feedback was
-> significant for self-study, *F*(1, 66) = 34.79, *MS*<sub>e</sub> = 25.18, *p*
-> \< .001, *η*<sub>p</sub>² = .35, but not for lecture, *F*(1, 66) = 0.32,
-> *MS*<sub>e</sub> = 25.18, *p* = .571, *η*<sub>p</sub>² = .00.
+> significant for self-study, *F*(1, 66) = 34.79, *MS*_(e) = 25.18, *p*
+> \< .001, *η*_(p)² = .35, but not for lecture, *F*(1, 66) = 0.32,
+> *MS*_(e) = 25.18, *p* = .571, *η*_(p)² = .00.
 
 ## 5. Tables and figures
 
@@ -242,7 +242,7 @@ How to read the IDs:
 anovaflow_table(res, "desc")
 ```
 
-![Means and Standard Deviations of Score by Method and Feedback (N = 72)](design-2b-en_files/tables/table-1.svg)
+[TABLE]
 
 ``` r
 

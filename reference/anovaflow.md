@@ -5,7 +5,7 @@ automatic simple-effect tests, decomposition of higher-order
 interactions and multiple comparisons, and returns tidy results that can
 be listed and extracted by ID.
 
-## 使用法
+## Usage
 
 ``` r
 anovaflow(
@@ -42,7 +42,7 @@ anovaflow(
 )
 ```
 
-## 引数
+## Arguments
 
 - data:
 
@@ -165,11 +165,11 @@ anovaflow(
   [`anovaflow_fig()`](https://yukiinouenakata.github.io/anovaflow/reference/anovaflow_fig.md)).
   The default `NULL` lets the axis follow the data.
 
-## 戻り値
+## Value
 
 An object of class `anovaflow`.
 
-## 例
+## Examples
 
 ``` r
 res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,
@@ -191,12 +191,12 @@ res
 #>  training follow 12 12.458 1.647
 #> 
 #> == 分散分析表 ==
-#>           要因      SS     df     MS      F      p peta2 geta2
-#>          group  45.125  1.000 45.125  5.910   .024 0.212 0.162
-#>          Error 167.966 22.000  7.635                          
-#>           time  47.404  1.734 27.335 16.045 < .001 0.422 0.169
+#>          要因      SS     df     MS      F      p peta2 geta2
+#>         group  45.125  1.000 45.125  5.910   .024 0.212 0.162
+#>         Error 167.966 22.000  7.635                          
+#>          time  47.404  1.734 27.335 16.045 < .001 0.422 0.169
 #>  group × time  29.506  1.734 17.015  9.987 < .001 0.312 0.112
-#>     Error:time  64.997 44.000  1.477                          
+#>    Error:time  64.997 44.000  1.477                          
 #> 自由度と p を補正した方法: GG
 #> 
 #> == 球面性の検定とイプシロン ==

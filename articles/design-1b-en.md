@@ -212,7 +212,7 @@ If you write in R Markdown, writing
 numbers right there. The following sentence was written that way.
 
 > The main effect of teaching method was significant, *F*(2, 69) =
-> 18.42, *MS*<sub>e</sub> = 38.12, *p* \< .001, *η*<sub>p</sub>² = .35.
+> 18.42, *MS*_(e) = 38.12, *p* \< .001, *η*_(p)² = .35.
 
 Because you do not copy the numbers by hand, you cannot make copying
 mistakes.
@@ -224,25 +224,18 @@ mistakes.
 anovaflow_table(res, "desc")
 ```
 
-![Means and Standard Deviations of Score by Method (N = 72)](design-1b-en_files/tables/table-1.svg)
+[TABLE]
 
 ``` r
 
 anovaflow_table(res, "anova")
 ```
 
-![Analysis of Variance for Score (N = 72)](design-1b-en_files/tables/table-2.svg)
-
-<details>
-<summary>表の中身（文字）</summary>
-
 | Table                                     |       |       |         |          |
 |-------------------------------------------|-------|-------|---------|----------|
 | *Analysis of Variance for Score (N = 72)* |       |       |         |          |
-| Source                                    | *df*  | *F*   | *p*     | *η*<sub>p</sub>² |
+| Source                                    | *df*  | *F*   | *p*     | *η*_(p)² |
 | method                                    | 2, 69 | 18.42 | \< .001 | .35      |
-
-</details>
 
 ``` r
 
