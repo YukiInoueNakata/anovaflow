@@ -141,7 +141,7 @@ anovaflow_report(res, fig_dir = tempdir())
 #> </table>
 #> </div>
 #> 
-#> ![](</tmp/RtmpVa6XHm/01_score_desc_1_8e8553.png>)
+#> ![](</tmp/Rtmpe6k9Vu/01_score_desc_1_8e8553.png>)
 #> 
 #> ### 分散分析表
 #> 
