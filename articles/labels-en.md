@@ -47,7 +47,7 @@ res_lab <- anovaflow_relabel(res, lab)
 anovaflow_table(res_lab, "desc")
 ```
 
-[TABLE]
+![Means and Standard Deviations of Test Score by Group and Time (N = 24)](labels-en_files/tables/table-1.svg)
 
 ``` r
 
@@ -156,13 +156,20 @@ res_g <- anovaflow_relabel(res, tab)
 anovaflow_table(res_g, "anova")
 ```
 
+![Analysis of Variance for Score (N = 24)](labels-en_files/tables/table-2.svg)
+
+<details>
+<summary>表の中身（文字）</summary>
+
 | Table                                     |             |       |         |          |
 |-------------------------------------------|-------------|-------|---------|----------|
 | *Analysis of Variance for Score (N = 24)* |             |       |         |          |
-| Source                                    | *df*        | *F*   | *p*     | *η*_(p)² |
+| Source                                    | *df*        | *F*   | *p*     | *η*<sub>p</sub>² |
 | Group                                     | 1, 22       | 5.91  | .024    | .21      |
 | time                                      | 1.73, 38.15 | 16.04 | \< .001 | .42      |
 | Group × time                              | 1.73, 38.15 | 9.99  | \< .001 | .31      |
+
+</details>
 
 ``` r
 

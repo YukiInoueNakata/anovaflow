@@ -6,7 +6,7 @@ the whole design (`"desc"`), an effect (`"anova/group:time"`), simple
 effects (`"simple/time@*"`, `"simple/time@group=ctrl"`) or the means
 compared in multiple comparisons.
 
-## Usage
+## 使用法
 
 ``` r
 anovaflow_fig(
@@ -27,7 +27,7 @@ anovaflow_fig(
 )
 ```
 
-## Arguments
+## 引数
 
 - res:
 
@@ -87,19 +87,19 @@ anovaflow_fig(
   [`anovaflow()`](https://yukiinouenakata.github.io/anovaflow/reference/anovaflow.md);
   `NULL` lets the axis follow the data.
 
-## Value
+## 戻り値
 
 A ggplot object, or a list of them when some factors are split into
 separate figures.
 
-## Details
+## 詳細
 
 With several dependent variables, `"desc"` without `dv` (or with two or
 more names in `dv`) gives one figure with a panel for each dependent
 variable (each with its own y scale). The (n = ...) labels are dropped
 when the group sizes differ between dependent variables.
 
-## Examples
+## 例
 
 ``` r
 res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,

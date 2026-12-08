@@ -2,7 +2,7 @@
 
 Save a table or figure
 
-## Usage
+## 使用法
 
 ``` r
 anovaflow_save(
@@ -18,7 +18,7 @@ anovaflow_save(
 )
 ```
 
-## Arguments
+## 引数
 
 - res:
 
@@ -62,11 +62,11 @@ anovaflow_save(
   or
   [`anovaflow_fig()`](https://yukiinouenakata.github.io/anovaflow/reference/anovaflow_fig.md).
 
-## Value
+## 戻り値
 
 The path, invisibly.
 
-## Examples
+## 例
 
 ``` r
 res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,

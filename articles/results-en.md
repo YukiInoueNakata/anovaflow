@@ -78,7 +78,7 @@ If you write `` `r anovaflow_stat(res, "anova/group:time")` `` in the
 text of an R Markdown document, the numbers are filled in as follows:
 
 > The interaction between group and time was significant, *F*(1.73,
-> 38.15) = 9.99, *MS*_(e) = 1.48, *p* \< .001, *η*_(p)² = .31.
+> 38.15) = 9.99, *MS*<sub>e</sub> = 1.48, *p* \< .001, *η*<sub>p</sub>² = .31.
 
 Because you do not copy the numbers by hand, copying mistakes cannot
 happen.
@@ -87,7 +87,7 @@ happen.
 
 | Argument | Default | Meaning |
 |----|----|----|
-| `mse` | `TRUE` | Put the error mean square *MS*_(e) after *F*. `FALSE` removes it (you can also change the default with `options(anovaflow.mse = FALSE)`) |
+| `mse` | `TRUE` | Put the error mean square *MS*<sub>e</sub> after *F*. `FALSE` removes it (you can also change the default with `options(anovaflow.mse = FALSE)`) |
 | `es` | `"peta2"` | The effect size. `"geta2"` (generalized η²), `"eta2"` (η²), `"none"` (not written) |
 | `style` | `"markdown"` | `"unicode"` gives characters (`F(1, 22) = ...`) that you can paste into Word and so on without using R Markdown |
 
@@ -164,21 +164,28 @@ Tables are made with gt and figures with ggplot, in APA style.
 anovaflow_table(res, "desc")
 ```
 
-[TABLE]
+![Means and Standard Deviations of Score by Group and Time (N = 24)](results-en_files/tables/table-1.svg)
 
 ``` r
 
 anovaflow_table(res, "mc/time@group=training")
 ```
 
+![Multiple Comparisons of Time (Group = Training) for Score](results-en_files/tables/table-2.svg)
+
+<details>
+<summary>表の中身（文字）</summary>
+
 | Table |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|
 | *Multiple Comparisons of Time (Group = Training) for Score* |  |  |  |  |  |  |
-| Condition | Pair | Diff. | *t* | *df* | *p* | *p*_(adj) |
+| Condition | Pair | Diff. | *t* | *df* | *p* | *p*<sub>adj</sub> |
 | group = training | pre - post | -3.17 | 8.09 | 11 | \< .001 | \< .001 |
 | group = training | pre - follow | -2.95 | 5.74 | 11 | \< .001 | \< .001 |
 | group = training | post - follow | 0.22 | 0.39 | 11 | .700 | .700 |
 | Adjustment: Shaffer's method |  |  |  |  |  |  |
+
+</details>
 
 ``` r
 
@@ -215,7 +222,7 @@ You can change the layout of the descriptive statistics table with
 anovaflow_table(res, "desc", stats = "cell")
 ```
 
-[TABLE]
+![Means and Standard Deviations of Score by Group and Time (N = 24)](results-en_files/tables/table-3.svg)
 
 The format of the tables follows the Japanese Psychological
 Association’s manual for writing and submission (2022 edition) and the
@@ -272,13 +279,20 @@ Association’s manual for writing and submission (2022 edition) and the
 anovaflow_table(res, "anova", number = 2, style = "apa")
 ```
 
+![Analysis of Variance for Score (N = 24)](results-en_files/tables/table-4.svg)
+
+<details>
+<summary>表の中身（文字）</summary>
+
 | **Table 2**                               |             |       |         |          |
 |-------------------------------------------|-------------|-------|---------|----------|
 | *Analysis of Variance for Score (N = 24)* |             |       |         |          |
-| Source                                    | *df*        | *F*   | *p*     | *η*_(p)² |
+| Source                                    | *df*        | *F*   | *p*     | *η*<sub>p</sub>² |
 | group                                     | 1, 22       | 5.91  | .024    | .21      |
 | time                                      | 1.73, 38.15 | 16.04 | \< .001 | .42      |
 | group × time                              | 1.73, 38.15 | 9.99  | \< .001 | .31      |
+
+</details>
 
 When you export to Word (`anovaflow_save(res, "desc", "desc.docx")`),
 you get the same rules and title.

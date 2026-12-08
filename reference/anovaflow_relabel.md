@@ -2,13 +2,13 @@
 
 Replace the labels of an analysis
 
-## Usage
+## 使用法
 
 ``` r
 anovaflow_relabel(res, labels)
 ```
 
-## Arguments
+## 引数
 
 - res:
 
@@ -19,11 +19,11 @@ anovaflow_relabel(res, labels)
   A label dictionary (CSV path, data frame or list; see
   [`anovaflow()`](https://yukiinouenakata.github.io/anovaflow/reference/anovaflow.md)).
 
-## Value
+## 戻り値
 
 The `anovaflow` object with new labels. Numbers and IDs do not change.
 
-## Examples
+## 例
 
 ``` r
 res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,

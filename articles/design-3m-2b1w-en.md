@@ -120,16 +120,16 @@ res
 #>  training   male follow 6 11.683 0.731
 #> 
 #> == ANOVA table ==
-#>              Source      SS     df     MS      F      p peta2 geta2
-#>               group  45.125  1.000 45.125  5.601   .028 0.219 0.162
-#>                 sex   5.667  1.000  5.667  0.703   .412 0.034 0.024
-#>         group × sex   1.176  1.000  1.176  0.146   .706 0.007 0.005
-#>               Error 161.123 20.000  8.056                          
-#>                time  47.404  1.829 25.911 16.775 < .001 0.456 0.169
-#>        group × time  29.506  1.829 16.128 10.441 < .001 0.343 0.112
-#>          sex × time   7.944  1.829  4.342  2.811   .078 0.123 0.034
+#>                Source      SS     df     MS      F      p peta2 geta2
+#>                 group  45.125  1.000 45.125  5.601   .028 0.219 0.162
+#>                   sex   5.667  1.000  5.667  0.703   .412 0.034 0.024
+#>          group × sex   1.176  1.000  1.176  0.146   .706 0.007 0.005
+#>                 Error 161.123 20.000  8.056                          
+#>                  time  47.404  1.829 25.911 16.775 < .001 0.456 0.169
+#>         group × time  29.506  1.829 16.128 10.441 < .001 0.343 0.112
+#>           sex × time   7.944  1.829  4.342  2.811   .078 0.123 0.034
 #>  group × sex × time   0.537  1.829  0.293  0.190   .809 0.009 0.002
-#>          Error:time  56.517 40.000  1.413                          
+#>            Error:time  56.517 40.000  1.413                          
 #> df and p corrected by: GG
 #> 
 #> == Sphericity test and epsilons ==
@@ -221,12 +221,12 @@ anovaflow_stat(res, "simple/time@group=training")
 ```
 
 > The three-way interaction was not significant, *F*(1.83, 36.59) =
-> 0.19, *MS*_(e) = 1.41, *p* = .809, *η*_(p)² = .01. Because the
+> 0.19, *MS*<sub>e</sub> = 1.41, *p* = .809, *η*<sub>p</sub>² = .01. Because the
 > interaction between group and time was significant, *F*(1.83, 36.59) =
-> 10.44, *MS*_(e) = 1.41, *p* \< .001, *η*_(p)² = .34, we examined the
+> 10.44, *MS*<sub>e</sub> = 1.41, *p* \< .001, *η*<sub>p</sub>² = .34, we examined the
 > simple effects; the effect of time was significant in the training
-> group, *F*(1.82, 18.17) = 25.76, *MS*_(e) = 1.46, *p* \< .001,
-> *η*_(p)² = .72.
+> group, *F*(1.82, 18.17) = 25.76, *MS*<sub>e</sub> = 1.46, *p* \< .001,
+> *η*<sub>p</sub>² = .72.
 
 To write generalized η², use
 `anovaflow_stat(res, "anova/group:time", es = "geta2")`.
@@ -238,7 +238,7 @@ To write generalized η², use
 anovaflow_table(res, "desc")
 ```
 
-[TABLE]
+![Means and Standard Deviations of Score by Group, Sex, and Time (N = 24)](design-3m-2b1w-en_files/tables/table-1.svg)
 
 ``` r
 

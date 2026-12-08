@@ -126,18 +126,18 @@ res
 #>     imagery abstract      week 12  5.917 1.379
 #> 
 #> == ANOVA table ==
-#>                Source      SS     df      MS       F      p peta2 geta2
-#>                 group 108.507  1.000 108.507   8.140   .009 0.270 0.180
-#>                 Error 293.264 22.000  13.330                           
-#>                  word 517.562  1.000 517.562 228.044 < .001 0.912 0.512
-#>          group × word  55.007  1.000  55.007  24.237 < .001 0.524 0.100
-#>            Error:word  49.931 22.000   2.270                           
-#>                 delay 797.167  1.751 455.369 340.905 < .001 0.939 0.618
-#>         group × delay  11.056  1.751   6.315   4.728   .018 0.177 0.022
-#>           Error:delay  51.444 44.000   1.169                           
-#>          word × delay  60.167  1.621  37.110  13.355 < .001 0.378 0.109
+#>                  Source      SS     df      MS       F      p peta2 geta2
+#>                   group 108.507  1.000 108.507   8.140   .009 0.270 0.180
+#>                   Error 293.264 22.000  13.330                           
+#>                    word 517.563  1.000 517.563 228.044 < .001 0.912 0.512
+#>           group × word  55.007  1.000  55.007  24.237 < .001 0.524 0.100
+#>              Error:word  49.931 22.000   2.270                           
+#>                   delay 797.167  1.751 455.369 340.905 < .001 0.939 0.618
+#>          group × delay  11.056  1.751   6.315   4.728   .018 0.177 0.022
+#>             Error:delay  51.444 44.000   1.169                           
+#>           word × delay  60.167  1.621  37.110  13.355 < .001 0.378 0.109
 #>  group × word × delay   5.722  1.621   3.529   1.270   .287 0.055 0.011
-#>      Error:word:delay  99.111 44.000   2.253                           
+#>        Error:word:delay  99.111 44.000   2.253                           
 #> df and p corrected by: GG
 #> 
 #> == Sphericity test and epsilons ==
@@ -274,12 +274,12 @@ anovaflow_stat(res, "simple/group@word=abstract")
 ```
 
 > The interaction between memorization method and word type was
-> significant, *F*(1, 22) = 24.24, *MS*_(e) = 2.27, *p* \< .001,
-> *η*_(p)² = .52. Analyses of simple effects showed that, for concrete
+> significant, *F*(1, 22) = 24.24, *MS*<sub>e</sub> = 2.27, *p* \< .001,
+> *η*<sub>p</sub>² = .52. Analyses of simple effects showed that, for concrete
 > words, the imagery group recalled more words than the repetition
-> group, *F*(1, 22) = 18.65, *MS*_(e) = 8.52, *p* \< .001, *η*_(p)² =
+> group, *F*(1, 22) = 18.65, *MS*<sub>e</sub> = 8.52, *p* \< .001, *η*<sub>p</sub>² =
 > .46, whereas for abstract words the groups did not differ, *F*(1, 22)
-> = 0.64, *MS*_(e) = 7.08, *p* = .434, *η*_(p)² = .03.
+> = 0.64, *MS*<sub>e</sub> = 7.08, *p* = .434, *η*<sub>p</sub>² = .03.
 
 ## 5. Tables and figures
 
@@ -288,7 +288,7 @@ anovaflow_stat(res, "simple/group@word=abstract")
 anovaflow_table(res, "desc")
 ```
 
-[TABLE]
+![Means and Standard Deviations of Recall by Group, Word, and Delay (N = 24)](design-3m-1b2w-en_files/tables/table-1.svg)
 
 ``` r
 

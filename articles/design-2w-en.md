@@ -141,11 +141,11 @@ res
 #> == ANOVA table ==
 #>            Source      SS     df      MS       F      p peta2 geta2
 #>             Error 401.771 23.000  17.468                           
-#>              word 517.562  1.000 517.562 113.438 < .001 0.831 0.434
+#>              word 517.563  1.000 517.563 113.438 < .001 0.831 0.434
 #>        Error:word 104.938 23.000   4.563                           
 #>             delay 797.167  1.894 420.898 293.357 < .001 0.927 0.542
 #>       Error:delay  62.500 46.000   1.359                           
-#>      word × delay  60.167  1.651  36.442  13.200 < .001 0.365 0.082
+#>     word × delay  60.167  1.651  36.442  13.200 < .001 0.365 0.082
 #>  Error:word:delay 104.833 46.000   2.279                           
 #> df and p corrected by: GG
 #> 
@@ -238,9 +238,9 @@ anovaflow_stat(res, "simple/word@delay=week")
 ```
 
 > The interaction between word type and delay was significant, *F*(1.65,
-> 37.97) = 13.20, *MS*_(e) = 2.28, *p* \< .001, *η*_(p)² = .36. After 1
+> 37.97) = 13.20, *MS*<sub>e</sub> = 2.28, *p* \< .001, *η*<sub>p</sub>² = .36. After 1
 > week, concrete words were recalled more than abstract words, *F*(1,
-> 23) = 83.03, *MS*_(e) = 3.80, *p* \< .001, *η*_(p)² = .78.
+> 23) = 83.03, *MS*<sub>e</sub> = 3.80, *p* \< .001, *η*<sub>p</sub>² = .78.
 
 ## 5. Tables and figures
 
@@ -249,7 +249,7 @@ anovaflow_stat(res, "simple/word@delay=week")
 anovaflow_table(res, "desc")
 ```
 
-[TABLE]
+![Means and Standard Deviations of Recall by Word and Delay (N = 24)](design-2w-en_files/tables/table-1.svg)
 
 ``` r
 

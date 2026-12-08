@@ -5,13 +5,13 @@ factors: teaching `method`, `feedback` and `grade`. Used in the examples
 of one-, two- and three-way between-subjects designs. Made with
 `data-raw/make_examples_design.R`.
 
-## Usage
+## 使用法
 
 ``` r
 anovaflow_between
 ```
 
-## Format
+## 形式
 
 A data frame with 72 rows and 5 columns:
 
@@ -35,7 +35,7 @@ A data frame with 72 rows and 5 columns:
 
   Test score.
 
-## Examples
+## 例
 
 ``` r
 res <- anovaflow(anovaflow_between, dv = score, between = c(method, feedback))

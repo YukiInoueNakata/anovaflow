@@ -117,12 +117,12 @@ res
 #>  training follow 12 12.458 1.647
 #> 
 #> == ANOVA table ==
-#>        Source      SS     df     MS      F      p peta2 geta2
-#>         group  45.125  1.000 45.125  5.910   .024 0.212 0.162
-#>         Error 167.966 22.000  7.635                          
-#>          time  47.404  1.734 27.335 16.045 < .001 0.422 0.169
+#>         Source      SS     df     MS      F      p peta2 geta2
+#>          group  45.125  1.000 45.125  5.910   .024 0.212 0.162
+#>          Error 167.966 22.000  7.635                          
+#>           time  47.404  1.734 27.335 16.045 < .001 0.422 0.169
 #>  group × time  29.506  1.734 17.015  9.987 < .001 0.312 0.112
-#>    Error:time  64.997 44.000  1.477                          
+#>     Error:time  64.997 44.000  1.477                          
 #> df and p corrected by: GG
 #> 
 #> == Sphericity test and epsilons ==
@@ -212,12 +212,12 @@ anovaflow_stat(res, "mc/time@group=training/pre-post")
 ```
 
 > The interaction between group and time was significant, *F*(1.73,
-> 38.15) = 9.99, *MS*_(e) = 1.48, *p* \< .001, *η*_(p)² = .31. The
+> 38.15) = 9.99, *MS*<sub>e</sub> = 1.48, *p* \< .001, *η*<sub>p</sub>² = .31. The
 > simple effect of time was significant in the training group, *F*(1.76,
-> 19.35) = 26.14, *MS*_(e) = 1.44, *p* \< .001, *η*_(p)² = .70, but not
-> in the control group, *F*(1.64, 18.07) = 0.59, *MS*_(e) = 1.52, *p* =
-> .531, *η*_(p)² = .05. In the training group, scores were higher at
-> post-test than at pre-test, *t*(11) = 8.09, *p*_(adj) \< .001.
+> 19.35) = 26.14, *MS*<sub>e</sub> = 1.44, *p* \< .001, *η*<sub>p</sub>² = .70, but not
+> in the control group, *F*(1.64, 18.07) = 0.59, *MS*<sub>e</sub> = 1.52, *p* =
+> .531, *η*<sub>p</sub>² = .05. In the training group, scores were higher at
+> post-test than at pre-test, *t*(11) = 8.09, *p*<sub>adj</sub> \< .001.
 
 ## 5. Tables and figures
 
@@ -226,20 +226,27 @@ anovaflow_stat(res, "mc/time@group=training/pre-post")
 anovaflow_table(res, "desc")
 ```
 
-[TABLE]
+![Means and Standard Deviations of Score by Group and Time (N = 24)](design-2m-en_files/tables/table-1.svg)
 
 ``` r
 
 anovaflow_table(res, "anova")
 ```
 
+![Analysis of Variance for Score (N = 24)](design-2m-en_files/tables/table-2.svg)
+
+<details>
+<summary>表の中身（文字）</summary>
+
 | Table                                     |             |       |         |          |
 |-------------------------------------------|-------------|-------|---------|----------|
 | *Analysis of Variance for Score (N = 24)* |             |       |         |          |
-| Source                                    | *df*        | *F*   | *p*     | *η*_(p)² |
+| Source                                    | *df*        | *F*   | *p*     | *η*<sub>p</sub>² |
 | group                                     | 1, 22       | 5.91  | .024    | .21      |
 | time                                      | 1.73, 38.15 | 16.04 | \< .001 | .42      |
 | group × time                              | 1.73, 38.15 | 9.99  | \< .001 | .31      |
+
+</details>
 
 ``` r
 

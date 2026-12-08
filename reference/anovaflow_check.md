@@ -9,7 +9,7 @@ per between-subjects cell. Problems that would stop
 [`anovaflow()`](https://yukiinouenakata.github.io/anovaflow/reference/anovaflow.md)
 are reported instead of raised.
 
-## Usage
+## 使用法
 
 ``` r
 anovaflow_check(
@@ -36,7 +36,7 @@ anovaflow_check(
 )
 ```
 
-## Arguments
+## 引数
 
 - data:
 
@@ -101,11 +101,11 @@ anovaflow_check(
 
   Language of printed output: `"ja"` or `"en"`.
 
-## Value
+## 戻り値
 
 An object of class `anovaflow_check` (printed).
 
-## Examples
+## 例
 
 ``` r
 anovaflow_check(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,

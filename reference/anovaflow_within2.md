@@ -6,13 +6,13 @@ A wide data set from a memory study: the number of words recalled (0 to
 `<word>_<delay>`. `group` is the way of learning (between subjects).
 Made with `data-raw/make_examples_design.R`.
 
-## Usage
+## 使用法
 
 ``` r
 anovaflow_within2
 ```
 
-## Format
+## 形式
 
 A data frame with 24 rows and 8 columns:
 
@@ -29,7 +29,7 @@ A data frame with 24 rows and 8 columns:
 
   Words recalled.
 
-## Examples
+## 例
 
 ``` r
 res <- anovaflow(anovaflow_within2, dv = recall, within = concrete_immediate:abstract_week, id = id,

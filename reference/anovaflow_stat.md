@@ -4,7 +4,7 @@ Returns an APA-style string such as F(1, 58) = 4.21, p = .045 with
 partial eta squared, written in Pandoc Markdown (italic symbols,
 subscripts and superscripts).
 
-## Usage
+## 使用法
 
 ``` r
 anovaflow_stat(
@@ -20,7 +20,7 @@ anovaflow_stat(
 )
 ```
 
-## Arguments
+## 引数
 
 - res:
 
@@ -52,11 +52,11 @@ anovaflow_stat(
   (default). The default can be changed with
   `options(anovaflow.mse = FALSE)`. Ignored for multiple comparisons.
 
-## Value
+## 戻り値
 
 A character string.
 
-## Details
+## 詳細
 
 Two more kinds of ID give the numbers that go with an effect of two
 levels, which has no multiple comparisons:
@@ -73,7 +73,7 @@ levels, which has no multiple comparisons:
   error term and degrees of freedom of the F test of the effect, so it
   excludes 0 exactly when p \< .05.
 
-## Examples
+## 例
 
 ``` r
 res <- anovaflow(anovaflow_example, dv = score, between = group, within = pre:follow, id = id,

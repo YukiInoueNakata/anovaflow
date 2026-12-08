@@ -1,4 +1,4 @@
-# Package index
+# パッケージ索引
 
 ## 分析（Analysis）
 

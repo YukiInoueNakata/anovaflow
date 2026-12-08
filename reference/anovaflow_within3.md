@@ -6,13 +6,13 @@ name the colour) x `hand` used to respond (right, left). Column names
 are `<match>_<task>_<hand>`. Made with
 `data-raw/make_examples_design.R`.
 
-## Usage
+## 使用法
 
 ``` r
 anovaflow_within3
 ```
 
-## Format
+## 形式
 
 A data frame with 16 rows and 9 columns:
 
@@ -26,7 +26,7 @@ A data frame with 16 rows and 9 columns:
 
   Reaction times in milliseconds.
 
-## Examples
+## 例
 
 ``` r
 res <- anovaflow(anovaflow_within3, dv = rt, within = -id, id = id,
