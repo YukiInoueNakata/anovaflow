@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 687" width="760" height="687" role="img" aria-label="3 要因の被験者間計画の結果を読む順番．何を確かめたかったかを決め，3 次の交互作用が有意なら単純交互作用から単純単純主効果，多重比較へ，有意でなければ 2 次の交互作用と主効果を 2 要因と同じように見る．">
+<title>3 要因の被験者間計画の結果を読む順番．何を確かめたかったかを決め，3 次の交互作用が有意なら単純交互作用から単純単純主効果，多重比較へ，有意でなければ 2 次の交互作用と主効果を 2 要因と同じように見る．</title>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5a70"/></marker></defs>
+<rect x="0" y="0" width="760" height="687" rx="10" fill="#ffffff"/>
+<path d="M380.0,82.0 L380.0,126.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<path d="M380.0,192.0 L380.0,212.7 L193.8,212.7 L193.8,236.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<rect x="264.9" y="200.7" width="44" height="24" rx="5" fill="#dbeedd"/>
+<text x="286.9" y="217.7" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="14" font-weight="bold" fill="#1d5a2a">有意</text>
+<path d="M380.0,192.0 L380.0,212.7 L566.2,212.7 L566.2,236.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<rect x="428.6" y="200.7" width="89" height="24" rx="5" fill="#e6e6e6"/>
+<text x="473.1" y="217.7" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="14" font-weight="bold" fill="#333">有意でない</text>
+<path d="M193.8,344.0 L193.8,430.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<text x="201.8" y="393.0" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="14" fill="#333">有意な水準で</text>
+<path d="M193.8,538.0 L193.8,582.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<path d="M566.2,386.0 L566.2,430.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<rect x="60.0" y="18.0" width="640" height="64" rx="7" fill="#fff8e1" stroke="#d9b54a" stroke-width="1.4"/>
+<text x="380.0" y="44.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">0. 何を確かめたかったか</text>
+<text x="380.0" y="65.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">例: 教え方とフィードバックの組み合わせの効果が学年で違うか → 3 次の交互作用</text>
+<polygon points="176.0,128 584.0,128 600.0,160.0 584.0,192 176.0,192 160.0,160.0" fill="#eef3fb" stroke="#3d5a80" stroke-width="1.8"/>
+<text x="380.0" y="154.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">1. 3 次の交互作用は有意か</text>
+<text x="380.0" y="175.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">anova/method:feedback:grade</text>
+<rect x="13.8" y="238.0" width="360" height="106" rx="7" fill="#f6f8fb" stroke="#8a9bb3" stroke-width="1.4"/>
+<text x="193.8" y="264.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">2. 単純交互作用</text>
+<text x="193.8" y="285.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">3 つ目の要因の水準ごとの 2 要因の交互作用</text>
+<text x="193.8" y="306.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">simple/method:feedback@grade=first</text>
+<text x="193.8" y="327.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">simple/method:feedback@grade=second</text>
+<rect x="386.2" y="238.0" width="360" height="148" rx="7" fill="#f6f8fb" stroke="#8a9bb3" stroke-width="1.4"/>
+<text x="566.2" y="264.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">2. 2 次の交互作用</text>
+<text x="566.2" y="285.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">3 つを 1 つずつ見る</text>
+<text x="566.2" y="306.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">anova/method:feedback など</text>
+<text x="566.2" y="327.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">有意なら 2 要因と同じく</text>
+<text x="566.2" y="348.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">単純主効果 → 多重比較</text>
+<text x="566.2" y="369.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">simple/method@feedback=no など</text>
+<rect x="13.8" y="432.0" width="360" height="106" rx="7" fill="#f6f8fb" stroke="#8a9bb3" stroke-width="1.4"/>
+<text x="193.8" y="458.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">3. 単純単純主効果</text>
+<text x="193.8" y="479.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">有意な単純交互作用の中で，</text>
+<text x="193.8" y="500.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">残りの要因の水準ごとに 1 つの要因の効果</text>
+<text x="193.8" y="521.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">simple/method@feedback=yes,grade=second</text>
+<rect x="386.2" y="432.0" width="360" height="106" rx="7" fill="#f6f8fb" stroke="#8a9bb3" stroke-width="1.4"/>
+<text x="566.2" y="458.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">3. 主効果</text>
+<text x="566.2" y="479.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">有意な交互作用に入っていない要因</text>
+<text x="566.2" y="500.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">anova/grade など</text>
+<text x="566.2" y="521.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">水準が 3 つ以上なら多重比較</text>
+<rect x="13.8" y="584.0" width="360" height="85" rx="7" fill="#f6f8fb" stroke="#8a9bb3" stroke-width="1.4"/>
+<text x="193.8" y="610.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">4. 多重比較</text>
+<text x="193.8" y="631.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">有意な単純単純主効果で，水準が 3 つ以上</text>
+<text x="193.8" y="652.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">mc/method@feedback=yes,grade=second</text>
+</svg>

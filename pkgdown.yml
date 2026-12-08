@@ -1,0 +1,40 @@
+pandoc: '3.10'
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  anovaflow-en: anovaflow-en.html
+  anovaflow: anovaflow.html
+  articles/data-shape-en: data-shape-en.html
+  articles/data-shape: data-shape.html
+  articles/design-1b-en: design-1b-en.html
+  articles/design-1b: design-1b.html
+  articles/design-1w-en: design-1w-en.html
+  articles/design-1w: design-1w.html
+  articles/design-2b-en: design-2b-en.html
+  articles/design-2b: design-2b.html
+  articles/design-2m-en: design-2m-en.html
+  articles/design-2m: design-2m.html
+  articles/design-2w-en: design-2w-en.html
+  articles/design-2w: design-2w.html
+  articles/design-3b-en: design-3b-en.html
+  articles/design-3b: design-3b.html
+  articles/design-3m-1b2w-en: design-3m-1b2w-en.html
+  articles/design-3m-1b2w: design-3m-1b2w.html
+  articles/design-3m-2b1w-en: design-3m-2b1w-en.html
+  articles/design-3m-2b1w: design-3m-2b1w.html
+  articles/design-3w-en: design-3w-en.html
+  articles/design-3w: design-3w.html
+  articles/faq-en: faq-en.html
+  articles/faq: faq.html
+  articles/functions-en: functions-en.html
+  articles/functions: functions.html
+  articles/labels-en: labels-en.html
+  articles/labels: labels.html
+  articles/llm-en: llm-en.html
+  articles/llm: llm.html
+  articles/results-en: results-en.html
+  articles/results: results.html
+last_built: 2026-12-08T13:35Z
+urls:
+  reference: https://yukiinouenakata.github.io/anovaflow/reference
+  article: https://yukiinouenakata.github.io/anovaflow/articles

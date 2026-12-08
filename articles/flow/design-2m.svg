@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 577" width="760" height="577" role="img" aria-label="2 要因の混合計画の結果を読む順番．何を確かめたかったかを決め，交互作用が有意なら単純主効果から多重比較へ，有意でなければ主効果から多重比較へ進む．">
+<title>2 要因の混合計画の結果を読む順番．何を確かめたかったかを決め，交互作用が有意なら単純主効果から多重比較へ，有意でなければ主効果から多重比較へ進む．</title>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5a70"/></marker></defs>
+<rect x="0" y="0" width="760" height="577" rx="10" fill="#ffffff"/>
+<path d="M380.0,82.0 L380.0,126.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<path d="M380.0,192.0 L380.0,212.7 L193.8,212.7 L193.8,236.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<rect x="264.9" y="200.7" width="44" height="24" rx="5" fill="#dbeedd"/>
+<text x="286.9" y="217.7" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="14" font-weight="bold" fill="#1d5a2a">有意</text>
+<path d="M380.0,192.0 L380.0,212.7 L566.2,212.7 L566.2,236.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<rect x="428.6" y="200.7" width="89" height="24" rx="5" fill="#e6e6e6"/>
+<text x="473.1" y="217.7" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="14" font-weight="bold" fill="#333">有意でない</text>
+<path d="M193.8,386.0 L193.8,430.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<path d="M566.2,344.0 L566.2,430.0" stroke="#4a5a70" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<rect x="100.0" y="18.0" width="560" height="64" rx="7" fill="#fff8e1" stroke="#d9b54a" stroke-width="1.4"/>
+<text x="380.0" y="44.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">0. 何を確かめたかったか</text>
+<text x="380.0" y="65.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">例: 訓練群だけ得点が伸びたか → 交互作用を見る</text>
+<polygon points="186.0,128 574.0,128 590.0,160.0 574.0,192 186.0,192 170.0,160.0" fill="#eef3fb" stroke="#3d5a80" stroke-width="1.8"/>
+<text x="380.0" y="154.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">1. 交互作用は有意か</text>
+<text x="380.0" y="175.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">anova/group:time</text>
+<rect x="13.8" y="238.0" width="360" height="148" rx="7" fill="#f6f8fb" stroke="#8a9bb3" stroke-width="1.4"/>
+<text x="193.8" y="264.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">2. 単純主効果</text>
+<text x="193.8" y="285.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">群ごとの時期の効果</text>
+<text x="193.8" y="306.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">simple/time@group=control</text>
+<text x="193.8" y="327.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">simple/time@group=training</text>
+<text x="193.8" y="348.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">時期ごとの群の差</text>
+<text x="193.8" y="369.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">simple/group@time=pre など</text>
+<rect x="386.2" y="238.0" width="360" height="106" rx="7" fill="#f6f8fb" stroke="#8a9bb3" stroke-width="1.4"/>
+<text x="566.2" y="264.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">2. 主効果</text>
+<text x="566.2" y="285.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">もう一方の要因をならした効果</text>
+<text x="566.2" y="306.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">anova/group</text>
+<text x="566.2" y="327.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">anova/time</text>
+<rect x="13.8" y="432.0" width="360" height="127" rx="7" fill="#f6f8fb" stroke="#8a9bb3" stroke-width="1.4"/>
+<text x="193.8" y="458.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">3. 多重比較・平均の差</text>
+<text x="193.8" y="479.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">水準が 3 つ以上: 多重比較</text>
+<text x="193.8" y="500.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">mc/time@group=training</text>
+<text x="193.8" y="521.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">水準が 2 つ: 平均の差と 95% CI</text>
+<text x="193.8" y="542.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">diff/group@time=post など</text>
+<rect x="386.2" y="432.0" width="360" height="127" rx="7" fill="#f6f8fb" stroke="#8a9bb3" stroke-width="1.4"/>
+<text x="566.2" y="458.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="15.5" font-weight="bold" fill="#1a1a1a">3. 多重比較・平均の差</text>
+<text x="566.2" y="479.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">水準が 3 つ以上: 多重比較</text>
+<text x="566.2" y="500.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">mc/time</text>
+<text x="566.2" y="521.0" text-anchor="middle" font-family="'Yu Gothic UI','Hiragino Sans','Noto Sans JP','Meiryo',sans-serif" font-size="13.5" fill="#444">水準が 2 つ: 平均の差と 95% CI</text>
+<text x="566.2" y="542.0" text-anchor="middle" font-family="Consolas,'Menlo','DejaVu Sans Mono',monospace" font-size="13.5" fill="#1f3b63">diff/group</text>
+</svg>

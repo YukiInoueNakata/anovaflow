@@ -1,0 +1,6 @@
+/* 計画ごとのページの「研究室や指導教員によって方針が分かれる所」の枠．
+   読む順番のフローチャートは SVG の図（vignettes/articles/flow/．data-raw/make_flowcharts.py で作る）． */
+.asn-policy {
+  border-left: 5px solid #c77d2e; background: #fdf3e7; padding: .5em .9em; margin: 1em 0;
+}
+.asn-policy > :last-child { margin-bottom: 0; }
