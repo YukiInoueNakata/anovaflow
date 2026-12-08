@@ -193,7 +193,7 @@ anovaflow_table(res, "desc")
 anovaflow_table(res, "desc", table_rows = c(method, feedback), table_cols = grade)
 ```
 
-`table_rows` と `table_cols` には，置く要因を外側から順に書きます．
+`table_rows` と `table_cols` には，置く要因を外側から順に書きます．被験者間の要因を行と列の両方に置くと，(*n* = ●) は見出しではなく，表の注に条件ごとの人数として出ます．見出しに書くと，列をまたいだ合計の人数になって，1 つのセルの人数と合わないためです．
 
 ```{r, fig.alt = "教え方ごとの得点の平均を，フィードバックの有無で棒を分け，学年ごとにパネルを分けた図．"}
 anovaflow_fig(res, "desc")

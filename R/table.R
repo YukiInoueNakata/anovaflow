@@ -145,6 +145,7 @@
 #   片方だけ指定したら残りをもう片方に設計の順で入れる．両方を指定して残った要因は列の一番内側に足して知らせる．
 # - stats: "side"（M と SD を横に並べる）・"stack"（SD を括弧で次の行）・"cell"（"3.25 (0.84)" を 1 つのセル）．
 # - (n = ●): 被験者間の要因を行に置いたら行の見出しの下，列に置いたら一番内側の見出しの下に書く．
+#   行と列の両方に置いたら見出しには書かず，条件ごとの人数を注に書く．
 # - spanner_lines = FALSE で，まとまりの見出しの下の線を消す．
 .anovaflow_table_desc <- function(r, design, show_n = TRUE, digits = 2, lang = "en", lab = NULL, table_rows = NULL,
                             table_cols = NULL, stats = c("side", "stack", "cell"), spanner_lines = TRUE,
@@ -180,6 +181,16 @@
   multi <- ".dv" %in% names(r$data)
   key <- if (multi) paste(r$data$.dv, r$data$.id, sep = "\r") else r$data$.id
   ids <- r$data[!duplicated(key), , drop = FALSE]
+  # 被験者間の要因が行と列の両方にあると，行や列の見出しの (n = ●) は，もう一方をまたいだ合計の人数になり，
+  # 1 つのセルの人数と合わない．そのときは見出しに書かず，条件（セル）ごとの人数を注に書く（図と同じ）
+  cell_n_note <- NULL
+  if (show_n && any(rows_f %in% between) && any(cols_f %in% between)) {
+    show_n <- FALSE
+    bk <- if (multi) c(between, ".dv") else between
+    cn <- as.integer(table(interaction(ids[bk], drop = TRUE)))
+    rng <- if (min(cn) == max(cn)) as.character(cn[1]) else paste0(min(cn), "\u2013", max(cn))
+    cell_n_note <- sub("n = ", "*n* = ", sprintf(.anovaflow_tr("note_cell_n", lang), rng), fixed = TRUE)
+  }
   n_of <- function(fs, lv) {
     fb <- fs[fs %in% between]
     if (!length(fb)) return(NA_integer_)
@@ -388,6 +399,7 @@
   # Word の手直し（R/docx.R）に渡す情報は，CSS から読み戻さず，表の属性に持たせる
   g <- .anovaflow_set_docx_info(g, spanner_lines = spanner_lines, side_col = if (side) n_stub + 1L else NA_integer_,
                           row_gap = as.integer(row_gap))
+  if (!is.null(cell_n_note)) g <- gt::tab_source_note(g, gt::md(cell_n_note))
   # N はタイトルの後ろに書く．タイトルに書かないとき，被験者間の要因が無ければ表の下に書く
   n_in_title <- title_n && !isFALSE(title)
   if (!n_in_title && !any(c(rows_f, cols_f) %in% between) && !is.na(r$n)) {

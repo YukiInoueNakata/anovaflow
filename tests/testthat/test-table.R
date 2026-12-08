@@ -155,7 +155,7 @@ test_that("factor_heads = 'side' (default) puts factor names between row heading
   expect_length(anovaflow:::.anovaflow_table_row_gap(g), 0)
 })
 
-test_that("stacked M and SD keep each SD right under its M, with n on the SD row", {
+test_that("stacked M and SD keep each SD right under its M", {
   ref_s <- readRDS(test_path("fixtures", "ref_anovakun_simple.rds"))
   case <- ref_s$ABsC232
   res <- anovaflow(case$data, dv = "y", between = c("A", "B"), within = "C", id = "s", format = "long", lang = "en")
@@ -164,7 +164,9 @@ test_that("stacked M and SD keep each SD right under its M, with n on the SD row
   expect_equal(nrow(d), 4)
   expect_false(any(grepl("<br>", d$.r_A, fixed = TRUE)))        # M の行の見出しは 1 行
   expect_equal(d$.r_A[c(1, 3)], c("a1", "a2"))
-  expect_match(d$.r_A[2], "(<i>n</i> = 15)", fixed = TRUE)      # n は SD の行に
+  # 被験者間の要因が行（A）と列（B）の両方にあるので，見出しに n は書かず，条件ごとの n を注に書く
+  expect_false(any(grepl("<i>n</i>", d$.r_A, fixed = TRUE)))
+  expect_match(gt::as_raw_html(g, inline_css = FALSE), "per condition", fixed = TRUE)
   expect_true(startsWith(d$V_1[2], "("))
   # 列に要因があっても，数値の列の見出しに M (SD) を出す
   lab <- vapply(g[["_boxhead"]]$column_label[g[["_boxhead"]]$var == "V_1"], as.character, "")
@@ -241,4 +243,16 @@ test_that("names in English titles are capitalized even when they look like mino
 test_that("Title Case keeps small words in multi-word names lower case", {
   expect_equal(.anovaflow_title_case(paste("Means of", .anovaflow_tn("number of errors"), "by", .anovaflow_tn("a")), "en"),
                "Means of Number of Errors by A")
+})
+
+test_that("between factors in both rows and columns move the n of the cells to the note", {
+  res <- anovaflow(anovaflow_between, dv = score, between = c(method, feedback, grade), id = id, lang = "en")
+  h <- gt::as_raw_html(anovaflow_table(res, "desc", table_rows = c(method, feedback), table_cols = grade),
+                       inline_css = FALSE)
+  expect_false(grepl("= 12)", h, fixed = TRUE))
+  expect_match(h, "per condition")
+  # 被験者間の要因が行だけなら，これまでどおり行の見出しに書く
+  h2 <- gt::as_raw_html(anovaflow_table(res, "desc"), inline_css = FALSE)
+  expect_match(h2, "= 6)", fixed = TRUE)
+  expect_false(grepl("per condition", h2, fixed = TRUE))
 })
